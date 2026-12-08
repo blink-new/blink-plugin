@@ -72,20 +72,25 @@ export function resourcesRequest(path: string, opts: RequestOpts = {}) {
 
 // A data space holds an app's database, users, files and backend; apps in one workspace can share one. Its id is the
 // id of the app that created it. core.blink.new keeps data under that id and does not resolve it, so look it up here.
-const dataSpaceCache = new Map<string, Promise<string>>()
+// The MCP server lives for the whole agent session and the app can connect or disconnect meanwhile
+// (`blink data-space use|detach`, Settings), so an answer is reused for 30 seconds at most.
+const DATA_SPACE_TTL_MS = 30_000
+const dataSpaceCache = new Map<string, { id: Promise<string>; expiresAt: number }>()
 
 /**
  * The data space id `projectId` uses. Only a 404 (a blink.new without data spaces) falls back to the project id; any
  * other failure throws, because a linked app's own id would reach its own empty storage.
  */
 export function resolveDataSpaceId(projectId: string): Promise<string> {
-  let pending = dataSpaceCache.get(projectId)
-  if (!pending) {
-    pending = lookupDataSpace(projectId)
-    dataSpaceCache.set(projectId, pending)
-    pending.catch(() => dataSpaceCache.delete(projectId))
-  }
-  return pending
+  const cached = dataSpaceCache.get(projectId)
+  if (cached && cached.expiresAt > Date.now()) return cached.id
+  const id = lookupDataSpace(projectId)
+  const entry = { id, expiresAt: Date.now() + DATA_SPACE_TTL_MS }
+  dataSpaceCache.set(projectId, entry)
+  id.catch(() => {
+    if (dataSpaceCache.get(projectId) === entry) dataSpaceCache.delete(projectId)
+  })
+  return id
 }
 
 async function lookupDataSpace(projectId: string): Promise<string> {
