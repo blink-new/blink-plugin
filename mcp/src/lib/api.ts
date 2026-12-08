@@ -20,6 +20,13 @@ function envelopeLine(parsed: Record<string, unknown>): string {
   return 'code' in fields ? `\n${JSON.stringify(fields)}` : ''
 }
 
+/** A failed reply; `status` lets a caller tell a missing route (404) from a refusal. */
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message)
+  }
+}
+
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
   const token = authToken ?? getToken()
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
@@ -34,22 +41,25 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
     body,
   })
   if (!res.ok) {
-    const text = await res.text()
-    let msg = `HTTP ${res.status}`
-    try {
-      const parsed = JSON.parse(text)
-      const err = parsed.error ?? parsed.message
-      const errStr = typeof err === 'string' ? err : (err ? JSON.stringify(err) : msg)
-      // Append parsed.message if it contains more detail than the error code alone
-      const detail = (parsed.message && parsed.message !== parsed.error) ? ` — ${parsed.message}` : ''
-      // An envelope's `error` already folds in the hint and docs; the JSON line carries them once.
-      msg = parsed.code ? (parsed.message ?? errStr) + envelopeLine(parsed) : errStr + detail
-    } catch {}
-    throw new Error(msg)
+    throw new ApiError(res.status, describeFailure(res.status, await res.text()))
   }
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) return res.json()
   return res.text()
+}
+
+function describeFailure(status: number, text: string): string {
+  let msg = `HTTP ${status}`
+  try {
+    const parsed = JSON.parse(text)
+    const err = parsed.error ?? parsed.message
+    const errStr = typeof err === 'string' ? err : (err ? JSON.stringify(err) : msg)
+    // Append parsed.message if it contains more detail than the error code alone
+    const detail = (parsed.message && parsed.message !== parsed.error) ? ` — ${parsed.message}` : ''
+    // An envelope's `error` already folds in the hint and docs; the JSON line carries them once.
+    msg = parsed.code ? (parsed.message ?? errStr) + envelopeLine(parsed) : errStr + detail
+  } catch {}
+  return msg
 }
 
 export function appRequest(path: string, opts: RequestOpts = {}) {
@@ -60,29 +70,67 @@ export function resourcesRequest(path: string, opts: RequestOpts = {}) {
   return request(API_URL, path, opts)
 }
 
-// Cache of projectId → project secret key (blnk_sk_*)
-// Used for core.blink.new requests that require server-to-server auth
+// A data space holds an app's database, users, files and backend; apps in one workspace can share one. Its id is the
+// id of the app that created it. core.blink.new keeps data under that id and does not resolve it, so look it up here.
+// The MCP server lives for the whole agent session and the app can connect or disconnect meanwhile
+// (`blink data-space use|detach`, Settings), so an answer is reused for 30 seconds at most.
+const DATA_SPACE_TTL_MS = 30_000
+const dataSpaceCache = new Map<string, { id: Promise<string>; expiresAt: number }>()
+
+/**
+ * The data space id `projectId` uses. Only a 404 (a blink.new without data spaces) falls back to the project id; any
+ * other failure throws, because a linked app's own id would reach its own empty storage.
+ */
+export function resolveDataSpaceId(projectId: string): Promise<string> {
+  const cached = dataSpaceCache.get(projectId)
+  if (cached && cached.expiresAt > Date.now()) return cached.id
+  const id = lookupDataSpace(projectId)
+  const entry = { id, expiresAt: Date.now() + DATA_SPACE_TTL_MS }
+  dataSpaceCache.set(projectId, entry)
+  id.catch(() => {
+    if (dataSpaceCache.get(projectId) === entry) dataSpaceCache.delete(projectId)
+  })
+  return id
+}
+
+async function lookupDataSpace(projectId: string): Promise<string> {
+  try {
+    const res = await appRequest(`/api/projects/${encodeURIComponent(projectId)}/data-space?only=id`) as any
+    const id = res?.dataSpaceId
+    if (!id || typeof id !== 'string') throw new Error(`Blink did not say which data space ${projectId} uses.`)
+    return id
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return projectId
+    throw error
+  }
+}
+
+// Cache of data space id → its secret key (blnk_sk_*), for core.blink.new's server-to-server auth
 const secretKeyCache = new Map<string, string>()
 
-async function getProjectSecretKey(projectId: string): Promise<string> {
-  if (secretKeyCache.has(projectId)) return secretKeyCache.get(projectId)!
-  const res = await appRequest(`/api/project/${projectId}/api-keys/reveal`, {
+async function getSecretKey(dataSpaceId: string): Promise<string> {
+  if (secretKeyCache.has(dataSpaceId)) return secretKeyCache.get(dataSpaceId)!
+  const res = await appRequest(`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
     body: { type: 'secret' },
   }) as any
   const key = res?.key
   if (!key || typeof key !== 'string') {
-    throw new Error(`Could not obtain project secret key for ${projectId}. Go to blink.new and ensure the project exists.`)
+    throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Go to blink.new and ensure the project exists.`)
   }
-  secretKeyCache.set(projectId, key)
+  secretKeyCache.set(dataSpaceId, key)
   return key
 }
 
-// Makes a request to core.blink.new using the project secret key (blnk_sk_*).
-// Automatically fetches and caches the key on first use per project.
-export async function projectResourcesRequest(projectId: string, path: string, opts: RequestOpts = {}): Promise<unknown> {
-  const secretKey = await getProjectSecretKey(projectId)
-  return request(API_URL, path, opts, secretKey)
+// Makes a request to core.blink.new for the project's data space, with that data space's secret key (blnk_sk_*).
+// `path` gets the data space id, which is another app's id when the project shares that app's data space.
+export async function projectResourcesRequest(
+  projectId: string,
+  path: (dataSpaceId: string) => string,
+  opts: RequestOpts = {},
+): Promise<unknown> {
+  const dataSpaceId = await resolveDataSpaceId(projectId)
+  return request(API_URL, path(dataSpaceId), opts, await getSecretKey(dataSpaceId))
 }
 
 export function getProjectId(): string {

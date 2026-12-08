@@ -27,7 +27,7 @@ assets/                       logo.svg
 
 | Package            | Version | Repo                     | Auto-publish                                    |
 | ------------------ | ------- | ------------------------ | ----------------------------------------------- |
-| `@blinkdotnew/mcp` | 1.3.x   | `blink-new/blink-plugin` | Push to main + bump `mcp/package.json`          |
+| `@blinkdotnew/mcp` | 1.4.x   | `blink-new/blink-plugin` | Push to main + bump `mcp/package.json`          |
 | `@blinkdotnew/cli` | 0.6.x   | `blink-new/blink-sdk`    | Push to main + bump `packages/cli/package.json` |
 | `@blinkdotnew/sdk` | 2.4.x   | `blink-new/blink-sdk`    | Push to main + bump `packages/sdk/package.json` |
 
@@ -107,6 +107,8 @@ Text between `<!-- BEGIN GENERATED: … -->` and `<!-- END GENERATED: … -->` (
 ## Auth
 
 MCP tools authenticate via `BLINK_API_KEY` env var (workspace API key, `blnk_ak_*`). The API client in `mcp/src/lib/api.ts` sends it as `Authorization: Bearer` header. Routes on blink.new accept workspace keys via `verifyIdToken` wrapper in `adminUserService.ts`.
+
+Tools that call core.blink.new for one project (storage, rag, realtime, notifications) go through `projectResourcesRequest`, which first resolves the project's **data space** (`GET /api/projects/{id}/data-space?only=id` → `{ dataSpaceId, linked }`; apps in one workspace can share one) and uses `dataSpaceId` for both the secret-key reveal and the core URL. Core does not resolve it, and a linked app's own id reaches its own empty data. The answer is cached for 30 seconds, since the app can connect or disconnect during a session. Only a 404 (a blink.new without data spaces) falls back to the project id; 401/403/5xx fail.
 
 ## Adding a New Tool
 

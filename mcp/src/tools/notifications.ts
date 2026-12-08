@@ -16,7 +16,7 @@ export const notificationTools = {
     // by the CORS middleware for project-scoped resource endpoints.
     // API requires `html` or `text` (not `body`) as the email content field.
     execute: async (input: { projectId: string; to: string; subject: string; html?: string; text?: string }) =>
-      projectResourcesRequest(input.projectId, `/api/notifications/${input.projectId}/email`, {
+      projectResourcesRequest(input.projectId, (id) => `/api/notifications/${id}/email`, {
         body: { to: input.to, subject: input.subject, html: input.html, text: input.text },
       }),
   },

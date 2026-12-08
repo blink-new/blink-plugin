@@ -11,7 +11,7 @@ export const realtimeTools = {
       data: z.record(z.string(), z.unknown()).describe('Event payload (JSON)'),
     }),
     execute: async (input: { projectId: string; channel: string; type: string; data: Record<string, unknown> }) =>
-      projectResourcesRequest(input.projectId, `/api/realtime/${input.projectId}/publish`, {
+      projectResourcesRequest(input.projectId, (id) => `/api/realtime/${id}/publish`, {
         body: { channel: input.channel, type: input.type, data: input.data },
       }),
   },

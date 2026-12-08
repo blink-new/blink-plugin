@@ -123,6 +123,15 @@ const blink = createClient({
 })
 ```
 
+## Apps That Share a Data Space
+
+A data space holds an app's database, users, files and backend. Apps in one workspace can share one, so a web app and its mobile app read the same rows and sign in the same accounts. Its id is the id of the app that created it.
+
+- In the shared app's client (`createClient`, `EXPO_PUBLIC_BLINK_PROJECT_ID`), use the **data space's id and publishable key**, not the app's own. The app's own id reaches its own, empty data.
+- `blink db`, the `blink_db_*`, `blink_storage_*`, `blink_rag_*` and `blink_realtime_*` tools take the app's id and resolve its data space. Direct calls to core.blink.new must use the data space id.
+- Read the existing tables first (`blink_db_schema`) and never recreate them. Keep schema changes additive: add tables and columns, never drop, rename or change a column's type, because the other apps read them too.
+- `blink data-space list` shows the data spaces in the workspace and the apps using each; `blink data-space use <app>` connects the linked app.
+
 ## Async Operations Warning
 
 Never create a DB record before an async operation (AI, upload) completes — nullable fields or missing data will fail NOT NULL constraints. Create records only **after** you have all data.
