@@ -205,6 +205,8 @@ const blink = createClient({
 })
 ```
 
+A mobile app that shares its web app's data space (same users and rows) sets `EXPO_PUBLIC_BLINK_PROJECT_ID` and the publishable key to the data space's id and key, not the mobile app's own. See `blink-database` → Apps That Share a Data Space.
+
 <!-- BEGIN GENERATED: troubleshooting (bun scripts/agent-docs/sync-skill-docs.ts; do not edit by hand) -->
 ## Troubleshooting
 

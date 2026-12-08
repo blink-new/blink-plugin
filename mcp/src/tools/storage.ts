@@ -8,7 +8,7 @@ export const storageTools = {
     execute: async (input: { projectId: string; prefix?: string }) => {
       const params = new URLSearchParams()
       if (input.prefix) params.set('path', input.prefix)
-      return projectResourcesRequest(input.projectId, `/api/storage/${input.projectId}/list?${params}`)
+      return projectResourcesRequest(input.projectId, (id) => `/api/storage/${id}/list?${params}`)
     },
   },
   blink_storage_url: {
@@ -17,14 +17,14 @@ export const storageTools = {
     execute: async (input: { projectId: string; path: string }) =>
       projectResourcesRequest(
         input.projectId,
-        `/api/storage/${input.projectId}/public-url?path=${encodeURIComponent(input.path)}`,
+        (id) => `/api/storage/${id}/public-url?path=${encodeURIComponent(input.path)}`,
       ),
   },
   blink_storage_delete: {
     description: 'Delete a file from storage',
     inputSchema: z.object({ projectId: z.string(), path: z.string() }),
     execute: async (input: { projectId: string; path: string }) =>
-      projectResourcesRequest(input.projectId, `/api/storage/${input.projectId}/remove`, {
+      projectResourcesRequest(input.projectId, (id) => `/api/storage/${id}/remove`, {
         method: 'DELETE',
         body: { paths: [input.path] },
       }),
