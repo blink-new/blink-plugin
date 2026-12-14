@@ -105,11 +105,31 @@ async function lookupDataSpace(projectId: string): Promise<string> {
   }
 }
 
-// Cache of data space id → its secret key (blnk_sk_*), for core.blink.new's server-to-server auth
-const secretKeyCache = new Map<string, string>()
+// core.blink.new's server-to-server credential per data space: the secret key, or a token that expires and dies with
+// its API key or a rotation. So it is reused only until `expiresAt`, and a 401 gets a fresh one.
+const secretKeyCache = new Map<string, Promise<{ key: string; expiresAt: number }>>()
+const EXPIRY_MARGIN_MS = 5 * 60 * 1000
 
 async function getSecretKey(dataSpaceId: string): Promise<string> {
-  if (secretKeyCache.has(dataSpaceId)) return secretKeyCache.get(dataSpaceId)!
+  const held = secretKeyCache.get(dataSpaceId)
+  const cached = held && (await held)
+  if (cached && cached.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return cached.key
+  // Cached as a promise, so calls made together share one new token.
+  if (secretKeyCache.get(dataSpaceId) === held) {
+    const issued = issueSecretKey(dataSpaceId)
+    secretKeyCache.set(dataSpaceId, issued)
+    issued.catch(() => secretKeyCache.get(dataSpaceId) === issued && secretKeyCache.delete(dataSpaceId))
+  }
+  return (await secretKeyCache.get(dataSpaceId)!).key
+}
+
+// Drops only the key that was refused: a newer one another call is already fetching stays.
+async function forgetSecretKey(dataSpaceId: string, refused: string): Promise<void> {
+  const held = secretKeyCache.get(dataSpaceId)
+  if (held && (await held).key === refused && secretKeyCache.get(dataSpaceId) === held) secretKeyCache.delete(dataSpaceId)
+}
+
+async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
   const res = await appRequest(`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
     body: { type: 'secret' },
@@ -118,11 +138,10 @@ async function getSecretKey(dataSpaceId: string): Promise<string> {
   if (!key || typeof key !== 'string') {
     throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Go to blink.new and ensure the project exists.`)
   }
-  secretKeyCache.set(dataSpaceId, key)
-  return key
+  return { key, expiresAt: res.expires_at ? Date.parse(res.expires_at) : Infinity }
 }
 
-// Makes a request to core.blink.new for the project's data space, with that data space's secret key (blnk_sk_*).
+// Makes a request to core.blink.new for the project's data space, with that data space's credential.
 // `path` gets the data space id, which is another app's id when the project shares that app's data space.
 export async function projectResourcesRequest(
   projectId: string,
@@ -130,7 +149,16 @@ export async function projectResourcesRequest(
   opts: RequestOpts = {},
 ): Promise<unknown> {
   const dataSpaceId = await resolveDataSpaceId(projectId)
-  return request(API_URL, path(dataSpaceId), opts, await getSecretKey(dataSpaceId))
+  const send = (key: string) => request(API_URL, path(dataSpaceId), opts, key)
+  const key = await getSecretKey(dataSpaceId)
+  try {
+    return await send(key)
+  } catch (error) {
+    // A 401 ran nothing, so sending again with a new credential cannot repeat an action.
+    if (!(error instanceof ApiError && error.status === 401)) throw error
+    await forgetSecretKey(dataSpaceId, key)
+    return send(await getSecretKey(dataSpaceId))
+  }
 }
 
 export function getProjectId(): string {
