@@ -6,14 +6,15 @@ export const ragTools = {
     description: 'Search the knowledge base using semantic search',
     inputSchema: z.object({
       projectId: z.string(),
+      collection: z.string().describe('Collection name, from blink_rag_collections'),
       query: z.string(),
       limit: z.number().optional().default(5),
       ai: z.boolean().optional().describe('Use AI to generate an answer from results'),
     }),
-    execute: async (input: { projectId: string; query: string; limit?: number; ai?: boolean }) => {
+    execute: async (input: { projectId: string; collection: string; query: string; limit?: number; ai?: boolean }) => {
       const path = input.ai ? 'ai-search' : 'search'
       return projectResourcesRequest(input.projectId, (id) => `/api/rag/${id}/${path}`, {
-        body: { query: input.query, limit: input.limit ?? 5 },
+        body: { collection_name: input.collection, query: input.query, [input.ai ? 'max_context_chunks' : 'max_results']: input.limit ?? 5 },
       })
     },
   },

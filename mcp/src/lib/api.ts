@@ -107,12 +107,23 @@ async function lookupDataSpace(projectId: string): Promise<string> {
 
 // core.blink.new's server-to-server credential per data space: the secret key, or a token that expires and dies with
 // its API key or a rotation. So it is reused only until `expiresAt`, and a 401 gets a fresh one.
-const secretKeyCache = new Map<string, { key: string; expiresAt: number }>()
+const secretKeyCache = new Map<string, Promise<{ key: string; expiresAt: number }>>()
 const EXPIRY_MARGIN_MS = 5 * 60 * 1000
 
 async function getSecretKey(dataSpaceId: string): Promise<string> {
-  const cached = secretKeyCache.get(dataSpaceId)
+  const held = secretKeyCache.get(dataSpaceId)
+  const cached = held && (await held)
   if (cached && cached.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return cached.key
+  // Cached as a promise, so calls made together share one new token.
+  if (secretKeyCache.get(dataSpaceId) === held) {
+    const issued = issueSecretKey(dataSpaceId)
+    secretKeyCache.set(dataSpaceId, issued)
+    issued.catch(() => secretKeyCache.delete(dataSpaceId))
+  }
+  return (await secretKeyCache.get(dataSpaceId)!).key
+}
+
+async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
   const res = await appRequest(`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
     body: { type: 'secret' },
@@ -121,9 +132,7 @@ async function getSecretKey(dataSpaceId: string): Promise<string> {
   if (!key || typeof key !== 'string') {
     throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Go to blink.new and ensure the project exists.`)
   }
-  const expiresAt = res.expires_at ? Date.parse(res.expires_at) : Infinity
-  secretKeyCache.set(dataSpaceId, { key, expiresAt })
-  return key
+  return { key, expiresAt: res.expires_at ? Date.parse(res.expires_at) : Infinity }
 }
 
 // Makes a request to core.blink.new for the project's data space, with that data space's credential.
