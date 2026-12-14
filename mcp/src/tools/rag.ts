@@ -8,7 +8,7 @@ export const ragTools = {
       projectId: z.string(),
       collection: z.string().describe('Collection name, from blink_rag_collections'),
       query: z.string(),
-      limit: z.number().optional().default(5),
+      limit: z.number().min(1).max(50).optional().default(5),
       ai: z.boolean().optional().describe('Use AI to generate an answer from results'),
     }),
     execute: async (input: { projectId: string; collection: string; query: string; limit?: number; ai?: boolean }) => {

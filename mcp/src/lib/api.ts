@@ -118,9 +118,15 @@ async function getSecretKey(dataSpaceId: string): Promise<string> {
   if (secretKeyCache.get(dataSpaceId) === held) {
     const issued = issueSecretKey(dataSpaceId)
     secretKeyCache.set(dataSpaceId, issued)
-    issued.catch(() => secretKeyCache.delete(dataSpaceId))
+    issued.catch(() => secretKeyCache.get(dataSpaceId) === issued && secretKeyCache.delete(dataSpaceId))
   }
   return (await secretKeyCache.get(dataSpaceId)!).key
+}
+
+// Drops only the key that was refused: a newer one another call is already fetching stays.
+async function forgetSecretKey(dataSpaceId: string, refused: string): Promise<void> {
+  const held = secretKeyCache.get(dataSpaceId)
+  if (held && (await held).key === refused && secretKeyCache.get(dataSpaceId) === held) secretKeyCache.delete(dataSpaceId)
 }
 
 async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
@@ -143,14 +149,15 @@ export async function projectResourcesRequest(
   opts: RequestOpts = {},
 ): Promise<unknown> {
   const dataSpaceId = await resolveDataSpaceId(projectId)
-  const send = async () => request(API_URL, path(dataSpaceId), opts, await getSecretKey(dataSpaceId))
+  const send = (key: string) => request(API_URL, path(dataSpaceId), opts, key)
+  const key = await getSecretKey(dataSpaceId)
   try {
-    return await send()
+    return await send(key)
   } catch (error) {
     // A 401 ran nothing, so sending again with a new credential cannot repeat an action.
     if (!(error instanceof ApiError && error.status === 401)) throw error
-    secretKeyCache.delete(dataSpaceId)
-    return send()
+    await forgetSecretKey(dataSpaceId, key)
+    return send(await getSecretKey(dataSpaceId))
   }
 }
 
