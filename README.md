@@ -25,7 +25,10 @@ By [Blink.new](https://blink.new) · [Documentation](https://blink.new/docs) · 
 
 ### 1. Get Your API Key
 
-Sign up at [blink.new](https://blink.new), then go to [Settings → API Keys](https://blink.new/settings?tab=api-keys).
+Sign up at [blink.new](https://blink.new), then do one of these:
+
+- Run `npx @blinkdotnew/cli login`. The MCP server uses the login the CLI saves, so you can leave `BLINK_API_KEY` out of the config below.
+- Create a key in [Settings → API Keys](https://blink.new/settings?tab=api-keys) and put it in `BLINK_API_KEY`. It wins over a saved login.
 
 ### 2. Add to Your Editor
 
@@ -70,9 +73,9 @@ Skills teach your agent how to use each Blink feature end-to-end:
 - **blink-backend** — Hono server patterns, environment variables, deployment
 - **blink-storage** — File uploads, CDN URLs, public/private files
 - **blink-queue** — Background tasks, cron schedules, dead letter queue
-- **blink-deploy** — Build and deploy pipeline, preview vs production
-- **blink-domains** — Custom domains, DNS setup, SSL, domain purchase
-- **blink-ai** — AI Gateway: text, image, video, speech, transcription
+- **blink-deploy** — Build and deploy pipeline, preview vs production, going back to an earlier deploy
+- **blink-domains** — Custom domains, DNS setup, SSL, buying and connecting a domain
+- **blink-ai** — AI gateway: one address and key for text, image, video and speech models, with the OpenAI and Anthropic SDKs
 - **blink-realtime** — WebSocket pub/sub, channels, presence
 - **blink-rag** — Knowledge base, semantic search, document upload
 - **blink-notifications** — Email and SMS delivery
@@ -93,22 +96,22 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (62)
+### MCP Tools (91)
 
-62 tools across 18 categories for programmatic platform management:
+91 tools across 20 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-91).
 
 | Category | Tools |
 |----------|-------|
-| Project | create, list, get, update, delete |
-| Database | query (SQL), list tables |
+| Project | create, list, get, update, delete, publishable key |
+| Database | query (SQL), list tables, live or staging |
 | Auth | get config, set config (providers, BYOC) |
 | Backend | deploy, status, logs |
 | Environment | list, set, delete secrets |
-| Hosting | status, activate, deactivate |
-| Domains | list, add, verify, search |
-| Queue | enqueue, schedule, list, stats, cancel, schedules, DLQ |
-| Workspace | list, credits, security, CORS |
-| AI Gateway | text, image, video, speech, transcribe, call |
+| Hosting | status, activate, deactivate, reactivate |
+| Domains | list, add, verify, remove, search, connect, page to buy one |
+| Queue | enqueue, cancel, schedules, named queues, stats, dead tasks |
+| Workspace | list, create, switch, members, credits, usage, security, CORS |
+| AI Gateway | text, image, image edit, video, animate, speech, transcribe, call |
 | Storage | list, get URL, delete |
 | Realtime | publish to channel |
 | RAG | search, list collections |
@@ -117,6 +120,8 @@ Persistent coding rules that ensure correct Blink SDK usage, database patterns, 
 | Web | search, fetch URL |
 | Agents | list, status, secrets CRUD |
 | Phone | list numbers, buy, release |
+| Functions | list, get, delete, logs |
+| Versions | list, save, restore the builder's files |
 
 ## Companion CLI
 

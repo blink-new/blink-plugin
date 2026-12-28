@@ -14,7 +14,9 @@ mcp.json                      MCP server config (STDIO: npx @blinkdotnew/mcp)
 mcp/                          MCP server npm package (@blinkdotnew/mcp)
   src/index.ts                STDIO entry — registers all tools
   src/lib/api.ts              HTTP client (blink.new + core.blink.new)
-  src/tools/                  Tool definitions by category (21 files)
+  src/lib/login.ts            The key `blink login` saved
+  src/tools/                  Tool definitions, one file per category; index.ts is the list of all
+  src/*.test.ts               bun test; docs.test.ts keeps every count and tool name in the docs true
 skills/                       16 SKILL.md files for agent domain knowledge (`blink` routes to the rest)
 scripts/                      lint-skills.mjs, sync-skill-blocks.mjs (see Skills)
 agents/                       4 agent personas (Claude Code subagents, also works in Cursor)
@@ -27,7 +29,7 @@ assets/                       logo.svg
 
 | Package            | Version | Repo                     | Auto-publish                                    |
 | ------------------ | ------- | ------------------------ | ----------------------------------------------- |
-| `@blinkdotnew/mcp` | 1.4.x   | `blink-new/blink-plugin` | Push to main + bump `mcp/package.json`          |
+| `@blinkdotnew/mcp` | 1.5.x   | `blink-new/blink-plugin` | Push to main + bump `mcp/package.json`          |
 | `@blinkdotnew/cli` | 0.6.x   | `blink-new/blink-sdk`    | Push to main + bump `packages/cli/package.json` |
 | `@blinkdotnew/sdk` | 2.4.x   | `blink-new/blink-sdk`    | Push to main + bump `packages/sdk/package.json` |
 
@@ -37,13 +39,13 @@ Automated via `.github/workflows/publish-mcp.yml`. Fires on push to `main` when 
 
 Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugin` + `publish-mcp.yml` + environment `npm`.
 
-## MCP Tools (70+)
+## MCP Tools (91)
 
-20 tool categories, all STDIO transport:
+20 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Project       | `blink_project_list`, `_create`, `_get`, `_update`, `_delete`                                                                             |
+| Project       | `blink_project_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
 | Env           | `blink_env_list`, `_set`, `_delete`                                                                                                       |
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`                                                                                                |
 | Database      | `blink_db_query`, `_schema`                                                                                                               |
@@ -75,9 +77,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | `blink-backend`    | Hono server, CF Workers, env vars, deployment                |
 | `blink-storage`    | Upload/download, CDN URLs, SDK methods                       |
 | `blink-queue`      | Background tasks, cron, DLQ, named queues                    |
-| `blink-deploy`     | Build pipeline, preview vs production, rollback              |
+| `blink-deploy`     | Build pipeline, preview vs production, going back            |
 | `blink-domains`    | Custom domains, DNS, SSL, purchase                           |
-| `blink-ai`         | AI Gateway — text, image, video, speech, transcription       |
+| `blink-ai`         | AI gateway — one address and key, OpenAI and Anthropic SDKs  |
 | `blink-realtime`   | WebSocket pub/sub, channels, events                          |
 | `blink-rag`        | Knowledge base, semantic search, document upload             |
 | `blink-notifications` | Email, SMS, phone numbers                                 |
@@ -106,18 +108,27 @@ Text between `<!-- BEGIN GENERATED: … -->` and `<!-- END GENERATED: … -->` (
 
 ## Auth
 
-MCP tools authenticate via `BLINK_API_KEY` env var (workspace API key, `blnk_ak_*`). The API client in `mcp/src/lib/api.ts` sends it as `Authorization: Bearer` header. Routes on blink.new accept workspace keys via `verifyIdToken` wrapper in `adminUserService.ts`.
+MCP tools authenticate with a workspace API key (`blnk_ak_*`): `BLINK_API_KEY`, else the default profile `blink login` saved in `~/.config/blink/config.toml` (`mcp/src/lib/login.ts`, read on every call). A client that can't fill `${BLINK_API_KEY}` passes that text on as it is, so it counts as not set. The API client in `mcp/src/lib/api.ts` sends it as `Authorization: Bearer` header. Routes on blink.new accept workspace keys via `verifyIdToken` wrapper in `adminUserService.ts`.
 
 Tools that call core.blink.new for one project (storage, rag, realtime, notifications) go through `projectResourcesRequest`, which first resolves the project's **data space** (`GET /api/projects/{id}/data-space?only=id` → `{ dataSpaceId, linked }`; apps in one workspace can share one) and uses `dataSpaceId` for both the secret-key reveal and the core URL. Core does not resolve it, and a linked app's own id reaches its own empty data. The answer is cached for 30 seconds, since the app can connect or disconnect during a session. Only a 404 (a blink.new without data spaces) falls back to the project id; 401/403/5xx fail.
+
+## Keeping tools true to the server
+
+- **Read the route before you write a body.** The queue reads `queue`, `delay`, `retries`, `timeout` and `timezone` only from `options`; `/api/domains/connect` takes an id, not a name; `/api/v1/phone-numbers` takes an exact number.
+- **A plan claim names the lowest plan that works** ("Needs the Starter plan or higher"), from `src/lib/tiers/capabilities.ts` and `blink-apis/api/middleware/project-auth.ts` in auto-engineer. Say nothing where the server asks for no plan.
+- **What only a person can do, a tool hands over.** `blink_domains_purchase` returns the page's address and `purchased: false`.
+- **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
+- Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
 
 ## Adding a New Tool
 
 1. Create or edit a file in `mcp/src/tools/`
 2. Export tools as `{ name: { description, inputSchema (Zod), execute } }`
-3. Import and spread into `allTools` in `mcp/src/index.ts`
-4. Bump version in `mcp/package.json`
-5. `npm run build` to verify
-6. Commit + push → auto-publishes
+3. Import and spread into `allTools` in `mcp/src/tools/index.ts`
+4. Add it to `mcp/README.md` and change the counts; `bun test` in `mcp/` says which
+5. Bump the version in `mcp/package.json` and `mcp/src/index.ts`
+6. Run `bun test`, then `npm run build` to verify
+7. Commit + push → auto-publishes
 
 ## Marketplace Submission
 

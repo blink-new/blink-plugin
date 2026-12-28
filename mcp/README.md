@@ -64,59 +64,147 @@ Add to your `.mcp.json`:
 
 Same config in `.mcp.json` at your project root.
 
-## Get Your API Key
+## Sign in
 
-1. Sign up at [blink.new](https://blink.new)
-2. Go to [Settings → API Keys](https://blink.new/settings?tab=api-keys)
-3. Create an API key (starts with `blnk_ak_`)
-4. Set as `BLINK_API_KEY` environment variable
+Sign up at [blink.new](https://blink.new), then do one of these:
 
-Or use the CLI: `npx @blinkdotnew/cli login`
+- **Log in with the CLI**: `npx @blinkdotnew/cli login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
+- **Set a key**: create one in [Settings → API Keys](https://blink.new/settings?tab=api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (35+)
+## Tools (91)
 
-### Project Management
+### Projects
 - `blink_project_list` — List all projects
-- `blink_project_create` — Create a new project
+- `blink_project_create` — Create a project
+- `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
+- `blink_project_keys` — Get the publishable key for the SDK
 
 ### Database (SQLite / libSQL)
-- `blink_db_query` — Run SQL queries
-- `blink_db_tables` — List all tables
+- `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
+- `blink_db_schema` — List the tables and how they were created
 
-### Environment Variables
-- `blink_env_list` — List secrets
-- `blink_env_set` — Set a secret
-- `blink_env_delete` — Delete a secret
+### Environment variables
+- `blink_env_list` — List variables
+- `blink_env_set` — Set a variable
+- `blink_env_delete` — Delete a variable
+
+### Auth configuration
+- `blink_auth_get_config` — Get sign-in settings
+- `blink_auth_set_config` — Change mode, turn providers on or off
 
 ### Backend (Cloudflare Workers)
-- `blink_backend_deploy` — Deploy Hono server
-- `blink_backend_status` — Check deployment status
-- `blink_backend_logs` — View request logs
+- `blink_backend_deploy` — Deploy a Hono server (Pro plan or higher)
+- `blink_backend_status` — Check the deployment
+- `blink_backend_logs` — Read request logs
 
-### Auth Configuration
-- `blink_auth_get_config` — Get auth providers
-- `blink_auth_set_config` — Enable/disable providers
+### Edge functions (legacy)
+- `blink_functions_list` — List functions
+- `blink_functions_get` — Get one function
+- `blink_functions_delete` — Delete a function
+- `blink_functions_logs` — Read its logs
 
-### Hosting & Domains
-- `blink_hosting_status` — Check hosting state
-- `blink_hosting_activate` — Go live
-- `blink_domains_add` — Connect custom domain
-- `blink_domains_search` — Search available domains
+### Hosting
+- `blink_hosting_status` — Check hosting state and address
+- `blink_hosting_activate` — Publish the Blink builder's version (Starter plan or higher). Not for sites sent with `blink deploy --prod`
+- `blink_hosting_deactivate` — Take the site offline
+- `blink_hosting_reactivate` — Turn hosting on again
 
-### Task Queue & Cron
-- `blink_queue_enqueue` — Enqueue background task
-- `blink_queue_schedule` — Create cron schedule
+### Domains
+- `blink_domains_list` — List a project's domains
+- `blink_domains_add` — Add a domain bought elsewhere (Starter plan or higher)
+- `blink_domains_verify` — Check its DNS again
+- `blink_domains_search` — Search domains to buy
+- `blink_domains_remove` — Remove a domain
+- `blink_domains_purchase` — Get the page where a person buys the domain
+- `blink_domains_connect` — Connect a domain bought on Blink, by name
+- `blink_domains_my` — List the domains bought on Blink
+
+### Queue and cron
+- `blink_queue_enqueue` — Send a task (Pro plan or higher)
+- `blink_queue_schedule` — Create or change a cron schedule
 - `blink_queue_list` — List tasks
-- `blink_queue_stats` — Queue overview
-- `blink_queue_dlq` — Dead letter queue
+- `blink_queue_stats` — Counts by status
+- `blink_queue_cancel` — Cancel a waiting task
+- `blink_queue_schedules` — List schedules
+- `blink_queue_dlq` — List dead tasks
+- `blink_queue_get` — Get one task
+- `blink_queue_create_queue` — Create a named queue
+- `blink_queue_list_queues` — List named queues
+- `blink_queue_delete_queue` — Delete a named queue
+- `blink_queue_schedule_pause` — Pause a schedule
+- `blink_queue_schedule_resume` — Resume a schedule
+- `blink_queue_schedule_delete` — Delete a schedule
+- `blink_queue_dlq_retry` — Send a dead task again
 
-### Workspace & Billing
+### Storage
+- `blink_storage_list` — List files
+- `blink_storage_url` — Get a file's public URL
+- `blink_storage_delete` — Delete a file
+
+### Realtime
+- `blink_realtime_publish` — Publish an event to a channel
+
+### Knowledge base (RAG)
+- `blink_rag_search` — Search, or ask with an AI answer
+- `blink_rag_collections` — List collections
+
+### Email and SMS
+- `blink_notify_email` — Send an email
+- `blink_sms_send` — Send a text message
+
+### Phone numbers
+- `blink_phone_list` — List numbers
+- `blink_phone_buy` — Buy a number (from 25 credits a month, paid plan)
+- `blink_phone_release` — Release a number
+
+### AI gateway
+- `blink_ai_text` — Text from a prompt
+- `blink_ai_image` — Make an image
+- `blink_ai_video` — Make a video
+- `blink_ai_speech` — Text to speech
+- `blink_ai_transcribe` — Speech to text
+- `blink_ai_call` — Make an AI phone call
+- `blink_ai_image_edit` — Edit an image
+- `blink_ai_animate` — Turn an image into a video
+- `blink_ai_call_status` — Check a call
+
+### Web
+- `blink_web_search` — Search the web
+- `blink_web_fetch` — Fetch a page as text
+
+### Connectors
+- `blink_connector_exec` — Call a connected service
+- `blink_connector_linked` — List connected accounts
+- `blink_connector_status` — Check one provider
+
+### Builder versions
+- `blink_versions_list` — List versions saved in the Blink builder (not site deployments)
+- `blink_versions_save` — Save a version
+- `blink_versions_restore` — Put the builder's files back to a version
+
+### Claw agents
+- `blink_agent_list` — List agents
+- `blink_agent_status` — Get one agent
+- `blink_agent_secrets_list` — List secret names
+- `blink_agent_secrets_set` — Set a secret
+- `blink_agent_secrets_delete` — Delete a secret
+
+### Workspace, credits and security
 - `blink_workspace_list` — List workspaces
-- `blink_credits` — Check credit usage
-- `blink_security_set` — Configure module auth
-- `blink_cors_set` — Set CORS origins
+- `blink_credits` — Credits left, and what you used this month
+- `blink_security_get` — Get the security policy
+- `blink_security_set` — Say whether a module needs sign-in
+- `blink_cors_set` — Set allowed websites
+- `blink_workspace_create` — Create a workspace
+- `blink_workspace_switch` — Switch workspace
+- `blink_workspace_members` — List members
+- `blink_workspace_invite` — Invite a person
+- `blink_cors_get` — Get allowed websites
+- `blink_usage` — Your use by hour, day, week or month
+
+A site you build yourself goes live from the terminal, not from a tool: `blink deploy ./dist --prod`.
 
 ## Supported Stacks
 

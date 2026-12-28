@@ -7,7 +7,7 @@ description: Send emails (HTML/text, attachments, cc/bcc), SMS messages, and man
 
 ```bash
 # Send email
-blink notify email user@example.com --subject "Welcome!" --html "<h1>Hello</h1>"
+blink notify email user@example.com "Welcome!" "<h1>Hello</h1>"
 
 # Send SMS
 blink sms send +15551234567 "Your code is 123456"
@@ -26,7 +26,7 @@ blink phone buy --area-code 415
 | `blink_notify_email` | Send email with HTML/text, attachments, cc/bcc |
 | `blink_sms_send` | Send SMS message |
 | `blink_phone_list` | List owned phone numbers |
-| `blink_phone_buy` | Purchase a phone number |
+| `blink_phone_buy` | Buy the first number available (`country`, `areaCode`); charges credits at once |
 | `blink_phone_release` | Release a phone number permanently (stops billing) |
 
 ## Email
@@ -82,16 +82,11 @@ await blink.notifications.email({
 blink sms send +15551234567 "Your verification code is 847291"
 ```
 
-```typescript
-await blink.notifications.sms({
-  to: '+15551234567',
-  body: 'Your verification code is 847291'
-})
-```
+Or call `blink_sms_send`. The SDK has no SMS method: send from your server with `POST https://core.blink.new/api/v1/sms/send` and your workspace key.
 
 ## Phone Numbers
 
-Phone numbers are required for AI calling (see `blink-ai` skill) and SMS.
+Phone numbers are required for AI calling (see `blink-ai` skill) and SMS. One costs 25 credits a month, more in some countries, and the first month is charged at once. It needs a paid plan. Ask the user before you buy.
 
 ```bash
 # List available numbers

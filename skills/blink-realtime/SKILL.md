@@ -8,18 +8,23 @@ description: WebSocket pub/sub messaging with channels, presence tracking, and m
 ## Getting Started
 
 ```bash
-# Publish a message to a channel
-blink realtime publish chat-room --type message --data '{"text":"Hello everyone!"}'
+# Publishing from a terminal needs the project's secret key
+export BLINK_PROJECT_KEY=$(blink keys get secret --reveal)
 
-# Publish with user context
-blink realtime publish notifications --type alert --data '{"level":"info","text":"Deploy complete"}'
+# blink realtime publish <channel> <data>
+blink realtime publish chat-room '{"text":"Hello everyone!"}'
+
+# --type is what the app reads as message.type (default: message)
+blink realtime publish notifications '{"level":"info","text":"Deploy complete"}' --type alert
 ```
+
+The CLI before 0.13 can't publish: update it with `npm i -g @blinkdotnew/cli@latest`.
 
 ## MCP Tools
 
 | Tool | Description |
 |------|-------------|
-| `blink_realtime_publish` | Publish event to a channel |
+| `blink_realtime_publish` | Publish an event to a channel. It gets the key by itself |
 
 ## SDK Methods
 

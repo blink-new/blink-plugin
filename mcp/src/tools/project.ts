@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { appRequest } from '../lib/api.js'
+import { ApiError, appRequest } from '../lib/api.js'
 
 export const projectTools = {
   blink_project_list: {
@@ -8,10 +8,18 @@ export const projectTools = {
     execute: async () => appRequest('/api/v1/projects'),
   },
   blink_project_create: {
-    description: 'Create a new Blink project',
-    inputSchema: z.object({ name: z.string().describe('Project name') }),
-    execute: async ({ name }: { name: string }) =>
-      appRequest('/api/projects/create', { body: { prompt: name } }),
+    description: 'Create an empty Blink project under exactly this name. No AI runs and no credits are spent.',
+    inputSchema: z.object({ name: z.string().describe('Project name, kept as typed') }),
+    execute: async ({ name }: { name: string }) => {
+      try {
+        const reply = await appRequest('/api/v1/projects', { body: { name } }) as { project?: unknown }
+        return reply.project ?? reply
+      } catch (error) {
+        // Never the older /api/projects/create: it charges a credit and lets AI pick the name.
+        if (error instanceof ApiError && (error.status === 405 || (error.status === 404 && !error.code))) throw new Error('This Blink server cannot create a project by name yet. Nothing was created.')
+        throw error
+      }
+    },
   },
   blink_project_get: {
     description: 'Get project details by ID',
