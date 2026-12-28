@@ -34,6 +34,20 @@ async function call(name: keyof typeof allTools, input: Record<string, unknown> 
 }
 const changes = () => sent.filter((s) => s.method !== 'GET')
 
+describe('projects', () => {
+  it('create keeps the name as typed, on the route that runs no AI and costs nothing', async () => {
+    replies['POST /api/v1/projects'] = { body: { project: { id: 'acme-web-k3m9x2p7', name: 'Acme Web' } } }
+    expect(await call('blink_project_create', { name: 'Acme Web' })).toEqual({ id: 'acme-web-k3m9x2p7', name: 'Acme Web' })
+    expect(sent).toMatchObject([{ method: 'POST', path: '/api/v1/projects', body: { name: 'Acme Web' } }])
+  })
+
+  it('create never falls back to the old route, which charges a credit and renames', async () => {
+    replies['POST /api/v1/projects'] = { status: 405, body: '' }
+    await expect(call('blink_project_create', { name: 'Acme Web' })).rejects.toThrow('Nothing was created')
+    expect(sent).toHaveLength(1)
+  })
+})
+
 describe('domains', () => {
   const mine = {
     domains: [{ id: 'pdom_1', domain: 'example.com', status: 'active' }, { id: 'pdom_2', domain: 'busy.com', status: 'active', connected_to_other_project: true }],
