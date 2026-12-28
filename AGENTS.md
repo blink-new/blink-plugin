@@ -17,7 +17,7 @@ mcp/                          MCP server npm package (@blinkdotnew/mcp)
   src/lib/login.ts            The key `blink login` saved
   src/tools/                  Tool definitions, one file per category; index.ts is the list of all
   src/*.test.ts               bun test; docs.test.ts keeps every count and tool name in the docs true
-skills/                       16 SKILL.md files for agent domain knowledge (`blink` routes to the rest)
+skills/                       15 SKILL.md files for agent domain knowledge (`blink` routes to the rest)
 scripts/                      lint-skills.mjs, sync-skill-blocks.mjs (see Skills)
 agents/                       4 agent personas (Claude Code subagents, also works in Cursor)
 rules/                        Persistent coding rules (.mdc for Cursor)
@@ -39,9 +39,9 @@ Automated via `.github/workflows/publish-mcp.yml`. Fires on push to `main` when 
 
 Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugin` + `publish-mcp.yml` + environment `npm`.
 
-## MCP Tools (91)
+## MCP Tools (82)
 
-20 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+18 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,12 +61,10 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Notifications | `blink_notify_email`, `blink_sms_send`                                                                                                    |
 | Connectors    | `blink_connector_exec`, `_linked`, `_status`                                                                                              |
 | Web           | `blink_web_search`, `_fetch`                                                                                                              |
-| Agents        | `blink_agent_list`, `_status`, `_secrets_list`, `_secrets_set`, `_secrets_delete`                                                         |
 | Phone         | `blink_phone_list`, `_buy`, `_release`                                                                                                    |
-| Functions     | `blink_functions_list`, `_get`, `_delete`, `_logs`                                                                                        |
 | Versions      | `blink_versions_list`, `_save`, `_restore`                                                                                                |
 
-## Skills (16)
+## Skills (15)
 
 | Skill              | Covers                                                       |
 | ------------------ | ------------------------------------------------------------ |
@@ -84,7 +82,6 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | `blink-rag`        | Knowledge base, semantic search, document upload             |
 | `blink-notifications` | Email, SMS, phone numbers                                 |
 | `blink-connectors` | OAuth integrations (40+ providers), exec calls               |
-| `blink-agents`     | Claw agent management, secrets, use cases                    |
 | `blink-github`     | GitHub clone, push, PR, issues via Blink GitHub App          |
 
 ### Generated blocks — never edit by hand
@@ -99,7 +96,7 @@ Text between `<!-- BEGIN GENERATED: … -->` and `<!-- END GENERATED: … -->` (
 | ------------------- | ------------------------------------------------------------ |
 | `full-stack-builder`| Complete app build: project → auth → DB → backend → deploy   |
 | `frontend-developer`| UI, components, layouts, routing, styling                    |
-| `backend-developer` | Database, edge functions, auth config, queues, integrations  |
+| `backend-developer` | Database, backend routes, auth config, queues, integrations  |
 | `verifier`          | Code review: bugs, imports, types, security, deploy readiness|
 
 ## Rules (1)

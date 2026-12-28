@@ -62,7 +62,7 @@ The agent will use the MCP tools to create the project, configure auth, set up t
 
 ## What's Included
 
-### Skills (16)
+### Skills (15)
 
 Skills teach your agent how to use each Blink feature end-to-end:
 
@@ -80,7 +80,6 @@ Skills teach your agent how to use each Blink feature end-to-end:
 - **blink-rag** — Knowledge base, semantic search, document upload
 - **blink-notifications** — Email and SMS delivery
 - **blink-connectors** — OAuth integrations (38 providers)
-- **blink-agents** — Cloud agent management and secrets
 - **blink-github** — Clone, push, open PRs and issues through the Blink GitHub App
 
 ### Agents (4)
@@ -89,16 +88,16 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 - **full-stack-builder** — Builds complete apps end-to-end on Blink
 - **frontend-developer** — UI components, layouts, styling, routing
-- **backend-developer** — Database schema, edge functions, auth, queues, integrations
+- **backend-developer** — Database schema, backend routes, auth, queues, integrations
 - **verifier** — Code review: bugs, imports, types, security, deploy readiness
 
 ### Rules
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (91)
+### MCP Tools (82)
 
-91 tools across 20 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-91).
+82 tools across 18 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-82).
 
 | Category | Tools |
 |----------|-------|

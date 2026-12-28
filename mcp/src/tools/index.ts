@@ -15,9 +15,7 @@ import { ragTools } from './rag.js'
 import { notificationTools } from './notifications.js'
 import { connectorTools } from './connectors.js'
 import { webTools } from './web.js'
-import { agentTools } from './agents.js'
 import { phoneTools } from './phone.js'
-import { functionTools } from './functions.js'
 import { versionTools } from './versions.js'
 import { deployTools } from './deploy.js'
 
@@ -38,9 +36,7 @@ export const allTools = {
   ...notificationTools,
   ...connectorTools,
   ...webTools,
-  ...agentTools,
   ...phoneTools,
-  ...functionTools,
   ...versionTools,
   ...deployTools,
 }

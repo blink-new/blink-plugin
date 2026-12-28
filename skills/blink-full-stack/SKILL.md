@@ -153,7 +153,6 @@ blink domains verify <domain_id>   # the id from `add` or `blink domains list`
 | `blink-deploy` | Build and deploy to production |
 | `blink-domains` | Custom domains, DNS, SSL, buying one |
 | `blink-ai` | One address and key for text, image, video and speech models; AI calls |
-| `blink-agents` | Managed AI agent hosting (Blink Claw) |
 | `blink-connectors` | OAuth integrations (Slack, Google, Notion, 38+ services) |
 | `blink-rag` | Knowledge base, vector search, AI Q&A with citations |
 | `blink-realtime` | WebSocket pub/sub, presence, message history |

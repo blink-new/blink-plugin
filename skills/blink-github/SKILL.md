@@ -4,7 +4,7 @@ description: >
   GitHub operations via the Blink GitHub App — clone repos, push code, open
   pull requests, create issues, check CI, and call the GitHub REST API. No PAT
   needed. Connect once at blink.new/settings?tab=connectors and every surface
-  (CLI, MCP, Claw agents) works automatically.
+  (CLI and MCP) works automatically.
 ---
 
 # Blink GitHub
@@ -79,12 +79,6 @@ This means:
 - Short-lived 1h tokens — no long-lived secrets
 - Revoke by uninstalling the App; no keys to rotate manually
 - Multi-account: link your personal account + work orgs independently
-
-## On Blink Claw agents
-
-`git clone`, `git push`, `gh pr create` work with zero setup — the Claw
-image ships a system-level git credential helper that mints tokens
-automatically. No `gh auth login`, no PAT.
 
 <!-- BEGIN GENERATED: troubleshooting (bun scripts/agent-docs/sync-skill-docs.ts; do not edit by hand) -->
 ## Troubleshooting
