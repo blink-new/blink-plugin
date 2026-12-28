@@ -11,9 +11,9 @@ const server = Bun.serve({
   port: 0,
   async fetch(req) {
     const { pathname } = new URL(req.url)
-    if (pathname === '/api/agent/identity') return Response.json({ api_key: 'blnk_ak_tmp_1', claim_token: 'clm_1', claim_link: 'https://blink.new/activate/link#clk_1', project: { id: ID, name: 'Todo', publishable_key: 'blnk_pk_1', preview_url: 'https://p', expires_at: '2099-01-01' }, capabilities: [], limits: {} }, { status: 201 })
+    if (pathname === '/api/agent/identity') return Response.json({ api_key: 'blnk_tk_1', claim_token: 'clm_1', claim_link: 'https://blink.new/activate/link#clk_1', project: { id: ID, name: 'Todo', publishable_key: 'blnk_pk_1', preview_url: 'https://p', expires_at: '2099-01-01' }, capabilities: [], limits: {} }, { status: 201 })
     if (pathname === '/api/agent/identity/claim') return Response.json({ user_code: 'BCDF-GHJK', claim_link: 'https://blink.new/activate/link#clk_2', expires_in: 900 })
-    if (pathname === '/api/oauth/token') return claimed ? Response.json({ access_token: 'blnk_ak_prj_1', claimed_by: 'k…@gmail.com', expires_in: 2_592_000 }) : Response.json({ error: 'authorization_pending' }, { status: 400 })
+    if (pathname === '/api/oauth/token') return claimed ? Response.json({ access_token: 'blnk_rk_1', claimed_by: 'k…@gmail.com', expires_in: 2_592_000 }) : Response.json({ error: 'authorization_pending' }, { status: 400 })
     keys.push(req.headers.get('authorization'))
     return Response.json({ ok: true })
   },
@@ -41,5 +41,5 @@ it('starts without a key, works with the project key, and switches to the new on
   expect(await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`)).toMatchObject({ status: 'claimed', claimed_by: 'k…@gmail.com', tell_the_user: expect.stringContaining('k…@gmail.com claimed the project') })
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`)
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`, { BLINK_API_KEY: 'blnk_ak_named' }) // a key somebody set always wins
-  expect(keys).toEqual(['Bearer blnk_ak_tmp_1', 'Bearer blnk_ak_prj_1', 'Bearer blnk_ak_named'])
+  expect(keys).toEqual(['Bearer blnk_tk_1', 'Bearer blnk_rk_1', 'Bearer blnk_ak_named'])
 }, 60_000)
