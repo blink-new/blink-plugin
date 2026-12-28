@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'bun:test'
+import { readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { allTools } from './tools/index'
+
+// The docs name tools and give counts. The code has the last word, so a new tool fails here until they are changed.
+const root = path.join(import.meta.dir, '../..')
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8')
+const tools = Object.keys(allTools)
+const skills = readdirSync(path.join(root, 'skills'))
+const categories = readdirSync(path.join(root, 'mcp/src/tools')).filter((f) => f !== 'index.ts' && read(`mcp/src/tools/${f}`).includes('  blink_'))
+const pages = ['README.md', 'mcp/README.md', 'AGENTS.md', ...skills.map((s) => `skills/${s}/SKILL.md`), ...readdirSync(path.join(root, 'agents')).map((f) => `agents/${f}`)]
+
+const counts = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map((m) => Number(m[1]))
+
+describe('counts in the docs', () => {
+  it.each(['README.md', 'mcp/README.md', 'AGENTS.md'])('%s says how many tools there are', (file) => {
+    const said = counts(read(file), /(?:Tools \(|\b)(\d+)\+?(?:\)| (?:MCP )?tools\b)/g).filter((n) => n > skills.length)
+    expect(said.length).toBeGreaterThan(0)
+    expect(new Set(said)).toEqual(new Set([tools.length]))
+  })
+
+  it.each(['README.md', 'AGENTS.md'])('%s says how many skills and tool categories there are', (file) => {
+    expect(new Set(counts(read(file), /Skills \((\d+)\)|\b(\d+) SKILL\.md files/g).filter(Boolean))).toEqual(new Set([skills.length]))
+    expect(new Set(counts(read(file), /\b(\d+) (?:tool )?categories/g))).toEqual(new Set([categories.length]))
+  })
+})
+
+describe('names in the docs', () => {
+  it('mcp/README.md lists every tool', () => {
+    expect([...new Set(read('mcp/README.md').match(/blink_[a-z_]+/g))].sort()).toEqual([...tools].sort())
+  })
+
+  it.each(pages)('%s names no tool that does not exist', (file) => {
+    const named = [...read(file).matchAll(/`(blink_[a-z_]+)`/g)].map((m) => m[1])
+    expect(named.filter((name) => !tools.includes(name))).toEqual([])
+  })
+})
+
+it('the server reports the version that is published', () => {
+  expect(read('mcp/src/index.ts')).toContain(`version: '${JSON.parse(read('mcp/package.json')).version}'`)
+})

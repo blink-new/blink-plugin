@@ -1,0 +1,24 @@
+name: MCP tests
+
+# The tools' requests and plan claims, and every tool count and name in the docs (mcp/src/docs.test.ts).
+on:
+  pull_request:
+    paths: ['mcp/**', 'skills/**', 'agents/**', '*.md', '.github/workflows/mcp-test.yml']
+  push:
+    branches: [main]
+    paths: ['mcp/**', 'skills/**', 'agents/**', '*.md', '.github/workflows/mcp-test.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --no-save --ignore-scripts
+      - run: bun test
+      - run: bunx tsc --noEmit
