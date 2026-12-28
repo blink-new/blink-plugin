@@ -36,6 +36,13 @@ A deploy replaces the files of the one before it, so going back means deploying 
 
 **Versions are something else.** `blink versions`, `blink_versions_list`, `blink_versions_save` and `blink_versions_restore` work on the files saved in the Blink builder. A restore never changes the live site.
 
+## A project nobody has claimed yet
+
+`blink deploy` (without `--prod`) works before the claim. The address shows people a short notice first; read the page yourself with
+`curl -H "blink-preview: 1" <url>`, and in a browser test click "Open the preview" once. Don't set the header for a whole browser: it would go to core.blink.new too, which refuses it. `--prod`, archives and
+programs answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link. After the claim the preview opens to members only, and
+`blink deploy --prod` publishes.
+
 ## Two hosting systems — do NOT mix them
 
 Blink has two separate hosting paths. **Never run `blink hosting activate` or call the

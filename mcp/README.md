@@ -28,6 +28,10 @@ No install step needed — the configs below use `npx` to fetch the latest versi
 
 > **Don't `npm install -g @blinkdotnew/mcp`.** A globally-installed copy shadows the registry: `npx` will keep running the stale global instead of pulling new versions, and you'll be stuck on whatever version you first installed. Always use the `npx -y @blinkdotnew/mcp@latest` form below.
 
+## Start without an account
+
+Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, files and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` makes a new link and picks up the new key after the claim. How it works: https://blink.new/auth.md
+
 ## Use with Cursor
 
 Add to your Cursor settings or project `mcp.json`:
@@ -71,9 +75,11 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one in [Settings → API Keys](https://blink.new/settings?tab=api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (82)
+## Tools (84)
 
 ### Projects
+- `blink_project_start` — Start a project without a Blink account; returns a claim link
+- `blink_project_claim` — A fresh claim link, or the switch to the new key after the claim
 - `blink_project_list` — List all projects
 - `blink_project_create` — Create a project
 - `blink_project_get` — Get one project

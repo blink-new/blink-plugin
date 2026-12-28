@@ -1,7 +1,56 @@
 import { z } from 'zod'
-import { ApiError, appRequest } from '../lib/api.js'
+import { ApiError, appRequest, openRequest } from '../lib/api.js'
+import { readSignups, saveSignup, type Signup } from '../lib/signups.js'
+
+const CLAIM_GRANT = 'urn:workos:agent-auth:grant-type:claim'
+
+const failed = (status: number, reply: any): Error =>
+  new Error(`${reply.error ?? `HTTP ${status}`}${reply.code ? `\n${JSON.stringify({ code: reply.code, docs: reply.docs, retryable: reply.retryable ?? false })}` : ''}`)
+
+/** The link a person opens, and what the agent should say with it. */
+async function claimLink(signup: Signup) {
+  const { status, reply } = await openRequest('/api/agent/identity/claim', { claim_token: signup.claim_token })
+  if (status !== 200) throw failed(status, reply)
+  return {
+    url: reply.verification_uri_complete, code: reply.user_code, code_expires_in: reply.expires_in, project_ends_at: signup.expires_at,
+    tell_the_user: `Open ${reply.verification_uri_complete}, check that it shows the code ${reply.user_code}, sign in, and choose Claim project. The link works for 15 minutes. Blink deletes the project on ${signup.expires_at} if nobody claims it.`,
+  }
+}
 
 export const projectTools = {
+  blink_project_start: {
+    description: 'Start a Blink project when the user has NO Blink account or key: works at once, no browser. Returns the project id and the publishable key for the SDK. The user must claim the project within 72 hours or Blink deletes it: call blink_project_claim as your last step and give them the link. If the user is signed in, use blink_project_create instead.',
+    inputSchema: z.object({ name: z.string().describe('Project name'), mobile: z.boolean().optional().describe('true for an Expo app') }),
+    execute: async ({ name, mobile }: { name: string; mobile?: boolean }) => {
+      const { status, reply } = await openRequest('/api/agent/identity', {
+        type: 'anonymous', project_name: name, tech_stack: mobile ? 'expo-react-native' : 'vite-react', ref: 'mcp',
+      })
+      if (status !== 201) throw failed(status, reply)
+      const signup: Signup = { project_id: reply.project.id, api_key: reply.api_key, claim_token: reply.claim_token, expires_at: reply.project.expires_at }
+      saveSignup(signup)
+      return {
+        projectId: signup.project_id, name: reply.project.name, publishableKey: reply.project.publishable_key, previewUrl: reply.project.preview_url,
+        capabilities: reply.capabilities, limits: reply.limits, claim: { call: 'blink_project_claim', when: 'As your last step, right before you answer the user: its link works for 15 minutes.', project_ends_at: signup.expires_at },
+        next: [`npx @blinkdotnew/cli link ${signup.project_id}`, 'npx @blinkdotnew/cli deploy'],
+      }
+    },
+  },
+  blink_project_claim: {
+    description: 'For a project started with blink_project_start: a fresh claim link for the user, or, once they have claimed it, the switch to its new key. Call it when a tool answers CLAIM_REQUIRED, when you are done, and again after the user says they claimed it.',
+    inputSchema: z.object({ projectId: z.string() }),
+    execute: async ({ projectId }: { projectId: string }) => {
+      const signup = readSignups()[projectId]
+      if (!signup) throw new Error(`${projectId} was not started without an account on this computer.`)
+      if (signup.claimed) return { status: 'claimed', projectId }
+      const { status, reply } = await openRequest('/api/oauth/token', new URLSearchParams({ grant_type: CLAIM_GRANT, claim_token: signup.claim_token }))
+      if (reply.access_token) {
+        saveSignup({ ...signup, api_key: reply.access_token, claimed: true })
+        return { status: 'claimed', projectId, note: 'This computer now holds the new key. It opens this project only.' }
+      }
+      if (reply.error !== 'authorization_pending') throw new Error(reply.error_description ?? `HTTP ${status}`)
+      return { status: 'unclaimed', projectId, claim: await claimLink(signup) }
+    },
+  },
   blink_project_list: {
     description: 'List all projects in the workspace',
     inputSchema: z.object({}),

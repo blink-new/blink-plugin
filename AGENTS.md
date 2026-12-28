@@ -39,13 +39,13 @@ Automated via `.github/workflows/publish-mcp.yml`. Fires on push to `main` when 
 
 Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugin` + `publish-mcp.yml` + environment `npm`.
 
-## MCP Tools (82)
+## MCP Tools (84)
 
 18 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Project       | `blink_project_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
+| Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
 | Env           | `blink_env_list`, `_set`, `_delete`                                                                                                       |
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`                                                                                                |
 | Database      | `blink_db_query`, `_schema`                                                                                                               |
