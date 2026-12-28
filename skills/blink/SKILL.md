@@ -33,7 +33,7 @@ Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser.
 2. If it isn't enough, fetch the `docs` URL in the error (markdown).
 3. Retry only if the error says it's retryable. Report `request_id` if it keeps failing.
 4. If the fix needs money, a plan change or weaker security, tell the user instead of doing it.
-5. `CLAIM_REQUIRED`: run `npx @blinkdotnew/cli claim --json` and give the user `claim.url`. The next command after they claim it picks up the new key by itself, for an hour. After a claim AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings: tell them.
+5. `CLAIM_REQUIRED`: run `npx @blinkdotnew/cli claim --json` and give the user `claim.url`. The next command within an hour after the claim picks up the new key and stops once with `PROJECT_CLAIMED` and who claimed it (`k…@gmail.com`): tell the user, and go on only if it was them or somebody they know. That key ends after 30 days. After a claim AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings: tell them.
 
 All codes, one page: https://blink.new/docs/errors.md. Docs index for agents: https://blink.new/docs/llms.txt.
 

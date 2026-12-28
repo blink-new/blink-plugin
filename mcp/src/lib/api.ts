@@ -10,9 +10,11 @@ function keyFromEnv(): string | undefined {
   return key && !key.startsWith('${') ? key : undefined
 }
 
-/** An unclaimed project opens only to its own key; everything else to the account, when there is one. */
+/** BLINK_API_KEY always wins. Otherwise an unclaimed project opens to its own key only, and the rest to the account, when there is one. */
 function getToken(path: string): string {
-  const login = keyFromEnv() ?? storedLogin()
+  const named = keyFromEnv()
+  if (named) return named
+  const login = storedLogin()
   const signup = signupFor(path)
   if (signup && (!login || !signup.claimed)) return signup.api_key
   if (login) return login

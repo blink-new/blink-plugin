@@ -38,9 +38,10 @@ A deploy replaces the files of the one before it, so going back means deploying 
 
 ## A project nobody has claimed yet
 
-`blink deploy` (without `--prod`) works before the claim. The address shows people a short notice first; read the page yourself with
-`curl -H "blink-preview: 1" <url>`, and in a browser test click "Open the preview" once. Don't set the header for a whole browser: it would go to core.blink.new too, which refuses it. `--prod`, archives and
-programs answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link. After the claim the preview opens to members only, and
+`blink deploy` (without `--prod`) works before the claim. The address shows people a short notice first. To read the page yourself, use the
+`curl` command in the answer's `open_without_notice`: its header is for this project alone. In a browser test, click "Open the preview" once and
+don't set the header: it would go to core.blink.new too, which refuses it. `--prod`, and files other than pages, scripts, styles, pictures and
+fonts, answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link. After the claim the preview opens to members only, and
 `blink deploy --prod` publishes.
 
 ## Two hosting systems — do NOT mix them

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
  * Projects started without an account, in the file the CLI keeps them in (blink-sdk packages/cli/src/lib/signups.ts), so
  * the CLI and this server see the same ones. → https://blink.new/auth.md
  */
-export interface Signup { project_id: string; api_key: string; claim_token: string; /** For the person, until the project ends or a newer one replaces it. */ claim_link: string; expires_at: string; claimed?: true }
+export interface Signup { project_id: string; api_key: string; claim_token: string; /** For the person, until the project ends or a newer one replaces it. */ claim_link: string; expires_at: string; claimed?: true; /** k…@gmail.com */ claimed_by?: string; /** When the key that came with the claim ends. */ key_ends_at?: string }
 
 const file = () => join(homedir(), '.config', 'blink', 'signups.json')
 
