@@ -20,12 +20,8 @@ export const authConfigTools = {
       const current = await appRequest(`/api/projects/${input.projectId}/auth`) as any
       const auth = current?.auth ?? current ?? {}
       if (input.mode) auth.mode = input.mode
-      if (input.provider && input.enabled !== undefined) {
-        if (!auth.providers) auth.providers = {}
-        const existing = auth.providers[input.provider]
-        const cfg = typeof existing === 'object' && existing ? existing : {}
-        auth.providers[input.provider] = { ...cfg, enabled: input.enabled }
-      }
+      // Blink reads true or false. It keeps the project's own credentials for the provider through the switch.
+      if (input.provider && input.enabled !== undefined) auth.providers = { ...auth.providers, [input.provider]: input.enabled }
       return appRequest(`/api/projects/${input.projectId}/auth`, { method: 'PUT', body: auth })
     },
   },

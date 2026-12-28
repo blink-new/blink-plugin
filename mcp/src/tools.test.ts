@@ -137,6 +137,23 @@ describe('database', () => {
   })
 })
 
+describe('sign-in methods', () => {
+  const settings = { mode: 'managed', providers: { email: true, google: { client_id: 'x', has_secret: true }, github: true }, email: { allow_signup: false } }
+
+  it.each([['github', false], ['google', false], ['apple', true]])('%s is sent as %s, the value Blink reads, and nothing else changes', async (provider, enabled) => {
+    replies[`GET /api/projects/${APP}/auth`] = { body: { auth: settings } }
+    await call('blink_auth_set_config', { projectId: APP, provider, enabled })
+    expect(changes()).toMatchObject([{ method: 'PUT', path: `/api/projects/${APP}/auth` }])
+    expect(changes()[0]!.body).toEqual({ ...settings, providers: { ...settings.providers, [provider]: enabled } })
+  })
+
+  it('a change of mode leaves the providers alone', async () => {
+    replies[`GET /api/projects/${APP}/auth`] = { body: { auth: settings } }
+    await call('blink_auth_set_config', { projectId: APP, mode: 'headless' })
+    expect(changes()[0]!.body).toEqual({ ...settings, mode: 'headless' })
+  })
+})
+
 describe('credits', () => {
   const month = new Date().toISOString().slice(0, 7)
 
