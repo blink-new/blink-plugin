@@ -33,7 +33,7 @@ curl -s "$APP/api/projects/$P/auth" -H "$H"
 curl -s -X PUT "$APP/api/projects/$P/auth" -H "$H" -H 'Content-Type: application/json' -d '<the edited auth object>'
 ```
 
-Set `email.require_verification`, `email.allow_signup` and each provider you care about explicitly, even when the GET already shows the value you want: a project that never saved auth settings gets a template from GET (`require_verification: true`, `github: true`), not what it enforces (verification off, GitHub off), and the PUT makes whatever you send real.
+The GET shows what sign-in does now, also in a project that never saved these settings. A provider is `true`, `false`, or your own credentials with `disabled: true` while they are off.
 
 ## Which modules need a signed-in user (security policy)
 
