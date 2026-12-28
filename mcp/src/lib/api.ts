@@ -1,10 +1,20 @@
+import { storedLogin } from './login.js'
+
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
 
+/** A client passes `${BLINK_API_KEY}` on as that very text when the variable is not set, which is no key either. */
+function keyFromEnv(): string | undefined {
+  const key = process.env.BLINK_API_KEY?.trim()
+  return key && !key.startsWith('${') ? key : undefined
+}
+
 function getToken(): string {
-  const key = process.env.BLINK_API_KEY
-  if (!key) throw new Error('BLINK_API_KEY not set. Run: blink login')
-  return key
+  const key = keyFromEnv() ?? storedLogin()
+  if (key) return key
+  throw new Error('No Blink key found, so nothing was sent. Ask the user to do one of these: '
+    + '(1) run `npx @blinkdotnew/cli login` in a terminal on this computer, then try again; no restart needed. '
+    + "(2) Create a workspace key (blnk_ak_...) at https://blink.new/settings?tab=api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.")
 }
 
 interface RequestOpts {
@@ -20,10 +30,23 @@ function envelopeLine(parsed: Record<string, unknown>): string {
   return 'code' in fields ? `\n${JSON.stringify(fields)}` : ''
 }
 
-/** A failed reply; `status` lets a caller tell a missing route (404) from a refusal. */
+/** A failed reply; `status` lets a caller tell a missing route (404) from a refusal, and `body` holds what the message leaves out. */
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly body?: Record<string, unknown>) {
     super(message)
+  }
+
+  get code(): string | undefined {
+    return typeof this.body?.code === 'string' ? this.body.code : undefined
+  }
+}
+
+function jsonObject(text: string): Record<string, unknown> | undefined {
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -41,7 +64,8 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
     body,
   })
   if (!res.ok) {
-    throw new ApiError(res.status, describeFailure(res.status, await res.text()))
+    const text = await res.text()
+    throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
   }
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) return res.json()
