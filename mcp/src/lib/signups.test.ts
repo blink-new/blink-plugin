@@ -4,15 +4,15 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const ID = 'todo-ab12cd34'
+const ID = 'todo-u0ab12cd'
 let claimed = false
 const keys: Array<string | null> = []
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
     const { pathname } = new URL(req.url)
-    if (pathname === '/api/agent/identity') return Response.json({ api_key: 'blnk_ak_tmp_1', claim_token: 'clm_1', project: { id: ID, name: 'Todo', publishable_key: 'blnk_pk_1', preview_url: 'https://p', expires_at: '2099-01-01' }, capabilities: [], limits: {} }, { status: 201 })
-    if (pathname === '/api/agent/identity/claim') return Response.json({ user_code: 'BCDF-GHJK', verification_uri_complete: 'https://blink.new/activate?code=BCDF-GHJK', expires_in: 900 })
+    if (pathname === '/api/agent/identity') return Response.json({ api_key: 'blnk_ak_tmp_1', claim_token: 'clm_1', claim_link: 'https://blink.new/activate/link#clk_1', project: { id: ID, name: 'Todo', publishable_key: 'blnk_pk_1', preview_url: 'https://p', expires_at: '2099-01-01' }, capabilities: [], limits: {} }, { status: 201 })
+    if (pathname === '/api/agent/identity/claim') return Response.json({ user_code: 'BCDF-GHJK', claim_link: 'https://blink.new/activate/link#clk_2', expires_in: 900 })
     if (pathname === '/api/oauth/token') return claimed ? Response.json({ access_token: 'blnk_ak_prj_1' }) : Response.json({ error: 'authorization_pending' }, { status: 400 })
     keys.push(req.headers.get('authorization'))
     return Response.json({ ok: true })
@@ -31,11 +31,12 @@ afterAll(() => { server.stop(true); rmSync(home, { recursive: true, force: true 
 it('starts without a key, works with the project key, and switches to the new one after the claim', async () => {
   expect((await script(`t.blink_project_list.execute()`)).thrown).toContain('blink_project_start')
   const started = await script(`t.blink_project_start.execute({ name: 'Todo' })`)
-  expect(started).toMatchObject({ projectId: ID, publishableKey: 'blnk_pk_1', claim: { call: 'blink_project_claim', project_ends_at: '2099-01-01' } })
+  expect(started).toMatchObject({ projectId: ID, publishableKey: 'blnk_pk_1', claim: { url: 'https://blink.new/activate/link#clk_1', project_ends_at: '2099-01-01' } })
   expect(JSON.stringify(started)).not.toMatch(/blnk_ak_|clm_/) // the agent's transcript carries no secret
   expect(statSync(join(home, '.config/blink/signups.json')).mode & 0o777).toBe(0o600)
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`)
-  expect(await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`)).toMatchObject({ status: 'unclaimed', claim: { url: expect.stringContaining('/activate?code=') } })
+  expect(await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`)).toMatchObject({ status: 'unclaimed', claim: { url: 'https://blink.new/activate/link#clk_1' } })
+  for (const args of [`{ projectId: '${ID}', newLink: true }`, `{ projectId: '${ID}' }`]) expect(await script(`t.blink_project_claim.execute(${args})`)).toMatchObject({ claim: { url: 'https://blink.new/activate/link#clk_2' } })
   claimed = true
   expect(await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`)).toMatchObject({ status: 'claimed' })
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`)

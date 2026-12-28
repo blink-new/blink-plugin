@@ -12,16 +12,16 @@ npm install -g @blinkdotnew/cli
 blink login
 ```
 
-If `blink` is not installed, run the install command first. `blink login` opens the browser, or prints a link for the user where there is none (run it again after they allow it).
+If `blink` is not installed, run the install command first. `blink login` opens the browser to create a workspace API key — follow the prompts and it saves credentials locally.
 
 **No account?** Don't stop. One command starts a project that works at once, and the user claims it later:
 
 ```bash
 npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder: starter, .env, project
-npx @blinkdotnew/cli claim --json                              # your last step: give claim.url to the user, it works for 15 minutes
+npx @blinkdotnew/cli claim --json                              # the same claim.url again: give it to the user
 ```
 
-Until the claim it has a database, sign-in, files, realtime and `blink deploy` to a preview address. AI, email, environment variables, `--prod`, domains and a backend answer `CLAIM_REQUIRED`. Nobody claims it within 72 hours: Blink deletes it.
+Until the claim it has a database (10,000 written rows; no triggers, views or `WITH`), sign-in, pictures and `blink deploy` to a preview address. Realtime, AI, email, environment variables, `--prod`, domains and a backend answer `CLAIM_REQUIRED`. Nobody claims it within 72 hours: Blink deletes it. In a folder that already names a Blink project, `init` stops: ask the user to run `blink login`.
 
 ## Overview
 
@@ -35,7 +35,7 @@ bun add @blinkdotnew/sdk
 ```
 
 Or use MCP tools:
-0. No account: `blink_project_start` — starts a project without one and returns its id and publishable key; end with `blink_project_claim`, which returns the link for the user; skip the rest
+0. No account: `blink_project_start` — starts a project without one and returns its id, publishable key and the link for the user; skip the rest
 1. `blink_project_create` — creates the project, returns `id`
 2. `blink_project_keys` — returns the `publishableKey` (`blnk_pk_...`) — **call this after create**
 

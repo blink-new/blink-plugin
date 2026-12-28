@@ -30,7 +30,7 @@ No install step needed — the configs below use `npx` to fetch the latest versi
 
 ## Start without an account
 
-Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, files and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` makes a new link and picks up the new key after the claim. How it works: https://blink.new/auth.md
+Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again and picks up the new key within an hour after the claim. How it works: https://blink.new/auth.md
 
 ## Use with Cursor
 
@@ -79,7 +79,7 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
-- `blink_project_claim` — A fresh claim link, or the switch to the new key after the claim
+- `blink_project_claim` — The claim link again, or the switch to the new key after the claim
 - `blink_project_list` — List all projects
 - `blink_project_create` — Create a project
 - `blink_project_get` — Get one project

@@ -9,8 +9,8 @@ Blink Cloud is one backend for an app: SQL database, auth, file storage, AI gate
 
 ## Connect
 
-- **No account, or nobody there to sign in:** `npx @blinkdotnew/cli@latest init --template web --yes --json` in an empty folder. It works at once: a project with a database, sign-in, files and a preview address, a starter app and `.env`. The user must claim the project within 72 hours or Blink deletes it: as your last step run `npx @blinkdotnew/cli claim --json` and give them `claim.url`, which works for 15 minutes. In code you already have, leave out `--template`. Raw HTTP and every detail: https://blink.new/auth.md.
-- **CLI** (deploys, SQL, secrets, domains): `npm install -g @blinkdotnew/cli`, then `blink login`. Without a browser it prints a link for the user; run it again after they allow it. Add `--json` for machine-readable output.
+- **No account, or nobody there to sign in:** `npx @blinkdotnew/cli@latest init --template web --yes --json` in an empty folder. It works at once: a project with a database, sign-in, pictures and a preview address, a starter app, `.env` and `claim.url`. Give the user `claim.url` when you are done: they must claim the project within 72 hours or Blink deletes it. `npx @blinkdotnew/cli claim --json` prints it again. In code you already have, leave out `--template`. Raw HTTP and every detail: https://blink.new/auth.md.
+- **CLI** (deploys, SQL, secrets, domains): `npm install -g @blinkdotnew/cli`, then `blink login`. Add `--json` for machine-readable output.
 - **SDK** (app code): `npm install @blinkdotnew/sdk`, then `createClient({ projectId, publishableKey })` in the browser or `createClient({ projectId, secretKey })` on a server.
 - **MCP**: remote `https://blink.new/mcp` (OAuth), or local `npx -y @blinkdotnew/mcp@latest`. Discovery: https://blink.new/.well-known/mcp.json.
 - **Skills**: `npx skills add blink-new/blink-plugin` installs the Blink skills locally.
@@ -33,7 +33,7 @@ Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser.
 2. If it isn't enough, fetch the `docs` URL in the error (markdown).
 3. Retry only if the error says it's retryable. Report `request_id` if it keeps failing.
 4. If the fix needs money, a plan change or weaker security, tell the user instead of doing it.
-5. `CLAIM_REQUIRED`: run `npx @blinkdotnew/cli claim --json` and give the user `claim.url`. The next command after they claim it picks up the new key by itself.
+5. `CLAIM_REQUIRED`: run `npx @blinkdotnew/cli claim --json` and give the user `claim.url`. The next command after they claim it picks up the new key by itself, for an hour. After a claim AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings: tell them.
 
 All codes, one page: https://blink.new/docs/errors.md. Docs index for agents: https://blink.new/docs/llms.txt.
 
