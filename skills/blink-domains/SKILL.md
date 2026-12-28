@@ -1,122 +1,67 @@
 ---
 name: blink-domains
-description: Custom domain management. Add domains, DNS setup, SSL verification, domain search, and domain purchase via CLI.
+description: Custom domain management. Add a domain bought elsewhere, connect one bought on Blink, DNS setup, SSL verification, domain search, and where a person buys a domain.
 ---
 
 ## MCP Tools
 
-`blink_domains_add` · `blink_domains_list` · `blink_domains_verify` · `blink_domains_remove` · `blink_domains_search` · `blink_domains_purchase`
+`blink_domains_list` · `blink_domains_add` · `blink_domains_verify` · `blink_domains_remove` · `blink_domains_search` · `blink_domains_purchase` · `blink_domains_connect` · `blink_domains_my`
 
-## Getting Started
+## Which command
 
-```bash
-# Add a custom domain to your project
-blink domains add myapp.com
+| The domain | Do this |
+|---|---|
+| Bought elsewhere (GoDaddy, Namecheap, ...) | `blink domains add` / `blink_domains_add`, then set its DNS |
+| Bought on Blink | `blink domains connect` / `blink_domains_connect`. Blink sets the DNS |
+| Not bought yet | Search, then give the user the page to buy it |
 
-# Check domain status and DNS instructions
-blink domains list
+Adding or buying a domain needs the Starter plan or higher.
 
-# Verify DNS is configured (domain_id from `blink domains list` or `blink domains add`)
-blink domains verify <domain_id>
-```
-
-## Adding a Custom Domain
+## Add a domain bought elsewhere
 
 ```bash
-blink domains add myapp.com
+blink deploy --prod                   # 1. the site has to be live
+blink domains add myapp.com           # 2. prints the domain's id
+blink domains verify <domain_id>      # 4. after the DNS is set; takes the id, not the name
 ```
 
-The CLI outputs DNS records you need to configure:
+**First, proof.** Blink refuses the first `add` until a TXT record named `_blink-verify` shows the domain is yours. `blink_domains_add` returns that record in `dns_record`, and the console shows it when you add the domain there (`blink open domains`). Add it at the DNS provider, then `add` again.
 
-```
-Configure these DNS records at your registrar:
+**Then, step 3: the DNS.** The exact records are on the console's Domains page: `blink open domains`. A subdomain, `www` included, is a CNAME to `cname.blink.new`. For a bare domain (`myapp.com`), use the records the page gives: many providers don't take a CNAME there.
 
-  Type   Name    Value
-  CNAME  @       cname.blink.new
-  CNAME  www     cname.blink.new
+The certificate comes by itself once the DNS is right. That is usually minutes, and up to 48 hours.
 
-After configuring DNS, run: blink domains verify <domain_id>
-```
-
-## DNS Configuration
-
-| Domain Type | Record Type | Name | Value |
-|-------------|-------------|------|-------|
-| Apex (`myapp.com`) | CNAME or A | `@` | `cname.blink.new` |
-| Subdomain (`www`) | CNAME | `www` | `cname.blink.new` |
-| Wildcard | CNAME | `*` | `cname.blink.new` |
-
-**Apex + www**: Add both records. Blink auto-configures SSL for both.
-
-## SSL Verification
-
-SSL certificates are provisioned automatically after DNS propagation. Verify status:
+## Buy a domain
 
 ```bash
-# domain_id comes from `blink domains list` or `blink domains add` response
-blink domains verify <domain_id>
-# → SSL: active | pending | error
+blink domains search myapp            # what is free, and its price
+blink domains purchase myapp.com      # opens the page to buy it; --print only prints the address
 ```
 
-DNS propagation can take 1–48 hours. Most providers propagate within 10 minutes.
-
-## Domain Search & Purchase
+**Only a person can buy.** A domain needs its owner's contact details and a card payment, so neither the command nor `blink_domains_purchase` buys anything: they give the page's address. Hand it to the user. Once it is paid for:
 
 ```bash
-# Search for available domains
-blink domains search myapp
-
-# Purchase a domain (if available)
-blink domains purchase myapp.com
+blink domains connect myapp.com       # or a subdomain: app.myapp.com
+blink domains my                      # every domain bought on Blink
 ```
 
-Purchased domains are auto-configured — no manual DNS needed.
+If another project uses the domain, `connect` takes it off that project. It asks first, and a script needs `--yes` (`moveFromOtherProject: true` in the tool). Ask the user before you pass it.
 
-## Managing Domains
-
-```bash
-# List all domains on current project
-blink domains list
-
-# Remove a domain (use domain_id, not domain name)
-blink domains remove <domain_id>
-```
-
-## Apex → www Redirect
-
-For apex domains that can't use CNAME records (some registrars), Blink supports automatic apex-to-www redirects:
+## Manage domains
 
 ```bash
-blink domains add myapp.com --redirect-www
-```
-
-This stores a redirect rule so `myapp.com` → `www.myapp.com` via 301.
-
-## Full Setup Flow
-
-```bash
-# 1. Deploy your app first
-blink deploy ./dist --prod
-
-# 2. Add domain
-blink domains add myapp.com
-
-# 3. Configure DNS at registrar (follow output instructions)
-
-# 4. Verify (use domain_id from step 2)
-blink domains verify <domain_id>
-
-# 5. Done — site is live at myapp.com with SSL
+blink domains list                    # ids and state
+blink domains remove <domain_id>      # takes the id, not the name
 ```
 
 ## Common Issues
 
 | Issue | Fix |
 |-------|-----|
-| SSL pending | Wait for DNS propagation (up to 48h) |
-| CNAME conflict | Remove existing A/AAAA records for the same name |
-| Apex CNAME not supported | Use A record or enable www redirect |
-| Domain not resolving | Verify records with `dig myapp.com` |
+| `add` answers "Verify domain ownership" | Add the `_blink-verify` TXT record, then `add` again |
+| SSL pending | Wait for the DNS (up to 48h), then `blink domains verify <domain_id>` |
+| CNAME conflict | Remove the old A/AAAA records of the same name |
+| Domain not resolving | Compare `dig myapp.com` with the records on the Domains page |
 
 <!-- BEGIN GENERATED: troubleshooting (bun scripts/agent-docs/sync-skill-docs.ts; do not edit by hand) -->
 ## Troubleshooting

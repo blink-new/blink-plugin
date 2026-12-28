@@ -5,7 +5,7 @@ description: Background task queue and cron schedules. Enqueue tasks, named FIFO
 
 ## MCP Tools
 
-`blink_queue_enqueue` · `blink_queue_schedule` · `blink_queue_list` · `blink_queue_stats` · `blink_queue_cancel` · `blink_queue_get` · `blink_queue_dlq_retry` · `blink_queue_create_queue`
+`blink_queue_enqueue` · `blink_queue_list` · `blink_queue_get` · `blink_queue_cancel` · `blink_queue_stats` · `blink_queue_schedule` · `blink_queue_schedules` · `blink_queue_schedule_pause` · `blink_queue_schedule_resume` · `blink_queue_schedule_delete` · `blink_queue_create_queue` · `blink_queue_list_queues` · `blink_queue_delete_queue` · `blink_queue_dlq` · `blink_queue_dlq_retry`
 
 ## Getting Started
 
@@ -17,14 +17,17 @@ blink backend status
 blink queue enqueue send-welcome-email --payload '{"to":"user@example.com"}'
 
 # Create a cron schedule
-blink queue schedule create daily-digest "0 9 * * *" --payload '{"reportType":"daily"}'
+blink queue schedule create daily-digest "0 9 * * *" --payload '{"reportType":"daily"}' --timezone America/New_York
 
 # List tasks
 blink queue list --status pending
 
-# View stats
+# View stats, and tasks that failed for good
 blink queue stats
+blink queue dlq list
 ```
+
+`enqueue` takes `--queue`, `--delay`, `--retries` and `--timeout`; `schedule create` takes `--timezone` and `--retries`. Write a duration as `30s`, `5m` or `1h`. The CLI before 0.13 ignored these options: update it with `npm i -g @blinkdotnew/cli@latest`.
 
 **Min SDK: `@blinkdotnew/sdk >= 2.9.0`**
 

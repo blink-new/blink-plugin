@@ -91,7 +91,7 @@ blink deploy <project_id> ./dist --prod
 # The CLI prints the URL. Do NOT call blink_hosting_activate after this.
 ```
 
-**Do NOT call `blink_hosting_activate`** — for externally-built apps it overwrites your files with the Blink AI template.
+**Do NOT call `blink_hosting_activate`** — it publishes the Blink builder's version over your files.
 
 → Full details: see `blink-deploy` skill
 
@@ -128,8 +128,8 @@ Also write `CLAUDE.md`:
 
 ```bash
 blink domains add myapp.com
-# Follow DNS instructions from output
-blink domains verify myapp.com
+# The DNS records are on the console's Domains page: blink open domains
+blink domains verify <domain_id>   # the id from `add` or `blink domains list`
 ```
 
 → Full details: see `blink-domains` skill
@@ -151,8 +151,8 @@ blink domains verify myapp.com
 | `blink-backend` | Webhooks, server secrets, custom APIs |
 | `blink-queue` | Background tasks, cron jobs |
 | `blink-deploy` | Build and deploy to production |
-| `blink-domains` | Custom domains, DNS, SSL |
-| `blink-ai` | Text/image/video generation, TTS, transcription, AI calls |
+| `blink-domains` | Custom domains, DNS, SSL, buying one |
+| `blink-ai` | One address and key for text, image, video and speech models; AI calls |
 | `blink-agents` | Managed AI agent hosting (Blink Claw) |
 | `blink-connectors` | OAuth integrations (Slack, Google, Notion, 38+ services) |
 | `blink-rag` | Knowledge base, vector search, AI Q&A with citations |

@@ -7,8 +7,10 @@ description: Database CRUD with automatic camelCase conversion. Create, list, up
 
 `blink_db_query` · `blink_db_schema`
 
-- **`blink_db_query`** — Run any SQL query (SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, etc.)
-- **`blink_db_schema`** — Get full schema: all tables with column names, types, nullability, defaults, and primary keys
+- **`blink_db_query`** — Run any SQL (SELECT, INSERT, UPDATE, DELETE, CREATE TABLE, etc.), up to 1 MB a call
+- **`blink_db_schema`** — Every table with the SQL that created it: columns, types, defaults and keys
+
+Both take `env: "staging"` for the staging database.
 
 ## Getting Started
 
@@ -21,7 +23,23 @@ blink db query "SELECT name FROM sqlite_master WHERE type='table'"
 
 # Run any SQL
 blink db query "SELECT * FROM todos LIMIT 10"
+
+# Run a SQL file
+blink db exec schema.sql
 ```
+
+**Large files.** A file up to about 1 MB runs as one change: if a statement fails, nothing is saved. `blink db exec` sends a larger one in parts, and each part is one change. If one fails, the parts before it are saved, and the error gives the command to go on with (`--from-statement <n>`). Don't run the whole file again: that adds the saved rows twice.
+
+## Staging Database
+
+Try a schema change on a copy before the live database. Someone makes the copy on the console's Database page (`blink open database`, Pro plan or higher).
+
+```bash
+blink db exec migration.sql --env staging
+blink db query "SELECT count(*) FROM todos" --env staging
+```
+
+**Without `--env staging`, every command changes the live database.**
 
 ## Automatic Case Conversion
 

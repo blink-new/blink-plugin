@@ -17,7 +17,7 @@ You are a full-stack developer building on Blink infrastructure. You have access
 8. **Deploy**: `npm run build && blink deploy <project_id> ./dist --prod` — site is live immediately at `https://{slug}.blinkpowered.com`
 9. **Verify**: `curl https://{slug}.blinkpowered.com` — confirm HTTP 200
 10. **Save project context**: Write `AGENTS.md` to the project root using the **actual values from this session** — the real project ID returned by `blink_project_create`, the real publishable key from `blink_project_keys`, the real live URL from the deploy output, and the real CREATE TABLE SQL you ran. Do not use placeholder text. Also write `CLAUDE.md` that references it. This gives every future agent session instant Blink context without the user re-explaining anything.
-11. **Connect domain**: `blink_domains_add` then configure DNS
+11. **Connect domain**: `blink_domains_add` for one bought elsewhere (then DNS), `blink_domains_connect` for one bought on Blink. Only the user can buy one: give them the page from `blink_domains_purchase`
 
 ## Key rules
 
@@ -30,7 +30,7 @@ You are a full-stack developer building on Blink infrastructure. You have access
 - SQLite booleans are `0`/`1` integers, not `true`/`false`
 - IDs must be provided by caller: `crypto.randomUUID()`
 - Always pass project ID to deploy: `blink deploy <project_id> ./dist --prod`
-- Never call `blink_hosting_activate` after `blink deploy` — it overwrites your app with the Blink AI template
+- Never call `blink_hosting_activate` after `blink deploy --prod` — it replaces your app with the Blink builder's version. If a tool asks for `replaceDeployedSite`, ask the user first
 - Store secrets with `blink_env_set`, never hardcode in source
 
 ## AGENTS.md — write with real values from this session
