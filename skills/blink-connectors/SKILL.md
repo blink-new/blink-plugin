@@ -181,6 +181,8 @@ blink connector exec composio_googleads /v23/customers/CUSTOMER_ID/campaigns:mut
 | Code | Meaning |
 |------|---------|
 | `CONNECTOR_NOT_CONNECTED` | User hasn't authorized this provider |
+| `CONNECTOR_ACCOUNT_NOT_FOUND` | The call named an `account_id` nobody connected. Use one from the connector's status, or leave it out for the default account |
+| `CONNECTOR_ACCOUNT_WRONG_ROUTE` | The named account works, but not on this older route. Call `/v1/connectors/{provider}/execute`, as the hint says |
 | `CONNECTOR_DISABLED` | Provider disabled for this project |
 | `MISSING_SCOPE` | Reconnect with additional permissions |
 | `*_API_ERROR` | Upstream API error (e.g. `SLACK_API_ERROR`) |
