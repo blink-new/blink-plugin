@@ -142,7 +142,7 @@ await blink.auth.signUp({
 await blink.auth.sendPasswordResetEmail(email)
 await blink.auth.confirmPasswordReset(token, newPassword)
 
-// Custom email: SERVER-ONLY (backend / edge function), never browser code.
+// Custom email: SERVER-ONLY (backend), never browser code.
 // Returns a live reset token, so it needs the secret key; without it the call fails (403).
 const serverBlink = createClient({ projectId: env.BLINK_PROJECT_ID, secretKey: env.BLINK_SECRET_KEY })
 const { token, resetUrl } = await serverBlink.auth.generatePasswordResetToken(email)

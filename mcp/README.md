@@ -71,7 +71,7 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one in [Settings → API Keys](https://blink.new/settings?tab=api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (91)
+## Tools (82)
 
 ### Projects
 - `blink_project_list` — List all projects
@@ -98,12 +98,6 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 - `blink_backend_deploy` — Deploy a Hono server (Pro plan or higher)
 - `blink_backend_status` — Check the deployment
 - `blink_backend_logs` — Read request logs
-
-### Edge functions (legacy)
-- `blink_functions_list` — List functions
-- `blink_functions_get` — Get one function
-- `blink_functions_delete` — Delete a function
-- `blink_functions_logs` — Read its logs
 
 ### Hosting
 - `blink_hosting_status` — Check hosting state and address
@@ -183,13 +177,6 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 - `blink_versions_list` — List versions saved in the Blink builder (not site deployments)
 - `blink_versions_save` — Save a version
 - `blink_versions_restore` — Put the builder's files back to a version
-
-### Claw agents
-- `blink_agent_list` — List agents
-- `blink_agent_status` — Get one agent
-- `blink_agent_secrets_list` — List secret names
-- `blink_agent_secrets_set` — Set a secret
-- `blink_agent_secrets_delete` — Delete a secret
 
 ### Workspace, credits and security
 - `blink_workspace_list` — List workspaces
