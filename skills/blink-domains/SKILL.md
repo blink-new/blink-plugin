@@ -25,7 +25,7 @@ blink domains add myapp.com           # 2. prints the domain's id
 blink domains verify <domain_id>      # 4. after the DNS is set; takes the id, not the name
 ```
 
-**First, proof.** Blink refuses the first `add` until a TXT record named `_blink-verify` shows the domain is yours. `blink_domains_add` returns that record in `dns_record`, and the console shows it when you add the domain there (`blink open domains`). Add it at the DNS provider, then `add` again.
+**First, proof.** Blink refuses the first `add` until a TXT record named `_blink-verify` shows the domain is yours. `blink domains add` prints that record, and `blink_domains_add` returns it in `dns_record`. Add it at the DNS provider, then `add` again.
 
 **Then, step 3: the DNS.** The exact records are on the console's Domains page: `blink open domains`. A subdomain, `www` included, is a CNAME to `cname.blink.new`. For a bare domain (`myapp.com`), use the records the page gives: many providers don't take a CNAME there.
 
@@ -58,7 +58,7 @@ blink domains remove <domain_id>      # takes the id, not the name
 
 | Issue | Fix |
 |-------|-----|
-| `add` answers "Verify domain ownership" | Add the `_blink-verify` TXT record, then `add` again |
+| `add` asks for proof that the domain is yours | Add the `_blink-verify` TXT record it gives, then `add` again |
 | SSL pending | Wait for the DNS (up to 48h), then `blink domains verify <domain_id>` |
 | CNAME conflict | Remove the old A/AAAA records of the same name |
 | Domain not resolving | Compare `dig myapp.com` with the records on the Domains page |
