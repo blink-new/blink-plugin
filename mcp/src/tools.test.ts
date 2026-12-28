@@ -1,0 +1,207 @@
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { z } from 'zod'
+import { allTools } from './tools/index'
+
+type Sent = { method: string; path: string; body?: any; auth: string | null }
+const APP = 'shop-a1b2c3d4'
+const sent: Sent[] = []
+let replies: Record<string, { status?: number; body: unknown }> = {}
+const realFetch = globalThis.fetch
+const realKey = process.env.BLINK_API_KEY
+
+beforeEach(() => {
+  sent.length = 0
+  replies = {}
+  process.env.BLINK_API_KEY = 'blnk_ak_test'
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
+    const { pathname, search } = new URL(url)
+    const method = init.method ?? 'GET'
+    sent.push({ method, path: pathname + search, body: init.body && JSON.parse(String(init.body)), auth: new Headers(init.headers).get('authorization') })
+    const reply = replies[`${method} ${pathname}`] ?? { body: { ok: true } }
+    return Response.json(reply.body, { status: reply.status ?? 200 })
+  }) as typeof fetch
+})
+afterEach(() => {
+  globalThis.fetch = realFetch
+  if (realKey === undefined) delete process.env.BLINK_API_KEY
+  else process.env.BLINK_API_KEY = realKey
+})
+
+/** As the server runs a tool: the input goes through its schema first. */
+async function call(name: keyof typeof allTools, input: Record<string, unknown> = {}): Promise<any> {
+  const tool = allTools[name] as { inputSchema: z.ZodType; execute: (input: any) => Promise<unknown> }
+  return tool.execute(tool.inputSchema.parse(input))
+}
+const changes = () => sent.filter((s) => s.method !== 'GET')
+
+describe('domains', () => {
+  const mine = {
+    domains: [{ id: 'pdom_1', domain: 'example.com', status: 'active' }, { id: 'pdom_2', domain: 'busy.com', status: 'active', connected_to_other_project: true }],
+    orders: [{ id: 'dord_1', domain: 'fresh.com', status: 'authorized' }, { id: 'dord_2', domain: 'unpaid.com', status: 'pending' }],
+  }
+
+  it('purchase gives the page where a person buys the domain, and calls nothing', async () => {
+    const result = await call('blink_domains_purchase', { domain: 'Cool-App.com', projectId: APP })
+    expect(result).toMatchObject({ purchased: false, buy_page: `https://blink.new/settings?tab=domains&buy=true&q=cool-app.com&projectId=${APP}` })
+    expect(result.next).toContain('person')
+    expect(sent).toEqual([])
+  })
+
+  it('connect takes a name, a subdomain or an id, and sends the id', async () => {
+    replies['GET /api/domains/my'] = { body: mine }
+    for (const domain of ['Example.com', 'app.example.com', 'dord_1']) await call('blink_domains_connect', { projectId: APP, domain })
+    expect(sent[0].path).toBe(`/api/domains/my?checkConnectedToProjectId=${APP}`)
+    expect(changes().map((s) => s.body)).toEqual([
+      { domainId: 'pdom_1', projectId: APP },
+      { domainId: 'pdom_1', projectId: APP, subdomain: 'app' },
+      { domainId: 'dord_1', projectId: APP },
+    ])
+  })
+
+  it('connect refuses a domain it does not have, an unpaid order, and one another project uses', async () => {
+    replies['GET /api/domains/my'] = { body: mine }
+    await expect(call('blink_domains_connect', { projectId: APP, domain: 'nope.com' })).rejects.toThrow('blink_domains_add')
+    await expect(call('blink_domains_connect', { projectId: APP, domain: 'unpaid.com' })).rejects.toThrow('not paid for')
+    await expect(call('blink_domains_connect', { projectId: APP, domain: 'busy.com' })).rejects.toThrow('moveFromOtherProject')
+    expect(changes()).toEqual([])
+    await call('blink_domains_connect', { projectId: APP, domain: 'busy.com', moveFromOtherProject: true })
+    expect(changes()).toHaveLength(1)
+  })
+
+  it('add gives the DNS record that proves the domain is yours, which a plain error leaves out', async () => {
+    const record = { type: 'TXT', name: '_blink-verify', value: 'token' }
+    replies[`POST /api/project/${APP}/domains`] = { status: 409, body: { error: 'Verify domain ownership before adding it', requires_ownership_verification: true, verification_record: record } }
+    expect(await call('blink_domains_add', { projectId: APP, domain: 'acme.com' })).toMatchObject({ added: false, dns_record: record })
+    replies[`POST /api/project/${APP}/domains`] = { status: 409, body: { error: 'Domain already exists for this project' } }
+    await expect(call('blink_domains_add', { projectId: APP, domain: 'acme.com' })).rejects.toThrow('already exists')
+  })
+})
+
+describe('queue', () => {
+  // blink-apis reads these only from `options` (api/queue/enqueue.ts and schedule.ts).
+  it('enqueue sends queue, delay, retries and timeout where the server reads them', async () => {
+    await call('blink_queue_enqueue', { projectId: APP, taskName: 'resize', payload: { id: 1 }, queue: 'media', delay: '5m', retries: 0, timeout: '60s' })
+    expect(sent[0].body).toEqual({ taskName: 'resize', payload: { id: 1 }, options: { queue: 'media', delay: '5m', retries: 0, timeout: '60s' } })
+  })
+
+  it('schedule sends the timezone and retries where the server reads them', async () => {
+    await call('blink_queue_schedule', { projectId: APP, name: 'daily', cron: '0 9 * * *', timezone: 'America/New_York', retries: 5 })
+    expect(sent[0].body).toEqual({ name: 'daily', cron: '0 9 * * *', payload: {}, options: { timezone: 'America/New_York', retries: 5 } })
+  })
+
+  it('refuses a duration the queue would read as no delay', async () => {
+    await expect(call('blink_queue_enqueue', { projectId: APP, taskName: 'x', delay: '5 minutes' })).rejects.toThrow('30s, 5m, 1h')
+    expect(sent).toEqual([])
+  })
+
+  it('reaches a schedule or queue whose name has a question mark', async () => {
+    await call('blink_queue_schedule_pause', { projectId: APP, name: 'a?b' })
+    await call('blink_queue_schedule_resume', { projectId: APP, name: 'a?b' })
+    await call('blink_queue_schedule_delete', { projectId: APP, name: 'a?b' })
+    await call('blink_queue_delete_queue', { projectId: APP, name: 'a?b' })
+    const base = `/api/project/${APP}/queue`
+    expect(sent.map((s) => s.path)).toEqual([`${base}/schedules/a%3Fb/pause`, `${base}/schedules/a%3Fb/resume`, `${base}/schedules/a%3Fb`, `${base}/queues/a%3Fb`])
+  })
+})
+
+describe('database', () => {
+  const SQL = `/api/v1/projects/${APP}/databases/sql`
+
+  it('reaches staging only when asked, and never guesses another name', async () => {
+    await call('blink_db_query', { projectId: APP, sql: 'SELECT 1' })
+    await call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'production' })
+    await call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'staging' })
+    await call('blink_db_schema', { projectId: APP, env: 'staging' })
+    expect(sent.map((s) => s.path)).toEqual([SQL, SQL, `${SQL}?env=staging`, `${SQL}?env=staging`])
+    await expect(call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'stage' })).rejects.toThrow()
+  })
+
+  it('sends SQL over the limit to the CLI, which sends a file in parts', async () => {
+    const sql = `INSERT INTO t VALUES ('${'é'.repeat(600_000)}')`
+    await expect(call('blink_db_query', { projectId: APP, sql })).rejects.toThrow('blink db exec')
+    expect(sent).toEqual([])
+  })
+})
+
+describe('credits', () => {
+  const month = new Date().toISOString().slice(0, 7)
+
+  it('gives the credits left and this month\'s use, never an earlier month as this one', async () => {
+    const balance = { credits_left: 157.5, plan: 'Pro', workspace: { id: 'w1', name: 'Acme' } }
+    replies['GET /api/usage/summary'] = { body: { data: [{ time_bucket: `${month}-01 00:00:00`, total_credits: 42.25, total_requests: 7 }], balance } }
+    expect(await call('blink_credits')).toEqual({ ...balance, your_use: { month, credits: 42.25, requests: 7 } })
+    expect(sent[0].path).toBe('/api/usage/summary?period=month&include=balance')
+    replies['GET /api/usage/summary'] = { body: { data: [{ time_bucket: '2025-02-01 00:00:00', total_credits: 900, total_requests: 9 }], balance } }
+    expect((await call('blink_credits')).your_use).toEqual({ month, credits: 0, requests: 0 })
+  })
+
+  it('says where the balance is when the server does not send it', async () => {
+    replies['GET /api/usage/summary'] = { body: { data: [] } }
+    expect(await call('blink_credits')).toMatchObject({ credits_left: null, see: 'https://developers.blink.new/usage' })
+  })
+})
+
+describe('hosting activate and reactivate', () => {
+  const list = `GET /api/project/${APP}/deployments`
+
+  it('stop before they replace a site sent with blink deploy --prod', async () => {
+    replies[list] = { body: { deployments: [], latest_production: { id: 'dep-1', source: 'cli' } } }
+    for (const name of ['blink_hosting_activate', 'blink_hosting_reactivate'] as const) {
+      await expect(call(name, { projectId: APP })).rejects.toThrow('replaceDeployedSite')
+    }
+    expect(changes()).toEqual([])
+    await call('blink_hosting_activate', { projectId: APP, replaceDeployedSite: true })
+    expect(changes().map((s) => s.path)).toEqual([`/api/project/${APP}/hosting/activate`])
+  })
+
+  it('go ahead for a builder site or a first one, and are careful when the server cannot say', async () => {
+    replies[list] = { body: { deployments: [], latest_production: { id: 'dep-1', source: 'builder' } } }
+    await call('blink_hosting_activate', { projectId: APP })
+    replies[list] = { body: { deployments: [], latest_production: null } }
+    await call('blink_hosting_reactivate', { projectId: APP })
+    expect(changes()).toHaveLength(2)
+    replies[list] = { status: 404, body: '<html>' }
+    await expect(call('blink_hosting_activate', { projectId: APP })).rejects.toThrow('replaceDeployedSite')
+    globalThis.fetch = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
+    await expect(call('blink_hosting_activate', { projectId: APP })).rejects.toThrow('fetch failed')
+  })
+
+  it('pass on a refusal that has nothing to do with the site', async () => {
+    replies[list] = { status: 404, body: { error: 'Project not found', code: 'PROJECT_NOT_FOUND' } }
+    await expect(call('blink_hosting_activate', { projectId: APP })).rejects.toThrow('Project not found')
+  })
+})
+
+describe('versions', () => {
+  it('restore sends no key in the body', async () => {
+    await call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345' })
+    expect(sent[0].body).toEqual({ projectId: APP, identifier: 'ver-abc12345' })
+    expect(sent[0].auth).toBe('Bearer blnk_ak_test')
+  })
+})
+
+describe('phone', () => {
+  it('buy finds a number first, because the server takes only an exact one', async () => {
+    replies['GET /api/v1/phone-numbers/available'] = { body: { numbers: [{ phone_number: '+14155550100', locality: 'San Francisco', country: 'US' }], monthly_credits: 25 } }
+    await call('blink_phone_buy', { label: 'Sales', areaCode: '415' })
+    expect(sent[0].path).toBe('/api/v1/phone-numbers/available?country=US&area_code=415')
+    expect(changes()[0]).toMatchObject({ path: '/api/v1/phone-numbers', body: { phone_number: '+14155550100', label: 'Sales', locality: 'San Francisco', country: 'US' } })
+    replies['GET /api/v1/phone-numbers/available'] = { body: { numbers: [] } }
+    await expect(call('blink_phone_buy', { country: 'GB' })).rejects.toThrow('No number is available')
+  })
+})
+
+describe('plan claims match the server', () => {
+  const says = (name: keyof typeof allTools) => allTools[name].description
+  // auto-engineer src/lib/tiers/capabilities.ts, blink-apis api/middleware/project-auth.ts and api/v1/phone-numbers.ts.
+  it.each([
+    ['blink_domains_add', 'Starter'], ['blink_domains_purchase', 'Starter'], ['blink_hosting_activate', 'Starter'], ['blink_hosting_reactivate', 'Starter'],
+    ['blink_backend_deploy', 'Pro'], ['blink_queue_enqueue', 'Pro'], ['blink_queue_schedule', 'Pro'],
+  ] as const)('%s needs %s', (name, plan) => {
+    expect(says(name)).toContain(`Needs the ${plan} plan or higher`)
+  })
+
+  it('claims no plan where the server asks for none', () => {
+    for (const name of ['blink_domains_connect', 'blink_backend_status', 'blink_backend_logs'] as const) expect(says(name)).not.toMatch(/\bplan\b/)
+  })
+})

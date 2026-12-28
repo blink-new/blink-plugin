@@ -5,36 +5,41 @@ function queuePath(pid: string, path: string) {
   return `/api/project/${pid}/queue/${path}`
 }
 
+/** The queue reads anything else ("5 minutes", "500ms") as another length or as none at all. */
+const duration = z.string().regex(/^(\d+[smhd])+$/, 'Write a duration like 30s, 5m, 1h or 1h30m')
+const retries = z.number().int().min(0).optional().default(3).describe('Attempts after the first one fails')
+
 export const queueTools = {
   blink_queue_enqueue: {
-    description: 'Enqueue a background task. Delivered to backend at /api/queue. Requires Pro+ plan (needs deployed backend).',
+    description: 'Enqueue a background task. It is delivered to POST /api/queue of the deployed Blink backend. Needs the Pro plan or higher.',
     inputSchema: z.object({
       projectId: z.string(),
       taskName: z.string(),
       payload: z.record(z.string(), z.unknown()).optional(),
       queue: z.string().optional().describe('Named queue for FIFO ordering'),
-      delay: z.string().optional().describe('Delay (e.g. 30s, 5m)'),
-      retries: z.number().optional().default(3),
+      delay: duration.optional().describe('Wait before the first attempt (e.g. 30s, 5m)'),
+      retries,
+      timeout: duration.optional().describe('How long one attempt may run (e.g. 60s; default 30s)'),
     }),
-    execute: async (input: { projectId: string; taskName: string; payload?: Record<string, unknown>; queue?: string; delay?: string; retries?: number }) => {
-      const body: Record<string, unknown> = { taskName: input.taskName, payload: input.payload ?? {}, retries: input.retries ?? 3 }
-      if (input.queue) body.queue = input.queue
-      if (input.delay) body.delay = input.delay
-      return appRequest(queuePath(input.projectId, 'enqueue'), { body })
+    // The server reads queue, delay, retries and timeout only from `options`, as the SDK sends them.
+    execute: async (input: { projectId: string; taskName: string; payload?: Record<string, unknown>; queue?: string; delay?: string; retries?: number; timeout?: string }) => {
+      const { projectId, taskName, payload = {}, ...options } = input
+      return appRequest(queuePath(projectId, 'enqueue'), { body: { taskName, payload, options } })
     },
   },
   blink_queue_schedule: {
-    description: 'Create or update a cron schedule',
+    description: 'Create or update a cron schedule. Each run is delivered to POST /api/queue of the deployed Blink backend, with the name as taskName. Needs the Pro plan or higher.',
     inputSchema: z.object({
       projectId: z.string(),
       name: z.string(),
       cron: z.string().describe('Cron expression (e.g. "0 9 * * *")'),
       payload: z.record(z.string(), z.unknown()).optional(),
-      timezone: z.string().optional().default('UTC'),
+      timezone: z.string().optional().default('UTC').describe('e.g. America/New_York'),
+      retries,
     }),
-    execute: async (input: { projectId: string; name: string; cron: string; payload?: Record<string, unknown>; timezone?: string }) => {
-      const { projectId, ...body } = input
-      return appRequest(queuePath(projectId, 'schedule'), { body })
+    execute: async (input: { projectId: string; name: string; cron: string; payload?: Record<string, unknown>; timezone?: string; retries?: number }) => {
+      const { projectId, name, cron, payload = {}, ...options } = input
+      return appRequest(queuePath(projectId, 'schedule'), { body: { name, cron, payload, options } })
     },
   },
   blink_queue_list: {
@@ -103,25 +108,25 @@ export const queueTools = {
     description: 'Delete a named queue',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `queues/${input.name}`), { method: 'DELETE' }),
+      appRequest(queuePath(input.projectId, `queues/${encodeURIComponent(input.name)}`), { method: 'DELETE' }),
   },
   blink_queue_schedule_pause: {
     description: 'Pause a cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${input.name}/pause`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}/pause`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_resume: {
     description: 'Resume a paused cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${input.name}/resume`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}/resume`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_delete: {
     description: 'Delete a cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${input.name}`), { method: 'DELETE' }),
+      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}`), { method: 'DELETE' }),
   },
   blink_queue_dlq_retry: {
     description: 'Retry a dead letter queue task',

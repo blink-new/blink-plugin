@@ -1,6 +1,12 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 
+/** `balance` is missing on a server that does not send it yet, and for a token that belongs to no workspace. */
+interface CreditsReply {
+  data?: Array<{ time_bucket: string; total_credits: number; total_requests: number }>
+  balance?: { credits_left: number; plan: string; workspace: { id: string; name: string } }
+}
+
 export const workspaceTools = {
   blink_workspace_list: {
     description: 'List all workspaces you belong to',
@@ -8,9 +14,18 @@ export const workspaceTools = {
     execute: async () => appRequest('/api/workspaces'),
   },
   blink_credits: {
-    description: 'Check credit usage for the current billing period',
+    description: 'The credits the workspace has left, and the credits you used this calendar month (UTC)',
     inputSchema: z.object({}),
-    execute: async () => appRequest('/api/usage/summary?period=month'),
+    execute: async () => {
+      const { data, balance } = await appRequest('/api/usage/summary?period=month&include=balance') as CreditsReply
+      const month = new Date().toISOString().slice(0, 7)
+      // A month without use has no bucket, so the newest one can be an earlier month.
+      const used = data?.find((bucket) => bucket.time_bucket.startsWith(month))
+      return {
+        ...(balance ?? { credits_left: null, see: 'https://developers.blink.new/usage' }),
+        your_use: { month, credits: used?.total_credits ?? 0, requests: used?.total_requests ?? 0 },
+      }
+    },
   },
   blink_security_get: {
     description: 'Get per-module security policy (require auth for db, ai, storage, etc.)',

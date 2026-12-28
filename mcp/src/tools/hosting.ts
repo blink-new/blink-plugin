@@ -1,5 +1,12 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { refuseToReplaceSite } from '../lib/deployments.js'
+
+const replacingInput = z.object({
+  projectId: z.string(),
+  replaceDeployedSite: z.boolean().optional().describe('true replaces a site sent with `blink deploy --prod` by the Blink builder\'s version. Ask the user first'),
+})
+type ReplacingInput = z.infer<typeof replacingInput>
 
 export const hostingTools = {
   blink_hosting_status: {
@@ -9,10 +16,12 @@ export const hostingTools = {
       appRequest(`/api/project/${projectId}/hosting/status`),
   },
   blink_hosting_activate: {
-    description: 'Activate hosting for a project built in the Blink AI editor (blink.new). WARNING: DO NOT call this after "blink deploy ./dist --prod" — it rebuilds from the Blink sandbox and overwrites CLI-deployed files with the AI template. Only use for projects whose source code lives in the Blink sandbox.',
-    inputSchema: z.object({ projectId: z.string() }),
-    execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/hosting/activate`, { method: 'POST', body: {} }),
+    description: 'Turn hosting on for a project built in the Blink builder (blink.new) and publish the version saved there. Needs the Starter plan or higher. Never needed after `blink deploy --prod`: that site is live already, and this would replace it, so it is refused unless replaceDeployedSite is true.',
+    inputSchema: replacingInput,
+    execute: async ({ projectId, replaceDeployedSite }: ReplacingInput) => {
+      await refuseToReplaceSite(projectId, replaceDeployedSite)
+      return appRequest(`/api/project/${projectId}/hosting/activate`, { method: 'POST', body: {} })
+    },
   },
   blink_hosting_deactivate: {
     description: 'Deactivate hosting — takes the site offline and stops billing',
@@ -21,9 +30,11 @@ export const hostingTools = {
       appRequest(`/api/project/${projectId}/hosting/deactivate`, { method: 'POST', body: {} }),
   },
   blink_hosting_reactivate: {
-    description: 'Reactivate hosting for a previously deactivated project (restores billing and site)',
-    inputSchema: z.object({ projectId: z.string() }),
-    execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/hosting/reactivate`, { method: 'POST', body: {} }),
+    description: "Turn hosting on again after it was deactivated: billing restarts and the Blink builder's version is published. Needs the Starter plan or higher. Refused when it would replace a site sent with `blink deploy --prod`, unless replaceDeployedSite is true.",
+    inputSchema: replacingInput,
+    execute: async ({ projectId, replaceDeployedSite }: ReplacingInput) => {
+      await refuseToReplaceSite(projectId, replaceDeployedSite)
+      return appRequest(`/api/project/${projectId}/hosting/reactivate`, { method: 'POST', body: {} })
+    },
   },
 }
