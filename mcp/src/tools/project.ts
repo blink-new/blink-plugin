@@ -43,7 +43,7 @@ export const projectTools = {
       return {
         projectId: signup.project_id, name: reply.project.name, publishableKey: reply.project.publishable_key, previewUrl: reply.project.preview_url,
         capabilities: reply.capabilities, limits: reply.limits, claim: claimLink(signup),
-        next: [`npx @blinkdotnew/cli link ${signup.project_id}`, 'npx @blinkdotnew/cli deploy'],
+        next: [`npx @blinkdotnew/cli@latest link ${signup.project_id}`, 'npx @blinkdotnew/cli@latest deploy'],
       }
     },
   },
