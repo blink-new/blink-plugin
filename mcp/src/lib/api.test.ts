@@ -38,7 +38,7 @@ describe('which key is used', () => {
   })
 
   it('picks up a login made while the server runs', async () => {
-    await expect(ask()).rejects.toThrow('cli login')
+    await expect(ask()).rejects.toThrow('cli@latest login')
     save('[default]\napi_key = "blnk_ak_new"\n')
     await ask()
     expect(auths).toEqual(['Bearer blnk_ak_new'])
@@ -53,7 +53,7 @@ describe('which key is used', () => {
 
   it('without one, says both ways to fix it and sends nothing', async () => {
     const message = await ask().then(() => '', (e: Error) => e.message)
-    expect(message).toContain('npx @blinkdotnew/cli login')
+    expect(message).toContain('npx @blinkdotnew/cli@latest login')
     expect(message).toContain('BLINK_API_KEY')
     expect(message).toContain('https://blink.new/settings?tab=api-keys')
     expect(auths).toEqual([])

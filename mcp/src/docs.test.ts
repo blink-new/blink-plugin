@@ -40,3 +40,9 @@ describe('names in the docs', () => {
 it('the server reports the version that is published', () => {
   expect(read('mcp/src/index.ts')).toContain(`version: '${JSON.parse(read('mcp/package.json')).version}'`)
 })
+
+it('every npx command of the CLI names a version: without one npx runs whatever CLI is installed', () => {
+  const { stdout, exitCode } = Bun.spawnSync(['git', 'grep', '-nE', 'npx( -[a-z-]+)* @blinkdotnew/cli([^@a-z0-9/-]|$)', '--', '.', ':!*.test.ts'], { cwd: root })
+  expect(stdout.toString()).toBe('')
+  expect(exitCode).toBe(1) // 1 is "searched, nothing found"
+})
