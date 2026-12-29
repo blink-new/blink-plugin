@@ -39,6 +39,14 @@ Blink keeps the files of the last 10 production deploys, up to 1 GB. For an olde
 
 **Versions are something else.** `blink versions`, `blink_versions_list`, `blink_versions_save` and `blink_versions_restore` work on the files saved in the Blink builder. A restore never changes the live site.
 
+## A project nobody has claimed yet
+
+`blink deploy` (without `--prod`) works before the claim. The address shows people a short notice first. To read the page yourself, use the
+`curl` command in the answer's `open_without_notice`: its header is for this project alone. In a browser test, click "Open the preview" once and
+don't set the header: it would go to core.blink.new too, which refuses it. `--prod`, and files other than pages, scripts, styles, pictures and
+fonts, answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link. After the claim the preview opens to members only, and
+`blink deploy --prod` publishes.
+
 ## Two hosting systems — do NOT mix them
 
 Blink has two separate hosting paths. **Never run `blink hosting activate` or call the
