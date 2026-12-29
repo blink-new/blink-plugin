@@ -38,7 +38,7 @@ describe('which key is used', () => {
   })
 
   it('picks up a login made while the server runs', async () => {
-    await expect(ask()).rejects.toThrow('cli login')
+    await expect(ask()).rejects.toThrow('cli@latest login')
     save('[default]\napi_key = "blnk_ak_new"\n')
     await ask()
     expect(auths).toEqual(['Bearer blnk_ak_new'])
