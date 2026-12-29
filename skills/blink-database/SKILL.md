@@ -148,7 +148,7 @@ A data space holds an app's database, users, files and backend. Apps in one work
 - In the shared app's client (`createClient`, `EXPO_PUBLIC_BLINK_PROJECT_ID`), use the **data space's id and publishable key**, not the app's own. The app's own id reaches its own, empty data.
 - `blink db`, the `blink_db_*`, `blink_storage_*`, `blink_rag_*` and `blink_realtime_*` tools take the app's id and resolve its data space. Direct calls to core.blink.new must use the data space id.
 - Read the existing tables first (`blink_db_schema`) and never recreate them. Keep schema changes additive: add tables and columns, never drop, rename or change a column's type, because the other apps read them too.
-- `blink data-space list` shows the data spaces in the workspace and the apps using each; `blink data-space use <app>` connects the linked app.
+- `blink data-space list` (`blink_data_space_list`) shows the data spaces in the workspace and the apps using each; `blink data-space use <app>` (`blink_data_space_connect`) connects an app. `create`, `rename` and `delete` work on a data space itself, and one made with `create` needs no app.
 
 ## Async Operations Warning
 
