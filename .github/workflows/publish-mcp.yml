@@ -6,23 +6,24 @@ on:
     paths:
       - 'mcp/package.json'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Rehearse: build, and ask npm whether it accepts this workflow. Publishes nothing'
+        type: boolean
+        default: false
 
 jobs:
-  publish:
-    name: Build and publish MCP
+  build:
+    name: Build and smoke-test MCP
     runs-on: ubuntu-latest
-    environment: npm
     permissions:
       contents: read
-      id-token: write
-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
         working-directory: mcp
@@ -34,9 +35,55 @@ jobs:
         working-directory: mcp
         run: npm run build
 
-      - name: Verify build
-        run: test -f mcp/dist/index.js && echo "✓ dist/index.js present"
+      # The publish job skips every package script, so what prepublishOnly checked is checked here.
+      - name: The built server starts
+        working-directory: mcp
+        run: npm run smoke
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: mcp/dist
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish MCP
+    needs: build
+    # GitHub-hosted on purpose: npm trusted publishing (OIDC) supports only cloud-hosted runners (docs.npmjs.com/trusted-publishers).
+    runs-on: ubuntu-latest
+    environment: npm                   # npm checks the repository, this file's name and this environment
+    permissions:
+      contents: read
+      id-token: write                  # Whatever runs in this job can publish, so no dependency is installed here
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'           # Its npm is new enough for trusted publishing (11.5.1)
+          registry-url: 'https://registry.npmjs.org'
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: mcp/dist
 
       - name: Publish to npm
+        if: ${{ !inputs.dry_run }}
         working-directory: mcp
-        run: npm publish --access public --provenance
+        run: npm publish --ignore-scripts --access public --provenance
+
+      # --force skips only npm's own check that the version is new, which a rehearsal of the current one fails.
+      - name: Rehearse
+        if: ${{ inputs.dry_run }}
+        working-directory: mcp
+        run: |
+          LOG=$(mktemp)
+          npm publish --ignore-scripts --access public --provenance --dry-run --force --loglevel verbose > "$LOG" 2>&1 || { grep "npm error" "$LOG"; exit 1; }
+          grep -E "npm notice (name|version|package size|total files|Publishing)|npm verbose oidc" "$LOG"
+          grep -q "oidc Successfully retrieved and set token" "$LOG" || {
+            echo "::error::npm does not accept this workflow for @blinkdotnew/mcp. On npmjs.com: the package → Settings → Trusted publishing (repository, workflow file and environment must match exactly)."
+            exit 1
+          }
+          echo "Rehearsed: npm accepts this workflow. Nothing was published."
