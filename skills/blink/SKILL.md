@@ -9,6 +9,7 @@ Blink Cloud is one backend for an app: SQL database, auth, file storage, AI gate
 
 ## Connect
 
+- **No account, or nobody there to sign in:** `npx @blinkdotnew/cli@latest init --template web --yes --json` in an empty folder. It works at once: a project with a database, sign-in, pictures and a preview address, a starter app, `.env` and `claim.url`. Give the user `claim.url` when you are done: they must claim the project within 72 hours or Blink deletes it. `npx @blinkdotnew/cli claim --json` prints it again. In code you already have, leave out `--template`. Raw HTTP and every detail: https://blink.new/auth.md.
 - **CLI** (deploys, SQL, secrets, domains): `npm install -g @blinkdotnew/cli`, then `blink login`. Add `--json` for machine-readable output.
 - **SDK** (app code): `npm install @blinkdotnew/sdk`, then `createClient({ projectId, publishableKey })` in the browser or `createClient({ projectId, secretKey })` on a server.
 - **MCP**: remote `https://blink.new/mcp` (OAuth), or local `npx -y @blinkdotnew/mcp@latest`. Discovery: https://blink.new/.well-known/mcp.json.
@@ -21,6 +22,8 @@ Blink Cloud is one backend for an app: SQL database, auth, file storage, AI gate
 | `blnk_pk_...` publishable | browser and mobile code | what the project's security policy allows the signed-in user |
 | `blnk_sk_...` project secret | server code only | full access to one project |
 | `blnk_ak_...` workspace API key | CLI and `blink.new/api/v1` | manage every project in the workspace |
+| `blnk_tk_...` | kept by the CLI | one project nobody has claimed yet, for 72 hours |
+| `blnk_rk_...` | kept by the CLI | one claimed project, and nothing else in the workspace |
 
 Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser.
 
@@ -30,6 +33,7 @@ Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser.
 2. If it isn't enough, fetch the `docs` URL in the error (markdown).
 3. Retry only if the error says it's retryable. Report `request_id` if it keeps failing.
 4. If the fix needs money, a plan change or weaker security, tell the user instead of doing it.
+5. `CLAIM_REQUIRED`: run `npx @blinkdotnew/cli claim --json` and give the user `claim.url`. The next command within an hour after the claim picks up the new key and stops once with `PROJECT_CLAIMED` and who claimed it (`k…@gmail.com`): tell the user, and go on only if it was them or somebody they know. That key ends after 30 days. After a claim AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings: tell them.
 
 All codes, one page: https://blink.new/docs/errors.md. Docs index for agents: https://blink.new/docs/llms.txt.
 
@@ -63,6 +67,7 @@ Blink Cloud error bodies carry `code`, `hint`, `docs`, `retryable` and `request_
 - **`CONNECTOR_DISABLED`** (HTTP 403, don't retry as is): Enable this connector in Project > Dashboard > Connectors (under Configuration), then retry. Connecting an account in Workspace Settings does not enable it per project. Retrying before the user toggles it on will fail again. [Details](https://core.blink.new/errors/CONNECTOR_DISABLED.md)
 - **`AGENT_WEBHOOK_URL_FORBIDDEN`** (HTTP 403, don't retry as is): An app user's agent call may only use webhook_tools on https://<last 8 of project id>.backend.blink.new. To call another URL, run the agent from your server with the project's secret key (blnk_sk_...). Retrying unchanged will not help. [Details](https://core.blink.new/errors/AGENT_WEBHOOK_URL_FORBIDDEN.md)
 - **`DATABASE_NOT_FOUND`** (HTTP 404, don't retry as is): This project has no database yet, and this call does not make one. Run `blink db query "SELECT 1"` or create it on the project's Database page, then send the call again. Check the project ID too: an app that uses another app's data is called by that app's ID. [Details](https://core.blink.new/errors/DATABASE_NOT_FOUND.md)
+- **`DATABASE_PAUSED`** (HTTP 503, retry may help): Send the same call again after two seconds. Reads work all the time. It normally takes about a second and never more than two minutes. [Details](https://core.blink.new/errors/DATABASE_PAUSED.md)
 - **`INVALID_PROJECT_ID_FORMAT`** (HTTP 400, don't retry as is): The project id in the URL has characters a project id never has. Use the exact id from blink.new or `blink status --json`; retrying the same URL will not help. [Details](https://core.blink.new/errors/INVALID_PROJECT_ID_FORMAT.md)
 - **`ACCESS_DENIED`** (HTTP 403, don't retry as is): Blink refused this request. Retrying will not help. Tell the user and stop; they can quote the request_id to Blink support. [Details](https://core.blink.new/errors/ACCESS_DENIED.md)
 - **`PROJECT_NOT_FOUND`** (HTTP 404, don't retry as is): No Blink project has this id, or it was deleted. Check the id (blink.new, or `blink status --json` in the project folder) and use it exactly; retrying the same id will not help. [Details](https://core.blink.new/errors/PROJECT_NOT_FOUND.md)

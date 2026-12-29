@@ -1,4 +1,5 @@
 import { storedLogin } from './login.js'
+import { signupFor } from './signups.js'
 
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
@@ -9,10 +10,16 @@ function keyFromEnv(): string | undefined {
   return key && !key.startsWith('${') ? key : undefined
 }
 
-function getToken(): string {
-  const key = keyFromEnv() ?? storedLogin()
-  if (key) return key
-  throw new Error('No Blink key found, so nothing was sent. Ask the user to do one of these: '
+/** BLINK_API_KEY always wins. Otherwise an unclaimed project opens to its own key only, and the rest to the account, when there is one. */
+function getToken(path: string): string {
+  const named = keyFromEnv()
+  if (named) return named
+  const login = storedLogin()
+  const signup = signupFor(path)
+  if (signup && (!login || !signup.claimed)) return signup.api_key
+  if (login) return login
+  throw new Error('No Blink key found, so nothing was sent. No account is needed to start: call blink_project_start, and the user claims the project later. '
+    + 'For an account, ask the user to do one of these: '
     + '(1) run `npx @blinkdotnew/cli login` in a terminal on this computer, then try again; no restart needed. '
     + "(2) Create a workspace key (blnk_ak_...) at https://blink.new/settings?tab=api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.")
 }
@@ -51,7 +58,7 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
 }
 
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
-  const token = authToken ?? getToken()
+  const token = authToken ?? getToken(path)
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
   let body: string | undefined
   if (opts.body) {
@@ -88,6 +95,15 @@ function describeFailure(status: number, text: string): string {
 
 export function appRequest(path: string, opts: RequestOpts = {}) {
   return request(APP_URL, path, opts)
+}
+
+/** For the calls that need no key: starting a project without an account, and handing it over. Returns the reply as it is. */
+export async function openRequest(path: string, body: Record<string, unknown> | URLSearchParams): Promise<{ status: number; reply: any }> {
+  const form = body instanceof URLSearchParams
+  const res = await fetch(`${APP_URL}${path}`, {
+    method: 'POST', body: form ? body : JSON.stringify(body), headers: { 'x-blink-client': 'blink-mcp', ...(form ? {} : { 'Content-Type': 'application/json' }) },
+  })
+  return { status: res.status, reply: jsonObject(await res.text()) ?? {} }
 }
 
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {

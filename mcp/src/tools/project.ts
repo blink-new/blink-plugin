@@ -1,7 +1,72 @@
 import { z } from 'zod'
-import { ApiError, appRequest } from '../lib/api.js'
+import { ApiError, appRequest, openRequest } from '../lib/api.js'
+import { readSignups, saveSignup, type Signup } from '../lib/signups.js'
+
+const CLAIM_GRANT = 'urn:workos:agent-auth:grant-type:claim'
+
+const failed = (status: number, reply: any): Error =>
+  new Error(`${reply.error ?? `HTTP ${status}`}${reply.code ? `\n${JSON.stringify({ code: reply.code, docs: reply.docs, retryable: reply.retryable ?? false })}` : ''}`)
+
+/** The link a person opens, and what the agent should say with it. */
+const claimLink = (signup: Signup) => ({
+  url: signup.claim_link, project_ends_at: signup.expires_at,
+  tell_the_user: `Open ${signup.claim_link}, sign in and claim the project, with or without me working on. Blink deletes the project on ${signup.expires_at} if nobody claims it. Whoever opens the link first can take the project, so keep it to yourself.`,
+})
+
+/** Another link; the one before stops working. */
+async function newClaimLink(signup: Signup) {
+  const { status, reply } = await openRequest('/api/agent/identity/claim', { claim_token: signup.claim_token })
+  if (status !== 200) throw failed(status, reply)
+  const next = { ...signup, claim_link: reply.claim_link as string }
+  saveSignup(next)
+  return claimLink(next)
+}
+
+/** Said before anything else is done: whoever found the link first has the project, and sees all that comes after. */
+const claimedReply = (signup: Signup) => ({
+  status: 'claimed', projectId: signup.project_id, claimed_by: signup.claimed_by, key_ends_at: signup.key_ends_at,
+  tell_the_user: `${signup.claimed_by ?? 'Somebody'} claimed the project. If that was not the user or somebody they know, stop working on it: whoever claimed it sees everything in it.`,
+  note: 'This computer holds the new key. It opens this project only.',
+})
 
 export const projectTools = {
+  blink_project_start: {
+    description: 'Start a Blink project when the user has NO Blink account or key: works at once, no browser. Returns the project id, the publishable key for the SDK, and a link. Give the user the link: they must claim the project within 72 hours or Blink deletes it. If the user is signed in, use blink_project_create instead.',
+    inputSchema: z.object({ name: z.string().describe('Project name'), mobile: z.boolean().optional().describe('true for an Expo app') }),
+    execute: async ({ name, mobile }: { name: string; mobile?: boolean }) => {
+      const { status, reply } = await openRequest('/api/agent/identity', {
+        type: 'anonymous', project_name: name, tech_stack: mobile ? 'expo-react-native' : 'vite-react', ref: 'mcp',
+      })
+      if (status !== 201) throw failed(status, reply)
+      const signup: Signup = { project_id: reply.project.id, api_key: reply.api_key, claim_token: reply.claim_token, claim_link: reply.claim_link, expires_at: reply.project.expires_at }
+      saveSignup(signup)
+      return {
+        projectId: signup.project_id, name: reply.project.name, publishableKey: reply.project.publishable_key, previewUrl: reply.project.preview_url,
+        capabilities: reply.capabilities, limits: reply.limits, claim: claimLink(signup),
+        next: [`npx @blinkdotnew/cli link ${signup.project_id}`, 'npx @blinkdotnew/cli deploy'],
+      }
+    },
+  },
+  blink_project_claim: {
+    description: 'For a project started with blink_project_start: its claim link for the user, or, once somebody has claimed it, who that was and the switch to its new key, which ends after 30 days. Call it when a tool answers CLAIM_REQUIRED, when you are done, and within an hour after the user claimed it.',
+    inputSchema: z.object({ projectId: z.string(), newLink: z.boolean().optional().describe('true only when the link went to somebody it was not meant for: the old one stops working') }),
+    execute: async ({ projectId, newLink }: { projectId: string; newLink?: boolean }) => {
+      const signup = readSignups()[projectId]
+      if (!signup) throw new Error(`${projectId} was not started without an account on this computer.`)
+      if (signup.claimed) return claimedReply(signup)
+      const { status, reply } = await openRequest('/api/oauth/token', new URLSearchParams({ grant_type: CLAIM_GRANT, claim_token: signup.claim_token }))
+      if (reply.access_token) {
+        const claimed: Signup = {
+          ...signup, api_key: reply.access_token, claimed: true,
+          ...(reply.claimed_by && { claimed_by: reply.claimed_by }), ...(reply.expires_in && { key_ends_at: new Date(Date.now() + reply.expires_in * 1000).toISOString() }),
+        }
+        saveSignup(claimed)
+        return claimedReply(claimed)
+      }
+      if (reply.error !== 'authorization_pending') throw new Error(reply.error_description ?? `HTTP ${status}`)
+      return { status: 'unclaimed', projectId, claim: newLink ? await newClaimLink(signup) : claimLink(signup) }
+    },
+  },
   blink_project_list: {
     description: 'List all projects in the workspace',
     inputSchema: z.object({}),
