@@ -21,7 +21,7 @@ npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder: s
 npx @blinkdotnew/cli claim --json                              # the same claim.url again: give it to the user
 ```
 
-Until the claim it has a database (10,000 written rows; one table in each SQL statement, no joins or subqueries), sign-in, pictures and `blink deploy` to a preview address. Realtime, AI, email, environment variables, `--prod`, domains and a backend answer `CLAIM_REQUIRED`. Nobody claims it within 72 hours: Blink deletes it. In a folder that already names a Blink project, `init` stops: ask the user to run `blink login`.
+Until the claim it has a database (10,000 written rows; plain SQL over one table each: no joins, functions, `REFERENCES` or `CHECK`), sign-in, pictures and `blink deploy` to a preview address. Realtime, AI, email, environment variables, `--prod`, domains and a backend answer `CLAIM_REQUIRED`. Nobody claims it within 72 hours: Blink deletes it. In a folder that already names a Blink project, `init` stops: ask the user to run `blink login`.
 
 ## Overview
 
