@@ -3,6 +3,7 @@ import { projectTools } from './project.js'
 import { envTools } from './env.js'
 import { backendTools } from './backend.js'
 import { databaseTools } from './database.js'
+import { dataSpaceTools } from './data-spaces.js'
 import { authConfigTools } from './auth-config.js'
 import { hostingTools } from './hosting.js'
 import { domainTools } from './domains.js'
@@ -24,6 +25,7 @@ export const allTools = {
   ...envTools,
   ...backendTools,
   ...databaseTools,
+  ...dataSpaceTools,
   ...authConfigTools,
   ...hostingTools,
   ...domainTools,

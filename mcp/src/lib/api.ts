@@ -113,7 +113,7 @@ export function resourcesRequest(path: string, opts: RequestOpts = {}) {
 // A data space holds an app's database, users, files and backend; apps in one workspace can share one. Its id is the
 // id of the app that created it. core.blink.new keeps data under that id and does not resolve it, so look it up here.
 // The MCP server lives for the whole agent session and the app can connect or disconnect meanwhile
-// (`blink data-space use|detach`, Settings), so an answer is reused for 30 seconds at most.
+// (the console, `blink data-space`), so an answer is reused for 30 seconds at most, and not at all once a tool here changed it.
 const DATA_SPACE_TTL_MS = 30_000
 const dataSpaceCache = new Map<string, { id: Promise<string>; expiresAt: number }>()
 
@@ -132,6 +132,9 @@ export function resolveDataSpaceId(projectId: string): Promise<string> {
   })
   return id
 }
+
+/** The app was connected or disconnected just now. */
+export const forgetDataSpace = (projectId: string): void => { dataSpaceCache.delete(projectId) }
 
 async function lookupDataSpace(projectId: string): Promise<string> {
   try {

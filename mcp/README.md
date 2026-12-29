@@ -75,13 +75,13 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one in [Settings → API Keys](https://blink.new/settings?tab=api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (84)
+## Tools (90)
 
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
 - `blink_project_list` — List all projects
-- `blink_project_create` — Create a project
+- `blink_project_create` — Create a project, with its own data or in a data space
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
@@ -90,6 +90,16 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 ### Database (SQLite / libSQL)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
 - `blink_db_schema` — List the tables and how they were created
+
+### Data spaces
+A data space holds a database, users, files and a backend. Apps in one workspace can share one.
+
+- `blink_data_space_list` — List data spaces and the apps that use each
+- `blink_data_space_create` — Create an empty one, before there is any app
+- `blink_data_space_connect` — Connect an app to one
+- `blink_data_space_disconnect` — Give an app back its own data
+- `blink_data_space_rename` — Rename one
+- `blink_data_space_delete` — Delete one that no app uses
 
 ### Environment variables
 - `blink_env_list` — List variables

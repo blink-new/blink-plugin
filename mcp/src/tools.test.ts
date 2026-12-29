@@ -48,6 +48,65 @@ describe('projects', () => {
   })
 })
 
+describe('data spaces', () => {
+  const SPACE = 'shop-data-k3m9x2p7'
+  const list = [{ id: SPACE, name: 'Shop data', region: 'us', apps: [] }]
+  beforeEach(() => { replies['GET /api/workspaces'] = { body: [{ id: 'wsp_1', name: 'Harbor' }] } })
+
+  it('list and create use the workspace of the key, or the one that is named', async () => {
+    replies['GET /api/workspaces/wsp_1/data-spaces'] = { body: { dataSpaces: list } }
+    expect(await call('blink_data_space_list')).toEqual({ dataSpaces: list })
+    replies['POST /api/workspaces/wsp_2/data-spaces'] = { status: 201, body: { dataSpace: { id: SPACE, name: 'Shop data', region: 'eu' } } }
+    expect(await call('blink_data_space_create', { name: 'Shop data', region: 'eu', workspaceId: 'wsp_2' })).toEqual({ id: SPACE, name: 'Shop data', region: 'eu' })
+    expect(sent.map((s) => s.path)).toEqual(['/api/workspaces', '/api/workspaces/wsp_1/data-spaces', '/api/workspaces/wsp_2/data-spaces'])
+    expect(changes()[0].body).toEqual({ name: 'Shop data', region: 'eu' })
+  })
+
+  it('asks which workspace when there are several, and makes nothing', async () => {
+    replies['GET /api/workspaces'] = { body: [{ id: 'wsp_1', name: 'Harbor' }, { id: 'wsp_2', name: 'Pier' }] }
+    await expect(call('blink_data_space_create', { name: 'Shop data' })).rejects.toThrow('Harbor (wsp_1), Pier (wsp_2)')
+    expect(changes()).toEqual([])
+  })
+
+  it('a project can start in one', async () => {
+    await call('blink_project_create', { name: 'Shop iOS', dataSpaceId: SPACE })
+    expect(changes()).toMatchObject([{ path: '/api/v1/projects', body: { name: 'Shop iOS', data_space_from: SPACE } }])
+  })
+
+  it('connect and disconnect say which id the code needs, and the next call goes to the new data', async () => {
+    const app = 'app-just-moved'
+    const key = (id: string) => { replies[`POST /api/project/${id}/api-keys/reveal`] = { body: { key: `blnk_sk_${id}` } } }
+    key(app); key(SPACE)
+    replies[`GET /api/projects/${app}/data-space`] = { body: { dataSpaceId: app, linked: false } }
+    await call('blink_storage_list', { projectId: app })
+    replies[`POST /api/projects/${app}/data-space`] = { body: { ok: true, linked: true, dataSpace: { id: SPACE, name: 'Shop data', apps: [] } } }
+    replies[`GET /api/projects/${app}/data-space`] = { body: { dataSpaceId: SPACE, linked: true } }
+    const reply = await call('blink_data_space_connect', { projectId: app, dataSpaceId: SPACE })
+    expect(reply).toMatchObject({ linked: true, next: expect.stringContaining(`'${SPACE}'`) })
+    sent.length = 0
+    await call('blink_storage_list', { projectId: app })
+    expect(sent.at(-1)!.path).toContain(SPACE)
+    replies[`POST /api/projects/${app}/data-space`] = { body: { ok: true, linked: false, dataSpace: { id: app, name: 'App', apps: [] } } }
+    await call('blink_data_space_disconnect', { projectId: app })
+    expect(changes().filter((s) => s.path.endsWith('/data-space')).map((s) => s.body)).toEqual([{ action: 'disconnect' }])
+  })
+
+  it('rename changes the name only', async () => {
+    expect(await call('blink_data_space_rename', { dataSpaceId: SPACE, name: 'Store data' })).toEqual({ id: SPACE, name: 'Store data' })
+    expect(sent).toMatchObject([{ method: 'PATCH', path: `/api/data-spaces/${SPACE}`, body: { name: 'Store data' } }])
+  })
+
+  it('delete needs its exact name, and passes on why Blink refuses', async () => {
+    replies[`GET /api/projects/${SPACE}/data-space`] = { body: { dataSpace: { id: SPACE, name: 'Shop data' }, linked: false } }
+    await expect(call('blink_data_space_delete', { dataSpaceId: SPACE, confirmName: 'Shop' })).rejects.toThrow('Nothing was deleted: shop-data-k3m9x2p7 is called "Shop data"')
+    expect(changes()).toEqual([])
+    replies[`DELETE /api/data-spaces/${SPACE}`] = { status: 409, body: { error: 'Shop iOS still uses it.', code: 'DATA_SPACE_IN_USE' } }
+    await expect(call('blink_data_space_delete', { dataSpaceId: SPACE, confirmName: 'Shop data' })).rejects.toThrow('Shop iOS still uses it.')
+    delete replies[`DELETE /api/data-spaces/${SPACE}`]
+    expect(await call('blink_data_space_delete', { dataSpaceId: SPACE, confirmName: 'Shop data' })).toEqual({ id: SPACE, deleted: true })
+  })
+})
+
 describe('domains', () => {
   const mine = {
     domains: [{ id: 'pdom_1', domain: 'example.com', status: 'active' }, { id: 'pdom_2', domain: 'busy.com', status: 'active', connected_to_other_project: true }],

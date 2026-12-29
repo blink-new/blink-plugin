@@ -74,10 +74,13 @@ export const projectTools = {
   },
   blink_project_create: {
     description: 'Create an empty Blink project under exactly this name. No AI runs and no credits are spent.',
-    inputSchema: z.object({ name: z.string().describe('Project name, kept as typed') }),
-    execute: async ({ name }: { name: string }) => {
+    inputSchema: z.object({
+      name: z.string().describe('Project name, kept as typed'),
+      dataSpaceId: z.string().optional().describe('A data space the project starts with, so it shares its tables, users and files. Default: its own, empty'),
+    }),
+    execute: async ({ name, dataSpaceId }: { name: string; dataSpaceId?: string }) => {
       try {
-        const reply = await appRequest('/api/v1/projects', { body: { name } }) as { project?: unknown }
+        const reply = await appRequest('/api/v1/projects', { body: { name, ...(dataSpaceId && { data_space_from: dataSpaceId }) } }) as { project?: unknown }
         return reply.project ?? reply
       } catch (error) {
         // Never the older /api/projects/create: it charges a credit and lets AI pick the name.
