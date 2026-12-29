@@ -15,7 +15,7 @@ export const versionTools = {
       appRequest('/api/save-version', { body: { projectId: input.projectId, description: input.description } }),
   },
   blink_versions_restore: {
-    description: "Put the Blink builder's files back to a saved version. It never changes the live site. To put an earlier `blink deploy --prod` live again, run `blink rollback`, which prints the steps.",
+    description: "Put the Blink builder's files back to a saved version. It never changes the live site. To put an earlier `blink deploy --prod` live again, run `blink rollback`.",
     inputSchema: z.object({ projectId: z.string(), versionId: z.string() }),
     execute: async (input: { projectId: string; versionId: string }) =>
       appRequest('/api/versions/restore', { body: { projectId: input.projectId, identifier: input.versionId } }),
