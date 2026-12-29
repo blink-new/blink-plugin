@@ -28,11 +28,14 @@ That's it. Don't activate hosting after this (see "Two hosting systems").
 
 ```bash
 blink deployments                  # past deploys: id, name, commit, status
-blink rollback                     # how to put the one before the latest live again
+blink rollback                     # put the one before the current live again, without a build
 blink rollback <deployment_id>     # ...or this one
+blink promote                      # make the newest preview live, without a build
 ```
 
-A deploy replaces the files of the one before it, so going back means deploying the older code again. `blink rollback` changes nothing: it prints the commands (`git checkout <commit>`, build, `blink deploy --prod`). Run them.
+Both change the live site within a minute. The database and the backend stay as they are, so check that the older site still fits them. To undo a rollback, roll back to the newer deploy.
+
+Blink keeps the files of the last 10 production deploys, up to 1 GB. For an older one `blink rollback` changes nothing and prints the commands to deploy its code again (with `--json`: `"rolled_back": false` and `commands`). Run them. A CLI older than 0.17 only prints commands: update it with `npm i -g @blinkdotnew/cli`.
 
 **Versions are something else.** `blink versions`, `blink_versions_list`, `blink_versions_save` and `blink_versions_restore` work on the files saved in the Blink builder. A restore never changes the live site.
 
