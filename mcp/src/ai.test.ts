@@ -135,6 +135,10 @@ describe('finding a model', () => {
     expect(await call('blink_ai_models', { type: 'text', supports: 'tools' })).toEqual({ models: [{ id: 'a/b', name: 'B', type: 'text', context: 1000, plan: 'starter', prices: ['$0.25 per 1,000,000 input token'] }], found: 1 })
     expect(sent[0].path).toBe('/models?type=language&supported_parameters=tools')
   })
+  it('lists what a batch can run, by the name to use', async () => {
+    on['GET /models'] = () => ({ data: [model, { ...model, id: 'a/b-batch', callable: false, prices: [{ unit: 'input_token', per: 1_000_000, usd: 0.1 }] }] })
+    expect((await call('blink_ai_models', { batch: true })).models).toMatchObject([{ id: 'a/b', prices: ['$0.1 per 1,000,000 input token'] }])
+  })
   it('asks Blink what this key may call', async () => {
     on['GET /models/user'] = () => ({ data: [model] })
     expect((await call('blink_ai_models', { allowed: true })).found).toBe(1)

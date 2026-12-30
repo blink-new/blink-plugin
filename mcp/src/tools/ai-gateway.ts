@@ -38,6 +38,7 @@ const modelsInput = z.object({
   minContext: z.number().int().optional().describe('Tokens'),
   sort: z.enum(['newest', 'price', '-price', 'context', 'latency', 'throughput', 'name']).optional(),
   allowed: z.boolean().optional().describe('true: only what the plan, this key and the workspace’s AI rules let you call'),
+  batch: z.boolean().optional().describe('true: only models blink_ai_batch_create can run, with their batch price'),
   limit: z.number().int().min(1).max(200).optional().describe('Default 30'),
 })
 
@@ -56,7 +57,9 @@ async function models(input: z.infer<typeof modelsInput>) {
   }
   const query = { type: input.type && KINDS[input.type], q: input.search, provider: input.provider, supported_parameters: input.supports, input_modalities: input.input, max_price: input.maxPrice, sort: input.sort }
   const { data } = await core(withQuery(input.allowed ? '/models/user' : '/models', query))
-  const found = (data as Reply[]).filter((m) => m.callable && !m.alias_target && (!input.maker || m.owned_by === input.maker.toLowerCase()) && (m.context_window ?? 0) >= (input.minContext ?? 0))
+  // A model that can be batched is in the list a second time, with this ending and its batch price.
+  const offered = input.batch ? (data as Reply[]).filter((m) => m.id.endsWith('-batch')).map((m) => ({ ...m, id: m.id.slice(0, -'-batch'.length), callable: true })) as Reply[] : data as Reply[]
+  const found = offered.filter((m) => m.callable && !m.alias_target && (!input.maker || m.owned_by === input.maker.toLowerCase()) && (m.context_window ?? 0) >= (input.minContext ?? 0))
   const limit = input.limit ?? 30
   return { models: found.slice(0, limit).map(row), found: found.length, ...(found.length > limit && { next: 'There are more: add a filter, or raise limit.' }) }
 }
@@ -88,10 +91,10 @@ const extractInput = z.object({
   text: z.string().describe('The text to read, or what to do with the files'),
   fields: z.record(z.string(), z.object({ type: z.enum(['text', 'number', 'date', 'time', 'datetime', 'duration', 'list']), items: z.enum(['text', 'number', 'date']).optional().describe('For a list'), instructions: z.string().optional(), unit: z.string().optional() })).describe('What to get, by name: { "total": { "type": "number" } }'),
   files: z.array(z.string()).optional().describe('Full paths of pictures or PDFs to read'),
-  model: z.string().optional().describe('Model id. blink_ai_models, type "extraction"'),
+  model: z.string().optional().describe('Model id: a text model, or one of blink_ai_models, type "extraction", which take only fields of text'),
 })
 async function extract(input: z.infer<typeof extractInput>) {
-  const reply = await core('/extractions', { body: given({ model: input.model ?? 'scaledown/extract-1', state: input.text, fields: input.fields, assets: assets(input.files) }) })
+  const reply = await core('/extractions', { body: given({ model: input.model ?? 'google/gemini-3-flash', state: input.text, fields: input.fields, assets: assets(input.files) }) })
   return { values: Object.fromEntries(Object.entries(reply.answers as Record<string, Reply>).map(([name, a]) => [name, a.value ?? null])), details: reply.answers, model: reply.model, ...paid(reply) }
 }
 
@@ -151,7 +154,7 @@ async function spend(input: z.infer<typeof spendInput>) {
 // ── Batches ──────────────────────────────────────────────────────────────────
 
 const batchInput = z.object({
-  model: z.string().describe('Model id. Ones with a batch price are listed as "<id>-batch"'),
+  model: z.string().describe('Model id. Not every model can: blink_ai_models with batch: true'),
   prompts: z.array(z.string()).optional().describe('One request for each prompt'),
   system: z.string().optional().describe('System prompt for all of them'),
   maxTokens: z.number().int().optional().describe('Longest answer. A limit also lowers what is held until the batch ends'),
