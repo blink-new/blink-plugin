@@ -5,6 +5,9 @@ import { at } from '../shared/api-path.js'
 
 const CLAIM_GRANT = 'urn:workos:agent-auth:grant-type:claim'
 
+/** Clients end a tool call after a minute, and Blink asks not to be asked more often than this. */
+const POLL_MS = 5_000
+
 const failed = (status: number, reply: any): Error =>
   new Error(`${reply.error ?? `HTTP ${status}`}${reply.code ? `\n${JSON.stringify({ code: reply.code, docs: reply.docs, retryable: reply.retryable ?? false })}` : ''}`)
 
@@ -24,6 +27,17 @@ async function newClaimLink(signup: Signup) {
   const next = { ...signup, claim_link: reply.claim_link as string }
   saveSignup(next)
   return claimLink(next)
+}
+
+/** What the claim is at now, as Blink answers it. With `waitSeconds` it asks until the user is done or the time is up. */
+async function claimReply(signup: Signup, waitSeconds = 0) {
+  const until = Date.now() + waitSeconds * 1000
+  for (;;) {
+    const { status, reply } = await openRequest('/api/oauth/token', new URLSearchParams({ grant_type: CLAIM_GRANT, claim_token: signup.claim_token }))
+    const waiting = reply.error === 'authorization_pending' || reply.error === 'slow_down'
+    if (!waiting || Date.now() + POLL_MS > until) return { status, reply, waiting }
+    await new Promise((done) => setTimeout(done, POLL_MS))
+  }
 }
 
 /** Said before anything else is done: whoever found the link first has the project, and sees all that comes after. */
@@ -52,13 +66,17 @@ export const projectTools = {
     },
   },
   blink_project_claim: {
-    description: 'For a project started with blink_project_start: its claim link for the user, or, once somebody has claimed it, who that was and the switch to its new key, which ends after 30 days. Call it when a tool answers CLAIM_REQUIRED, when you are done, and within an hour after the user claimed it.',
-    inputSchema: z.object({ projectId: z.string(), newLink: z.boolean().optional().describe('true only when the link went to somebody it was not meant for: the old one stops working') }),
-    execute: async ({ projectId, newLink }: { projectId: string; newLink?: boolean }) => {
+    description: 'For a project started with blink_project_start: its claim link for the user, or, once somebody has claimed it, who that was and the switch to its new key, which ends after 30 days. Call it when a tool answers CLAIM_REQUIRED, when you are done, and within an hour after the user claimed it. Show the link first; with waitSeconds it then waits for the user.',
+    inputSchema: z.object({
+      projectId: z.string(),
+      newLink: z.boolean().optional().describe('true only when the link went to somebody it was not meant for: the old one stops working'),
+      waitSeconds: z.number().min(0).max(50).optional().describe('Only after you showed the link: how long to wait for the user'),
+    }),
+    execute: async ({ projectId, newLink, waitSeconds }: { projectId: string; newLink?: boolean; waitSeconds?: number }) => {
       const signup = readSignups()[projectId]
       if (!signup) throw new Error(`${projectId} was not started without an account on this computer.`)
       if (signup.claimed) return claimedReply(signup)
-      const { status, reply } = await openRequest('/api/oauth/token', new URLSearchParams({ grant_type: CLAIM_GRANT, claim_token: signup.claim_token }))
+      const { status, reply, waiting } = await claimReply(signup, newLink ? 0 : waitSeconds)
       if (reply.access_token) {
         const claimed: Signup = {
           ...signup, api_key: reply.access_token, claimed: true,
@@ -67,8 +85,13 @@ export const projectTools = {
         saveSignup(claimed)
         return claimedReply(claimed)
       }
-      if (reply.error !== 'authorization_pending') throw new Error(reply.error_description ?? `HTTP ${status}`)
-      return { status: 'unclaimed', projectId, claim: newLink ? await newClaimLink(signup) : claimLink(signup) }
+      if (!waiting) throw new Error(reply.error_description ?? `HTTP ${status}`)
+      const claim = newLink ? await newClaimLink(signup) : claimLink(signup)
+      return {
+        status: 'unclaimed', projectId, claim,
+        needs_person: { url: claim.url, why: 'Only a person can claim a project: they sign in, and it is theirs.', expires_at: claim.project_ends_at },
+        next: 'Show the user the link. Then call this tool again with waitSeconds: 50, or go on with your work and ask later.',
+      }
     },
   },
   blink_project_list: {

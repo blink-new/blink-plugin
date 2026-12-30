@@ -76,15 +76,19 @@ Same config in `.mcp.json` at your project root.
 
 Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
 
-- **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
+- **Ask your agent to sign in to Blink.** `blink_login` gives it a link and a code to show you; you open the link in any browser. It works from a server or a cloud agent too, at once and without a restart, and `BLINK_API_KEY` stays out of the config.
+- **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (92)
+## Tools (95)
 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
 
 ### Your account
+- `blink_login` — Sign in from any computer: a link and a code for you, and it goes on when you are done
+- `blink_logout` — Sign out and end the login's key everywhere
+- `blink_whoami` — Person, workspace, plan, role, and what the key may do
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
 
 ### Projects
@@ -205,13 +209,13 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_versions_restore` — Put the builder's files back to a version
 
 ### Workspace, credits and security
-- `blink_workspace_list` — List workspaces
+- `blink_workspace_list` — The workspace in use, and those this computer has a login to
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
 - `blink_security_set` — Say whether a module needs sign-in
 - `blink_cors_set` — Set allowed websites
-- `blink_workspace_create` — Create a workspace
-- `blink_workspace_switch` — Switch workspace
+- `blink_workspace_create` — Create a workspace, with a saved login to it
+- `blink_workspace_switch` — Work in another workspace from now on
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
 - `blink_cors_get` — Get allowed websites

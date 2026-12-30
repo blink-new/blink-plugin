@@ -1,6 +1,22 @@
 import { z } from 'zod'
-import { appRequest } from '../lib/api.js'
+import { ApiError, appRequest, keyFromEnv } from '../lib/api.js'
+import { currentLogin, forgetLogin, keepLogin, savedLogin, savedLogins, type SavedLogin } from '../lib/login.js'
+import { fetchMe, loginOf, refuseWithNamedKey, workWith } from '../lib/me.js'
 import { at } from '../shared/api-path.js'
+import { logIn } from './account.js'
+
+interface Workspace { id: string; name: string; [field: string]: unknown }
+
+/** The login with what Blink says about it now, or undefined when its key was ended. One that is only paused says so itself. */
+async function stillWorks({ api_key }: SavedLogin) {
+  try {
+    return loginOf(api_key, await fetchMe(api_key))
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || (error.code && error.code !== 'UNAUTHORIZED')) throw error
+    forgetLogin(api_key)
+    return undefined
+  }
+}
 
 /** `balance` is missing on a server that does not send it yet, and for a token that belongs to no workspace. */
 interface CreditsReply {
@@ -10,9 +26,14 @@ interface CreditsReply {
 
 export const workspaceTools = {
   blink_workspace_list: {
-    description: 'List all workspaces you belong to',
+    description: 'The workspace the key in use belongs to, and the others this computer has a login to (blink_workspace_switch)',
     inputSchema: z.object({}),
-    execute: async () => appRequest('/api/workspaces'),
+    execute: async () => {
+      const reply = await appRequest('/api/workspaces') as Workspace[] | { workspaces: Workspace[] }
+      const workspaces = Array.isArray(reply) ? reply : reply.workspaces
+      const others = new Map(savedLogins().filter((one) => one.workspace_id && !workspaces.some(({ id }) => id === one.workspace_id)).map((one) => [one.workspace_id!, one]))
+      return { workspaces, other_logins: [...others].map(([id, one]) => ({ id, name: one.workspace_name || id })) }
+    },
   },
   blink_credits: {
     description: 'The credits the workspace has left, and the credits you used this calendar month (UTC)',
@@ -74,16 +95,32 @@ export const workspaceTools = {
       }),
   },
   blink_workspace_create: {
-    description: 'Create a new workspace',
-    inputSchema: z.object({ name: z.string() }),
-    execute: async ({ name }: { name: string }) =>
-      appRequest('/api/workspaces', { body: { name } }),
+    description: 'Create a workspace. A key belongs to one workspace, so a login to the new one is saved on this computer: work in it with switch: true, or later with blink_workspace_switch.',
+    inputSchema: z.object({ name: z.string(), switch: z.boolean().optional().describe('true: every tool works in the new workspace from now on') }),
+    execute: async ({ name, switch: use }: { name: string; switch?: boolean }) => {
+      if (use) refuseWithNamedKey('this server can\'t work in a new workspace. Leave out switch to only create it')
+      const { login, ...created } = await appRequest('/api/workspaces', { body: { name, with_key: true } }) as Workspace & { login?: { api_key: string } | null }
+      if (!login) return { ...created, login: null, next: `The key in use may give no second one. blink_login with workspaceId "${created.id}" signs in to it.` }
+      const saved = { api_key: login.api_key, workspace_id: created.id, workspace_name: created.name, email: currentLogin()?.email }
+      if (use) await workWith(saved)
+      else keepLogin(saved)
+      return { ...created, login: use ? 'in_use' : 'saved', ...(!use && { next: `blink_workspace_switch with workspace "${created.id}" works in it${keyFromEnv() ? ', once BLINK_API_KEY is out of this MCP server\'s env' : ''}.` }) }
+    },
   },
   blink_workspace_switch: {
-    description: 'Switch active workspace',
-    inputSchema: z.object({ workspaceId: z.string() }),
-    execute: async ({ workspaceId }: { workspaceId: string }) =>
-      appRequest('/api/workspaces/switch', { body: { workspace_id: workspaceId } }),
+    description: 'Work in another workspace: every tool does from then on, and the Blink CLI on this computer too. Goes back to a saved login, or starts one: then show the user the link and the code, and call it again with waitSeconds.',
+    inputSchema: z.object({
+      workspace: z.string().describe('Its id, or the name of one from blink_workspace_list'),
+      waitSeconds: z.number().min(0).max(50).optional().describe('Only after you showed the link: how long to wait for the user'),
+    }),
+    execute: async ({ workspace, waitSeconds }: { workspace: string; waitSeconds?: number }) => {
+      refuseWithNamedKey('it can\'t switch: a key belongs to one workspace')
+      const saved = savedLogin(workspace)
+      const login = saved && await stillWorks(saved)
+      if (!login) return logIn(saved?.workspace_id ?? workspace, waitSeconds)
+      await workWith(login)
+      return { switched: true, workspace: { id: login.workspace_id, name: login.workspace_name } }
+    },
   },
   blink_workspace_members: {
     description: 'List members of a workspace',

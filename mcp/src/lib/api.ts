@@ -6,7 +6,7 @@ const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
 
 /** A client passes `${BLINK_API_KEY}` on as that very text when the variable is not set, which is no key either. */
-function keyFromEnv(): string | undefined {
+export function keyFromEnv(): string | undefined {
   const key = process.env.BLINK_API_KEY?.trim()
   return key && !key.startsWith('${') ? key : undefined
 }
@@ -21,7 +21,7 @@ function getToken(path: string): string {
   if (login) return login
   throw new Error('No Blink key found, so nothing was sent. No account is needed to start: call blink_project_start, and the user claims the project later. '
     + 'For an account, ask the user to do one of these: '
-    + '(1) run `npx @blinkdotnew/cli@latest login` in a terminal on this computer, then try again; no restart needed. '
+    + '(1) sign in: call blink_login, which gives you a link and a code to show them. It works from any computer. '
     + "(2) Create a workspace key (blnk_ak_...) at https://developers.blink.new/api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.")
 }
 
@@ -100,8 +100,25 @@ function describeFailure(status: number, text: string): string {
   return msg
 }
 
-export function appRequest(path: string, opts: RequestOpts = {}) {
-  return request(APP_URL, path, opts)
+/**
+ * Most routes of blink.new answer a key they don't take only "Unauthorized", also when it is paused, over, or on a network
+ * its owner has to allow. /api/v1/me says which, with the page that helps, so a bare 401 is asked about there once.
+ */
+async function whyRefused(error: unknown, path: string, key: string): Promise<unknown> {
+  if (!(error instanceof ApiError) || error.status !== 401 || (error.code && error.code !== 'UNAUTHORIZED') || !key.startsWith('blnk_ak_') || path.startsWith('/api/v1/')) return error
+  const why = await request(APP_URL, '/api/v1/me', {}, key).then(() => null, (e: unknown) => e)
+  if (why === null) return new ApiError(401, 'This key works, but Blink does not let a key do this. It needs a person who is signed in on blink.new.', error.body)
+  return why instanceof ApiError && why.status === 401 && why.code && why.code !== 'UNAUTHORIZED' ? why : error
+}
+
+/** `key`: for one that is not the key in use. */
+export async function appRequest(path: string, opts: RequestOpts = {}, key?: string) {
+  const token = key ?? getToken(path)
+  try {
+    return await request(APP_URL, path, opts, token)
+  } catch (error) {
+    throw await whyRefused(error, path, token)
+  }
 }
 
 /** For the calls that need no key: starting a project without an account, and handing it over. Returns the reply as it is. */
@@ -218,6 +235,12 @@ export async function projectResourcesRequest(
     await forgetSecretKey(dataSpaceId, key)
     return send(await getSecretKey(dataSpaceId))
   }
+}
+
+/** After another login: what was looked up with the one before must not open its projects any more. */
+export function forgetKeys(): void {
+  secretKeyCache.clear()
+  dataSpaceCache.clear()
 }
 
 export function getProjectId(): string {
