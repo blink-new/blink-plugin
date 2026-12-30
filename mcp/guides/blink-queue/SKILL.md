@@ -34,6 +34,19 @@ blink queue dlq list
 
 **Min SDK: `@blinkdotnew/sdk >= 2.9.0`**
 
+## Look after jobs
+
+```bash
+blink queue get <task_id> --wait                       # until it is over; exit code 1 when it failed
+blink queue list --task daily-digest --scheduled       # every run of one schedule (--limit, --offset for more)
+blink logs --source jobs --errors --since 7d           # what failed, and why
+blink queue dlq retry <task_id>                        # a failed one goes on, within 7 days
+blink queue rerun <task_id>                            # the same task and payload as a new one
+blink queue schedule run daily-digest                  # once now, besides its times
+blink queue schedule create daily-digest "0 8 * * *" --keep-paused   # change it without starting it
+blink queue dlq purge --yes                            # delete all failed ones with their payloads
+```
+
 ## Critical Rules
 
 1. **Backend required** — deploy backend first; queue delivery fails without it
@@ -134,6 +147,8 @@ const stats = await blink.queue.stats()
 | `0 * * * *` | Every hour |
 | `*/15 * * * *` | Every 15 minutes |
 | `0 9 * * 1` | Every Monday at 9am |
+
+A schedule that tells you when something failed, ready to copy: `blink skills get backend --ref alerts`.
 
 ## Common Errors
 

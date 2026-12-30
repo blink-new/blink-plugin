@@ -233,6 +233,14 @@ describe('domains and hosting', () => {
     expect(await call('blink_domains_remove', { domainId: 'acme.com', confirm: true })).toEqual({ removed: true, id: 'dom_1', domain: 'acme.com' })
   })
 
+  it('passes on the record that keeps some visitors away from a domain that opens', async () => {
+    const issue = { action: 'remove', type: 'A', name: '@', value: '216.69.141.59', provider: 'GoDaddy', message: 'Delete this record at GoDaddy' }
+    replies[`GET ${P}/domains`] = { body: { domains: [{ ...row, dns_issues: [issue] }] } }
+    replies[`POST ${P}/domains/dom_1`] = { body: { hostname_status: 'active', ssl_status: 'active', dns_issues: [issue] } }
+    expect(await call('blink_domains_verify', { domainId: 'acme.com' })).toMatchObject({ serves: true, dns_issues: [issue] })
+    expect(await call('blink_domains_list')).toMatchObject({ domains: [{ dns_issues: [issue] }] })
+  })
+
   it('changes the hosting plan for the price it said', async () => {
     replies[`GET ${P}/hosting/change-tier`] = { body: { status: 'active', tier: '50k', plans: [{ tier: '50k', credits_now: 0 }, { tier: '200k', credits_now: 95 }] } }
     replies[`POST ${P}/hosting/change-tier`] = { body: { success: true } }
