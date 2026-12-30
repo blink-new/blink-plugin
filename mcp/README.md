@@ -80,7 +80,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (240)
+## Tools (241)
 
 ### Guides
 
