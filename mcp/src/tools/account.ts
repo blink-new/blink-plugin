@@ -4,7 +4,7 @@ import { confirmed, confirmInput } from '../lib/confirm.js'
 import { signIn } from '../lib/device-login.js'
 import { currentLogin, forgetLogin } from '../lib/login.js'
 import { fetchMe, refuseWithNamedKey, workWith } from '../lib/me.js'
-import { askWhetherDone } from '../lib/person.js'
+import { askWhetherDone, personDoes } from '../lib/person.js'
 
 /** Shared with blink_workspace_switch: a login to one workspace, from the link to the saved key. The key never leaves this server. */
 export async function logIn(workspaceId: string | undefined, waitSeconds?: number) {
@@ -112,7 +112,13 @@ export const accountTools = {
   blink_account_delete: {
     description: 'Only the user can delete their account, signed in. Deletes nothing: returns the page that says what goes with it, where they confirm it. Afterwards the key in use opens nothing.',
     inputSchema: z.object({}),
-    execute: async () => appRequest('/api/v1/me', { method: 'DELETE' }),
+    execute: async () => personDoes(() => appRequest('/api/v1/me', { method: 'DELETE' }), 'From then on the key in use opens nothing, so stop working with it.'),
+  },
+  blink_ai_app_allow: {
+    description: 'Let an app run AI at the user\'s cost. No key can say yes, so this returns the app\'s own page, where the user sees who asks and chooses the monthly limit.',
+    inputSchema: z.object({ link: z.string().url().describe('The whole address the app sends its users to: https://developers.blink.new/auth?callback_url=...') }),
+    execute: async ({ link }: { link: string }) =>
+      personDoes(() => appRequest('/api/ai-gateway/apps', { body: { request: new URL(link).search.slice(1) } }), 'The app then goes on by itself: there is nothing to call again.'),
   },
   blink_connected_apps: {
     description: 'Apps such as Claude that the user let into this workspace',

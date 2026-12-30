@@ -80,7 +80,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (106)
+## Tools (107)
 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
@@ -94,6 +94,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_account_delete` — The page where you delete your account; the tool deletes nothing
 - `blink_connected_apps` — Apps such as Claude that you let into this workspace
 - `blink_connected_app_disconnect` — End what one of them may do
+- `blink_ai_app_allow` — The page where you let an app run AI at your cost
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
 
 ### API keys

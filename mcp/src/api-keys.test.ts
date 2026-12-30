@@ -96,6 +96,13 @@ describe('the account', () => {
     expect((await call('blink_account_update')).error.code).toBe('NOTHING_TO_CHANGE')
   }, 20_000)
 
+  it('an app that wants AI at the user’s cost gets its own page back, never a yes', async () => {
+    replies['POST /api/ai-gateway/apps'] = () => needsPerson('APP_NEEDS_PERSON')
+    const asked = await call('blink_ai_app_allow', { link: 'https://developers.blink.new/auth?callback_url=https%3A%2F%2Facme.com%2Fcb&code_challenge=abc' })
+    expect(asked).toMatchObject({ needs_person: { url: LINK }, next: expect.stringContaining('nothing to call again') })
+    expect(changes()[0].body).toEqual({ request: 'callback_url=https%3A%2F%2Facme.com%2Fcb&code_challenge=abc' })
+  }, 20_000)
+
   it('delete only gives the page, and an app is disconnected after a yes', async () => {
     replies['DELETE /api/v1/me'] = () => needsPerson('ACCOUNT_DELETION_NEEDS_PERSON')
     expect((await call('blink_account_delete')).needs_person.url).toBe(LINK)
