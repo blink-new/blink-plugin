@@ -21,22 +21,35 @@ blink auth-config set --provider github --enabled true
 blink auth-config set --provider email --enabled true
 ```
 
-## Email verification and open sign-up
-
-`blink auth-config set` changes providers and mode only. Email settings live in the same config: read it, edit it, write the whole object back.
-
-The curl recipes below need `BLINK_API_KEY` set to your workspace key (`blnk_ak_...`); `blink login` alone keeps it in the CLI's config, not the environment.
+## Who can make an account
 
 ```bash
-APP=${BLINK_APP_URL:-https://blink.new}; P=<project_id>; H="Authorization: Bearer $BLINK_API_KEY"  # workspace key, blnk_ak_...
-curl -s "$APP/api/projects/$P/auth" -H "$H"
-# → {"auth":{"providers":{"email":true,"google":true,...},"email":{"require_verification":true,"allow_signup":true}}}
-# PUT back the inner object (the value of "auth", not {"auth":...}) with your edits, e.g. "require_verification": false.
-# A wrapped {"auth":...} body still returns success but loses the mode and email settings.
-curl -s -X PUT "$APP/api/projects/$P/auth" -H "$H" -H 'Content-Type: application/json' -d '<the edited auth object>'
+blink auth-config get                        # What sign-in does now
+blink auth-config set --sign-ups off         # Only people who have an account
+blink auth-config set --verify-email on      # Who signs in with a password must have verified the address
 ```
 
-The GET shows what sign-in does now, also in a project that never saved these settings. A provider is `true`, `false`, or your own credentials with `disabled: true` while they are off.
+A change leaves everything it doesn't name as it is. `--sign-ups off` counts for every way to sign in. `--verify-email on` also stops people who have an account and never verified it, so say that before you turn it on in an app with users.
+
+## Brand on the sign-in page and in its emails
+
+```bash
+blink auth-config brand                      # Show it
+blink auth-config brand --name "Acme" --logo https://acme.com/logo.png --color "#0A7CFF" --hide-blink on
+blink auth-config brand --reply-to ""        # An empty value takes one part away
+```
+
+Needs the Business plan (from $40 a month), Pro or Max. `--reply-to` takes the owner's verified address or one on a domain of the project, and `--back-to` a page of the app's own address.
+
+## Your own Google, GitHub, Microsoft or Apple app
+
+```bash
+blink auth-config byoc-set --provider google --client-id xxx.apps.googleusercontent.com --client-secret-file secret.txt
+blink auth-config byoc-set --provider apple --service-id com.acme.web --team-id A1B2C3D4E5 --key-id F6G7H8I9J0 --private-key-file AuthKey.p8
+blink auth-config byoc-remove --provider google --yes   # Deletes the saved secret: back to Blink's app
+```
+
+In the app at the provider, the redirect or return URL is `https://blink.new/api/auth/google/callback` (or `github`, `microsoft`, `apple`). Ask the user to save the secret in a file and never to paste it into the chat. Blink tries the credentials with the provider before it saves them.
 
 ## Which modules need a signed-in user (security policy)
 
@@ -48,9 +61,13 @@ Change one module with one call; every other module and table rule keeps its sto
 blink security set --module ai --require-auth true
 ```
 
+**Before a launch, and after every change of tables or rules, run `blink security check`.** It lists what strangers and signed-in people can read and write, with the command that closes each finding. Ask the user about the ones that may be meant, such as a public blog. It doesn't see what your backend's own routes return.
+
+What one signed-in person may spend on AI a day: `blink security set --daily-ai-credits 20`.
+
 Who may read and change the rows of a table is a rule of its own: `blink skills get database`.
 
-**Web addresses:** `blink cors set --origins https://example.com https://admin.example.com` names the addresses whose requests Blink accepts without a key. It replaces the list, so name them all, and it can take five minutes.
+**Web addresses:** `blink cors set --origins https://example.com https://admin.example.com` names the addresses whose requests Blink accepts without a key. It replaces the list, so name them all, and it can take five minutes. Blink's sign-in page also sends people back, signed in, to these addresses: a site of the user's that is hosted elsewhere must be on the list, and nobody else's.
 
 **That list is no lock.** A request that carries the project's publishable key or a signed-in person's token is accepted from any address, and your app sends one of the two. What protects data is who may read and change it: the rules above. When the user wants "only my site may call this", set the list and tell them so.
 
