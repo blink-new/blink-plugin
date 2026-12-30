@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (234)
+## MCP Tools (239)
 
-45 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+46 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +60,6 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`, `_requests`, `_deploys`, `_redeploy`, `_download`, `_set`, `_domain` |
 | Watching      | `blink_logs`, `blink_analytics` |
 | Database      | `blink_db_query`, `_create`, `_schema`, `_table_change`, `_export`, `_restore`, `_kept`, `_import_csv`, `_staging`, `_staging_apply`, `_staging_copy_rows`, `_staging_delete` |
-
 | API keys      | `blink_api_key_list`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                                    |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
@@ -69,17 +68,17 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | GitHub link   | `blink_github_link`, `_branch`, `_sync`, `_auto_push`, `_unlink` |
 | Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
 | Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`, `_plan`, `_traffic`, `_set` |
-| Domains       | `blink_domains_list`, `_add`, `_verify`, `_set`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`, `_renew`, `_auto_renew`, `_transfer_in`, `_transfer_out`, `_contact`, `_owner`, `_dns_list`, `_dns_change`, `_order`, `blink_purchases` |
+| Domains       | `blink_domains_list`, `_add`, `_set_dns`, `_verify`, `_set`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`, `_renew`, `_auto_renew`, `_transfer_in`, `_transfer_out`, `_contact`, `_owner`, `_dns_list`, `_dns_change`, `_order`, `blink_purchases` |
 | Email         | `blink_email_domains`, `_domain_add`, `_domain_verify`, `_domain_set`, `_domain_remove`, `_sender`, `_test`, `_sent`, `_look` |
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_rerun`, `_schedules`, `_schedule_run`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq`, `_dlq_retry`, `_dlq_delete`, `_create_queue`, `_list_queues`, `_delete_queue` |
 | Workspace people | `blink_workspace_members`, `_invite`, `_invitation`, `_invite_link`, `_member_change`, `_update`, `_hand_over`, `_leave`, `_delete` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
-| AI Gateway    | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_speech`, `_transcribe`, `_call`, `_call_status`                         |
 | Storage       | `blink_storage_list`, `_upload`, `_download`, `_url`, `_move`, `_delete`                                                                  |
 | Realtime      | `blink_realtime_publish`, `_presence`, `_messages` |
 | RAG           | `blink_rag_search`, `_collections`, `_collection_create`, `_collection_delete`, `_documents`, `_upload`, `_document_delete`                                                                                                        |
 | AI models     | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_video_status`, `_speech`, `_transcribe`, `_call`, `_call_status`          |
 | AI gateway    | `blink_ai_models`, `_embed`, `_rerank`, `_decide`, `_extract`, `_realtime_secret`, `_request`, `_history`, `_sessions`, `_spend`, `_charts`, `_batch_create`, `_batches`, `_batch_results`, `_batch_cancel`, `_batch_delete`, `_presets`, `_preset_save`, `_preset_restore`, `_preset_delete`, `_balance` |
+| AI, whole workspace | `blink_ai_rules`, `_rules_set`, `_labels`, `_exports`, `_apps`. Changes need a key with the `admin` permission |
 | Notifications | `blink_notify_email`, `blink_sms_send`                                                                                                    |
 | Connectors    | `blink_connector_exec`, `_linked`, `_status`                                                                                              |
 | Web           | `blink_web_search`, `_fetch`, `_scrape`                                                                                                              |
@@ -130,7 +129,6 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **A tool that waits** spreads `waitInput` and asks through `askUntil` (`lib/wait-until.ts`): at most 50 seconds a call, because clients end a call after a minute.
 - **What an app's users sent or wrote** (`blink_logs`, `blink_email_sent`, realtime messages) comes a page at a time, and addresses only when the call names them.
 - **A secret a tool needs** (a domain's transfer code) comes from a file of the project (`fileToSend`), so it stays out of the conversation, and is in no answer.
-- **The login** (`lib/login.ts`, `lib/device-login.ts`) is the CLI's: the same `config.toml` and `login.json`, so both are signed in and switched together. Change the format in both repos or in none. A tool that changes the login calls `workWith()`, which also drops the project keys looked up with the one before. No answer of a tool ever holds a key.
 - **The login** (`lib/login.ts`, `lib/device-login.ts`) is the CLI's: the same `config.toml` and `login.json`, so both are signed in and switched together. Change the format in both repos or in none. A tool that changes the login calls `workWith()`, which also drops the project keys looked up with the one before. No answer of a tool ever holds a key: `blink_api_key_create` saves the new one in `~/.config/blink/new-keys/` and answers with the path.
 - **A bare 401 of blink.new** is asked about at `/api/v1/me` once (`appRequest`), so a paused key or a new network says so.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).

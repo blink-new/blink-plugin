@@ -80,7 +80,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (234)
+## Tools (239)
 
 ### Guides
 
@@ -109,7 +109,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_api_key_create` — Make a key, with limits; it is saved in a private file, never shown
 - `blink_api_key_update` — Rename, limit, pause or resume a key
 - `blink_api_key_delete` — End a key, and the ones it made if you say so
-- `blink_api_key_permission` — A link for you to let a key buy or manage access, or take that away
+- `blink_api_key_permission` — A link for you to let a key buy, manage access or use your connected accounts, or take that away
 - `blink_api_key_allow_network` — A link for the owner to let a key work on a new network
 
 ### Projects
@@ -324,6 +324,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_ai_preset_restore` — Bring one back, or an older version
 - `blink_ai_preset_delete` — Delete one
 - `blink_ai_balance` — Dollars and credits left for AI, and this key's limit
+- `blink_ai_rules` — What every AI call is held to: models, providers, budget
+- `blink_ai_rules_set` — Change those rules
+- `blink_ai_labels` — Questions a model answers about your calls
+- `blink_ai_exports` — Send calls to Langfuse, Datadog, PostHog, a webhook and others
+- `blink_ai_apps` — Apps that run AI at your cost: spending, limit, end
 - `blink_ai_call` — Make an AI phone call
 - `blink_ai_call_status` — Check a phone call
 
@@ -363,11 +368,11 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
-- `blink_cors_set` — Set allowed websites
+- `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace, with a saved login to it
 - `blink_workspace_switch` — Work in another workspace from now on
-- `blink_workspace_members` — List members
-- `blink_workspace_invite` — Invite a person
+- `blink_workspace_members` — List members and open invitations
+- `blink_workspace_invite` — Invite people
 - `blink_workspace_invitation` — Send an invitation again, or cancel it
 - `blink_workspace_invite_link` — The link that lets people join: show, set, renew, off
 - `blink_workspace_member_change` — Change a role, or remove a member

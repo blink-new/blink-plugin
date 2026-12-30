@@ -1,10 +1,9 @@
 import { z } from 'zod'
-import { readFile } from 'node:fs/promises'
 import { ApiError, appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
-import { fileToSend } from '../lib/project-folder.js'
 import { connectorAccountTools } from './connector-accounts.js'
 import { githubLinkTools } from './github-link.js'
+import { secretOf } from '../lib/local-file.js'
 import { at } from '../shared/api-path.js'
 
 const projectId = z.string().describe('Project ID')
@@ -30,14 +29,6 @@ async function saveBrand(id: string, input: BrandInput) {
 async function putBrand(id: string, branding: Record<string, unknown> | null) {
   const { auth } = await appRequest(authPath(id), { method: 'PUT', body: { branding } }) as { auth: { branding?: unknown } }
   return { success: true, brand: auth.branding ?? null }
-}
-
-/** A secret the user put in a file never passes through the conversation. */
-async function secretOf(text: string | undefined, file: string | undefined): Promise<string | undefined> {
-  if (!file) return text
-  const read = (await readFile(await fileToSend(file), 'utf-8')).trim()
-  if (!read) throw new Error(`${file} is empty. Nothing was saved.`)
-  return read
 }
 
 const provider = z.enum(['google', 'github', 'microsoft', 'apple'])

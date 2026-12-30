@@ -208,8 +208,11 @@ async function transcribe(input: z.infer<typeof transcribeInput>) {
   if (input.words) form.append('timestamp_granularities[]', 'word')
   for (const term of input.terms ?? []) form.append('keyterms[]', term)
   form.set('response_format', input.subtitles ?? (input.words || input.speakers ? 'verbose_json' : 'json'))
-  const reply = await resourcesRequest('/api/v1/ai/audio/transcriptions', { form })
-  const said = typeof reply === 'string' ? { text: reply } : reply as Reply
+  const res = await resourcesFetch('/api/v1/ai/audio/transcriptions', { form })
+  // Subtitles are the whole answer, so what they cost is in the headers.
+  const said: Reply = input.subtitles
+    ? { text: await res.text(), usage: given({ cost: res.headers.has('x-cost') ? Number(res.headers.get('x-cost')) : undefined, paid_with: res.headers.get('x-paid-with') ?? undefined }) }
+    : await res.json() as Reply
   return given({ ...said, ...paid(said), usage: undefined, generation_id: undefined, file: place && save(place, said.text) })
 }
 
