@@ -86,7 +86,7 @@ async function decide(input: z.infer<typeof decideInput>) {
 
 const extractInput = z.object({
   text: z.string().describe('The text to read, or what to do with the files'),
-  fields: z.record(z.object({ type: z.enum(['text', 'number', 'date', 'time', 'datetime', 'duration', 'list']), items: z.enum(['text', 'number', 'date']).optional().describe('For a list'), instructions: z.string().optional(), unit: z.string().optional() })).describe('What to get, by name: { "total": { "type": "number" } }'),
+  fields: z.record(z.string(), z.object({ type: z.enum(['text', 'number', 'date', 'time', 'datetime', 'duration', 'list']), items: z.enum(['text', 'number', 'date']).optional().describe('For a list'), instructions: z.string().optional(), unit: z.string().optional() })).describe('What to get, by name: { "total": { "type": "number" } }'),
   files: z.array(z.string()).optional().describe('Full paths of pictures or PDFs to read'),
   model: z.string().optional().describe('Model id. blink_ai_models, type "extraction"'),
 })
@@ -121,7 +121,7 @@ function moment(value: string | undefined): string | undefined {
 const filterInput = {
   since: z.string().optional().describe('24h, 7d, 2w or a date'), until: z.string().optional(),
   model: z.string().optional(), provider: z.string().optional(), type: kindInput.optional(), status: z.enum(['ok', 'failed', 'aborted', 'refused']).optional(),
-  keyId: z.string().optional(), projectId: z.string().optional(), app: z.string().optional(), session: z.string().optional(), tags: z.record(z.string()).optional().describe('{ "team": "search" }'),
+  keyId: z.string().optional(), projectId: z.string().optional(), app: z.string().optional(), session: z.string().optional(), tags: z.record(z.string(), z.string()).optional().describe('{ "team": "search" }'),
 }
 interface Filters { since?: string; until?: string; model?: string; provider?: string; type?: keyof typeof KINDS; status?: string; keyId?: string; projectId?: string; app?: string; session?: string; tags?: Record<string, string> }
 const tagged = (tags: Filters['tags']) => Object.fromEntries(Object.entries(tags ?? {}).map(([name, value]) => [`tag:${name}`, value]))
@@ -155,7 +155,7 @@ const batchInput = z.object({
   prompts: z.array(z.string()).optional().describe('One request for each prompt'),
   system: z.string().optional().describe('System prompt for all of them'),
   maxTokens: z.number().int().optional().describe('Longest answer. A limit also lowers what is held until the batch ends'),
-  requests: z.array(z.object({ custom_id: z.string(), body: z.record(z.any()) })).optional().describe('Or whole requests in OpenAI’s chat shape, without model'),
+  requests: z.array(z.object({ custom_id: z.string(), body: z.record(z.string(), z.any()) })).optional().describe('Or whole requests in OpenAI’s chat shape, without model'),
   file: z.string().optional().describe('Or the full path of a .jsonl file, one { "custom_id", "body" } a line'),
   idempotencyKey: z.string().optional().describe('The same key never starts a second batch: use one when you try again'),
 })
@@ -198,7 +198,7 @@ async function batchResults({ id, saveTo, overwrite, cursor }: { id: string; sav
 const presetInput = z.object({
   name: z.string().describe('1 to 64 lowercase letters, numbers and dashes'),
   model: z.string().optional(), system: z.string().optional().describe('System prompt'),
-  config: z.record(z.any()).optional().describe('Other options of a chat request: temperature, max_tokens, models (fallbacks), tools, response_format, provider, reasoning'),
+  config: z.record(z.string(), z.any()).optional().describe('Other options of a chat request: temperature, max_tokens, models (fallbacks), tools, response_format, provider, reasoning'),
   about: z.string().optional().describe('What it is for'),
   replace: z.boolean().optional().describe('true: start afresh. Otherwise what you leave out stays as it is'),
 })
@@ -241,7 +241,7 @@ export const aiGatewayTools = {
   },
   blink_ai_request: {
     description: 'Send any other request to the AI gateway as it is: OpenAI’s Responses, Anthropic’s Messages, provider options. Routes: https://core.blink.new/.well-known/openapi.json',
-    inputSchema: z.object({ method: z.enum(['GET', 'POST']), path: z.string().describe('Below /api/v1/ai, such as /responses'), body: z.record(z.any()).optional() }),
+    inputSchema: z.object({ method: z.enum(['GET', 'POST']), path: z.string().describe('Below /api/v1/ai, such as /responses'), body: z.record(z.string(), z.any()).optional() }),
     execute: async ({ method, path, body }: { method: string; path: string; body?: Reply }) => {
       const route = `/${path.replace(/^\/+/, '').replace(/^api\/v1\/ai\//, '')}`
       if (/^\/?https?:/i.test(path) || route.split(/[/?]/).includes('..')) throw new ToolRefusal('BAD_PATH', 'That is not a path of the AI gateway.', 'Pass one such as /responses.')

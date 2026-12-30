@@ -25,8 +25,8 @@ const textInput = z.object({
   system: z.string().optional().describe('System prompt'),
   messages: z.array(messageInput).optional().describe('The conversation so far, in OpenAI’s shape. To go on, add the answer’s message and what comes next'),
   files: z.array(z.string()).optional().describe('Pictures, PDFs, recordings or videos: full paths on this computer, or https links'),
-  schema: z.record(z.any()).optional().describe('JSON schema of the answer. The answer comes back parsed, in json'),
-  tools: z.array(z.record(z.any())).optional().describe('Functions the model may ask for, in OpenAI’s shape. It answers with tool_calls; send their results as messages with role "tool"'),
+  schema: z.record(z.string(), z.any()).optional().describe('JSON schema of the answer. The answer comes back parsed, in json'),
+  tools: z.array(z.record(z.string(), z.any())).optional().describe('Functions the model may ask for, in OpenAI’s shape. It answers with tool_calls; send their results as messages with role "tool"'),
   temperature: z.number().optional(),
   maxTokens: z.number().int().optional().describe('Longest answer'),
   reasoning: z.enum(['none', 'minimal', 'low', 'medium', 'high']).optional().describe('How long it thinks'),
@@ -34,7 +34,7 @@ const textInput = z.object({
   fallbackModels: z.array(z.string()).optional().describe('Models to try when the first can’t answer'),
   preset: z.string().optional().describe('Name of a saved preset (blink_ai_presets). It brings its own model unless you name one'),
   session: z.string().optional().describe('Groups calls in blink_ai_sessions'),
-  tags: z.record(z.string()).optional().describe('Your own names, to split spending by: { "team": "search" }'),
+  tags: z.record(z.string(), z.string()).optional().describe('Your own names, to split spending by: { "team": "search" }'),
 })
 
 function parsedJson(text: unknown): unknown {

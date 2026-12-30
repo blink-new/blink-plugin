@@ -36,7 +36,7 @@ export const webTools = {
     inputSchema: z.object({
       url: z.string(),
       extract: z.string().optional().describe('What to get: "all prices with their product names". Left out, you get the page’s text'),
-      schema: z.record(z.any()).optional().describe('JSON schema of what you want back'),
+      schema: z.record(z.string(), z.any()).optional().describe('JSON schema of what you want back'),
       model: z.string().optional().describe('Model that reads the page. blink_ai_models, type "text"'),
     }),
     execute: scrape,
@@ -56,7 +56,7 @@ export const webTools = {
       url: z.string(),
       method: z.string().optional().default('GET'),
       body: z.string().optional(),
-      headers: z.record(z.string()).optional(),
+      headers: z.record(z.string(), z.string()).optional(),
     }),
     execute: async (input: { url: string; method?: string; body?: string; headers?: Record<string, string> }) =>
       resourcesRequest('/api/v1/fetch', { body: input }),
