@@ -176,7 +176,7 @@ blink ai sessions
 blink ai balance                                  # dollars and credits left, and this key's own limit
 ```
 
-A key reads the calls of the person it belongs to. Tag calls (`--tag team=search`, or `metadata` in a request) to split the numbers your own way.
+A key reads the calls of the person it belongs to. `--everyone` on these commands, on `batch` and on `charts` reads the whole workspace's: for an owner or admin whose key has the `admin` permission. Tag calls (`--tag team=search`, or `metadata` in a request) to split the numbers your own way.
 
 ### Batches and presets
 
@@ -189,6 +189,20 @@ blink ai text "Where is my order?" --preset support-reply
 ```
 
 A batch takes up to 1,000 requests, answers within 24 hours and costs less. Not every model can run one: `blink ai models --batch`. Saving a preset changes it for every call that uses it, at once; `blink ai presets restore support-reply --to 3` goes back.
+
+### For the whole workspace: rules, labels, exports, apps
+
+```bash
+blink ai rules                                    # what every call is held to: models, providers, budget
+blink ai rules set --budget 200 --alerts 50,80,100
+blink ai rules set --allow-models "openai/*,anthropic/*" --zdr on
+blink ai labels set --question "Department=Sales,Support,Other" --share 10%   # then: blink ai spend --by label:Department
+blink ai exports add langfuse --set public_key=pk-lf-123 --secret @langfuse.key
+blink ai exports test <id>
+blink ai apps                                     # apps that run AI at your cost: limit <id> <usd>, end <id>
+```
+
+Anyone in the workspace reads the rules and labels. Changing them, and everything about exports, takes an owner or admin and a key with the `admin` permission. Without it the command prints a link and exits with 9: show the user the link, then run the same command again. `--budget none` and `--allow-models any` lift a rule. Letting a new app in is always a person's step.
 
 ## The web, from a terminal
 

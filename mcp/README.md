@@ -80,7 +80,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (214)
+## Tools (239)
 
 ### Guides
 
@@ -109,7 +109,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_api_key_create` — Make a key, with limits; it is saved in a private file, never shown
 - `blink_api_key_update` — Rename, limit, pause or resume a key
 - `blink_api_key_delete` — End a key, and the ones it made if you say so
-- `blink_api_key_permission` — A link for you to let a key buy or manage access, or take that away
+- `blink_api_key_permission` — A link for you to let a key buy, manage access or use your connected accounts, or take that away
 - `blink_api_key_allow_network` — A link for the owner to let a key work on a new network
 
 ### Projects
@@ -216,9 +216,19 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_domains_set` — Make it the main address, or let the site live at www
 - `blink_domains_search` — Search domains to buy
 - `blink_domains_remove` — Remove a domain
-- `blink_domains_purchase` — Get the page where a person buys the domain
+- `blink_domains_purchase` — Buy a domain with the card on file. The price comes first (Starter plan or higher)
 - `blink_domains_connect` — Connect a domain bought on Blink, by name
 - `blink_domains_my` — List the domains bought on Blink
+- `blink_domains_renew` — Pay one more year now. The price comes first
+- `blink_domains_auto_renew` — Renew it every year by itself, or stop that
+- `blink_domains_transfer_in` — Move a domain bought elsewhere to Blink. The price comes first
+- `blink_domains_transfer_out` — Unlock a domain and email its transfer code to its owner
+- `blink_domains_contact` — See or save who your domains are registered to
+- `blink_domains_owner` — The registrar's check of the owner's email: see it, send it again, change the address
+- `blink_domains_dns_list` — The DNS records of a domain bought on Blink
+- `blink_domains_dns_change` — Add, update or delete one
+- `blink_domains_order` — How far an order or a transfer is; call off one that is not paid
+- `blink_purchases` — What was bought without a browser, and what waits for you; call one off
 
 ### Email
 - `blink_email_domains` — List the domains a project sends from, with senders and DNS records
@@ -314,6 +324,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_ai_preset_restore` — Bring one back, or an older version
 - `blink_ai_preset_delete` — Delete one
 - `blink_ai_balance` — Dollars and credits left for AI, and this key's limit
+- `blink_ai_rules` — What every AI call is held to: models, providers, budget
+- `blink_ai_rules_set` — Change those rules
+- `blink_ai_labels` — Questions a model answers about your calls
+- `blink_ai_exports` — Send calls to Langfuse, Datadog, PostHog, a webhook and others
+- `blink_ai_apps` — Apps that run AI at your cost: spending, limit, end
 - `blink_ai_call` — Make an AI phone call
 - `blink_ai_call_status` — Check a phone call
 
@@ -326,8 +341,19 @@ Files are read from your computer only when they are pictures, recordings, video
 
 ### Connectors
 - `blink_connector_exec` — Call a connected service
-- `blink_connector_linked` — List connected accounts
+- `blink_connector_connect` — One link that connects an account, and which one came
+- `blink_connector_accounts` — Every connected account, on or off for this project
+- `blink_connector_switch` — Let the project use a service, or not; choose the default account
+- `blink_connector_disconnect` — End an account for the whole workspace
+- `blink_connector_linked` — List the accounts that are on
 - `blink_connector_status` — Check one provider
+
+### GitHub (only for apps made in the Blink app builder)
+- `blink_github_link` — Link a project to a repository, or show the link
+- `blink_github_branch` — List branches, switch to one, make one
+- `blink_github_sync` — Push or pull
+- `blink_github_auto_push` — Whether every new version is pushed by itself
+- `blink_github_unlink` — Take the link away
 
 ### Versions (only for apps made in the Blink app builder)
 - `blink_versions_list` — List versions saved in the app builder (not site deployments)
@@ -338,19 +364,20 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_list` — The workspace in use, and those this computer has a login to
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
-- `blink_security_set` — Say whether a module needs sign-in
+- `blink_security_set` — Say whether a module needs sign-in, and what one person may spend on AI a day
+- `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
-- `blink_cors_set` — Set allowed websites
+- `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace, with a saved login to it
 - `blink_workspace_switch` — Work in another workspace from now on
-- `blink_workspace_members` — List members
-- `blink_workspace_invite` — Invite a person
+- `blink_workspace_members` — List members and open invitations
+- `blink_workspace_invite` — Invite people
 - `blink_workspace_invitation` — Send an invitation again, or cancel it
 - `blink_workspace_invite_link` — The link that lets people join: show, set, renew, off
 - `blink_workspace_member_change` — Change a role, or remove a member
 - `blink_workspace_update` — Rename the workspace, change its address or logo
-- `blink_workspace_hand_over` — Make another member the owner
+- `blink_workspace_hand_over` — Make another member the owner; you agree on one page
 - `blink_workspace_leave` — Leave the workspace
 - `blink_workspace_delete` — Delete the workspace
 - `blink_cors_get` — List the websites that need no key

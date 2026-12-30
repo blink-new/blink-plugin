@@ -23,13 +23,19 @@ export const quoteOnly = (quote: Quote) => {
   }
 }
 
+/** Null: only the price was asked for. Otherwise what to send with the purchase. Enough by itself where the server compares the price, so a call that is repeated asks for no new one. */
+export function agreed(input: PurchaseInput): { max_price_usd: number; request_id: string } | null {
+  if (input.confirm !== true) return null
+  if (input.maxPriceUsd === undefined || !input.requestId) throw new Error('confirm: true needs maxPriceUsd and requestId, both from the answer with the price. Nothing was bought.')
+  return { max_price_usd: input.maxPriceUsd, request_id: input.requestId }
+}
+
 /** Null: only the price was asked for, so answer `quoteOnly(quote)`. Otherwise what to send with the purchase. Throws when the user's price doesn't cover it. */
 export function agreedPurchase(quote: Quote, input: PurchaseInput): { max_price_usd: number; request_id: string } | null {
   if (!Number.isFinite(quote.total_usd) || quote.total_usd < 0) throw new Error('Blink did not say what this costs, so nothing was bought.')
-  if (input.confirm !== true) return null
-  if (input.maxPriceUsd === undefined || !input.requestId) throw new Error('confirm: true needs maxPriceUsd and requestId, both from the answer with the price. Nothing was bought.')
-  if (cents(quote.total_usd) > cents(input.maxPriceUsd)) {
-    throw new Error(`${quote.what} costs $${quote.total_usd.toFixed(2)}, more than the $${input.maxPriceUsd.toFixed(2)} the user agreed to. Nothing was bought. Ask them again.`)
+  const yes = agreed(input)
+  if (yes && cents(quote.total_usd) > cents(yes.max_price_usd)) {
+    throw new Error(`${quote.what} costs $${quote.total_usd.toFixed(2)}, more than the $${yes.max_price_usd.toFixed(2)} the user agreed to. Nothing was bought. Ask them again.`)
   }
-  return { max_price_usd: input.maxPriceUsd, request_id: input.requestId }
+  return yes
 }

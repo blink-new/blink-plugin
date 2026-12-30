@@ -67,7 +67,7 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
-    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table.',
+    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
     inputSchema: z.object({
       projectId: z.string(),
       module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
@@ -88,7 +88,7 @@ export const workspaceTools = {
     },
   },
   blink_cors_set: {
-    description: "Replace the list of web addresses whose requests Blink accepts without a key. The list is no lock: a request with the project's publishable key or a signed-in person's token is accepted from any address, and the security rules protect the data. Blink's sign-in may also send people back to these addresses, signed in, so name only sites the user controls.",
+    description: "Replace the list of web addresses whose requests Blink accepts without a key. The list is no lock: a request with the project's publishable key or a signed-in person's token is accepted from any address, and the security rules protect the data. Blink's sign-in may also send people back to these addresses, signed in, so name only sites the user controls. A new address takes the key's permission `admin`: without it the answer is one link for the user.",
     inputSchema: z.object({
       projectId: z.string(),
       origins: z.array(z.string()).describe('Every address to keep, with https and without a path. An empty list removes them all'),
