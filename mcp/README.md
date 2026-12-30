@@ -79,9 +79,10 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (122)
+## Tools (179)
 
 ### Guides
+
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
 
 ### Your account
@@ -91,15 +92,26 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
 - `blink_project_list` — List all projects
-- `blink_project_create` — Create a project, with its own data or in a data space
+- `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
 - `blink_project_keys` — Get the publishable key for the SDK
+- `blink_project_keys_list` — Both keys, masked, with when each was made
+- `blink_project_keys_rotate` — Replace the publishable or the secret key, after a yes
+- `blink_project_webhook_secret` — The secret that signs an agent's webhooks: into a file, or a new one
 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
-- `blink_db_schema` — List the tables and how they were created
+- `blink_db_schema` — Tables with columns, keys, indexes and who may read and write the rows
+- `blink_db_export` — The whole database as a SQLite file, now or as it was, or one table as CSV or JSON
+- `blink_db_restore` — Back to an earlier moment, a file, or before the last restore: shows what changes, then waits for a yes
+- `blink_db_kept` — What restores replaced: list, or delete one
+- `blink_db_import_csv` — Add the rows of a CSV file to a table, checked first
+- `blink_db_staging` — A second database to try changes on: create, status, what differs from live, sync
+- `blink_db_staging_apply` — Make the changes in staging live
+- `blink_db_staging_copy_rows` — Fill staging with the live rows
+- `blink_db_staging_delete` — Delete the staging database
 
 ### Data spaces
 A data space holds a database, users, files and a backend. Apps in one workspace can share one.
@@ -112,34 +124,73 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_data_space_delete` — Delete one that no app uses
 
 ### Environment variables
-- `blink_env_list` — List variables
-- `blink_env_set` — Set a variable
-- `blink_env_delete` — Delete a variable
+- `blink_env_list` — List the names
+- `blink_env_set` — Set a variable, also from a file
+- `blink_env_reveal` — Show one value, when you ask for it
+- `blink_env_import` — Save every variable of a `.env` file
+- `blink_env_export` — Write them into a `.env` file; the values stay out of the conversation
+- `blink_env_delete` — Delete a variable, after a yes
 
 ### Auth configuration
 - `blink_auth_get_config` — Get sign-in settings
-- `blink_auth_set_config` — Change mode, turn providers on or off
+- `blink_auth_set_config` — Change providers, mode, sign-ups, email verification
+- `blink_auth_brand` — Your name, logo and color on the sign-in page and in its emails
+- `blink_auth_credentials_set` — Sign people in with your own Google, GitHub, Microsoft or Apple app
+- `blink_auth_credentials_remove` — Go back to Blink's app for a provider
 
 ### Backend
 - `blink_backend_deploy` — Deploy a Hono server. Needs the Business plan (from $40 a month), Pro or Max
 - `blink_backend_status` — Check the deployment
 - `blink_backend_logs` — Read request logs
+- `blink_backend_requests` — Count requests, failures and speed, by route
+- `blink_backend_deploys` — List past backend deploys
+- `blink_backend_redeploy` — Put an earlier one live again, or see first what would change
+- `blink_backend_download` — Save the source of one in your project's folder
+- `blink_backend_set` — Turn the backend off or on, or let only the CLI, MCP and API deploy it
+- `blink_backend_domain` — Its own address, such as api.example.com: list, add, verify, remove
+
+### Logs and visitors
+- `blink_logs` — Read requests, console lines, jobs and deploys in one list. Filter by time, text or errors only
+- `blink_analytics` — Read visits, pages, sources and countries (Starter plan or higher)
+
+### Deploys
+- `blink_deploy` — Send a built folder of your project to a preview or the live address
+- `blink_deployments` — List past deployments, or read one with its whole error
+- `blink_rollback` — Put an earlier production deployment live again, without a build
+- `blink_promote` — Make the newest preview live, without a build
+
+`blink_deploy` sends files only from inside your project: the folder your editor has open, else the folder the server was started in. If your client starts it somewhere else, set `BLINK_PROJECT_DIR` to the project's folder in `env`. It never uploads `.env` files, other dotfiles, `.git` or `node_modules`.
 
 ### Hosting
 - `blink_hosting_status` — Check hosting state and address
-- `blink_hosting_activate` — Publish the Blink builder's version (Starter plan or higher). Not for sites sent with `blink deploy --prod`
+- `blink_hosting_activate` — Publish the Blink builder's version (Starter plan or higher). Not for sites sent with `blink_deploy` or `blink deploy --prod`
 - `blink_hosting_deactivate` — Take the site offline
 - `blink_hosting_reactivate` — Turn hosting on again
+- `blink_hosting_plan` — See the hosting plan and prices, or change it. The price comes first
+- `blink_hosting_traffic` — Compare this month's visits with what the plan includes
+- `blink_hosting_set` — Switch visitor analytics or search engine indexing on or off
 
 ### Domains
 - `blink_domains_list` — List a project's domains
-- `blink_domains_add` — Add a domain bought elsewhere (Starter plan or higher)
-- `blink_domains_verify` — Check its DNS again
+- `blink_domains_add` — Add a domain bought elsewhere (Starter plan or higher). The price comes first
+- `blink_domains_verify` — Check its DNS and certificate, or wait until it opens
+- `blink_domains_set` — Make it the main address, or let the site live at www
 - `blink_domains_search` — Search domains to buy
 - `blink_domains_remove` — Remove a domain
 - `blink_domains_purchase` — Get the page where a person buys the domain
 - `blink_domains_connect` — Connect a domain bought on Blink, by name
 - `blink_domains_my` — List the domains bought on Blink
+
+### Email
+- `blink_email_domains` — List the domains a project sends from, with senders and DNS records
+- `blink_email_domain_add` — Add one. Needs the Business plan (from $40 a month), Pro or Max. The price comes first
+- `blink_email_domain_verify` — Look for its DNS records, or wait for them
+- `blink_email_domain_set` — Use one of another project of the workspace, or show mail.example.com as example.com
+- `blink_email_domain_remove` — Stop sending from one
+- `blink_email_sender` — Add, change or remove an address
+- `blink_email_test` — Send a test, to yourself or from your domain
+- `blink_email_sent` — See what became of the emails of the last 30 days. Addresses only when asked for
+- `blink_email_look` — See or change how sign-in emails look
 
 ### Queue and cron
 - `blink_queue_enqueue` — Send a task. Needs the Business plan (from $40 a month), Pro or Max
@@ -149,26 +200,39 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_queue_cancel` — Cancel a waiting task
 - `blink_queue_schedules` — List schedules
 - `blink_queue_dlq` — List dead tasks
-- `blink_queue_get` — Get one task
+- `blink_queue_get` — Get one task, or wait until it is over
+- `blink_queue_rerun` — Run a finished task again
 - `blink_queue_create_queue` — Create a named queue
 - `blink_queue_list_queues` — List named queues
 - `blink_queue_delete_queue` — Delete a named queue
+- `blink_queue_schedule_run` — Run a schedule once now
 - `blink_queue_schedule_pause` — Pause a schedule
 - `blink_queue_schedule_resume` — Resume a schedule
 - `blink_queue_schedule_delete` — Delete a schedule
 - `blink_queue_dlq_retry` — Send a dead task again
+- `blink_queue_dlq_delete` — Delete one dead task, or all of them
 
 ### Storage
-- `blink_storage_list` — List files
+- `blink_storage_list` — List a folder, or every file below it
+- `blink_storage_upload` — Upload a file or text; says who can read it
+- `blink_storage_download` — Save a stored file on this computer
 - `blink_storage_url` — Get a link to a file: permanent for a public one, 15 minutes for a private one
-- `blink_storage_delete` — Delete a file
+- `blink_storage_move` — Move, rename, make public or private; a file or a whole folder
+- `blink_storage_delete` — Delete files or a whole folder, after a yes
 
 ### Realtime
 - `blink_realtime_publish` — Publish an event to a channel
+- `blink_realtime_presence` — See who is in a channel
+- `blink_realtime_messages` — Read the messages a channel still holds
 
 ### Knowledge base (RAG)
 - `blink_rag_search` — Search, or ask with an AI answer
 - `blink_rag_collections` — List collections
+- `blink_rag_collection_create` — Make a collection
+- `blink_rag_collection_delete` — Delete a collection with its documents, after a yes
+- `blink_rag_documents` — List documents and whether each can be found yet
+- `blink_rag_upload` — Add a file or text, wait until it can be found, replace the version before
+- `blink_rag_document_delete` — Delete a document, after a yes
 
 ### Email and SMS
 - `blink_notify_email` — Send an email
@@ -240,16 +304,16 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_list` — List workspaces
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
-- `blink_security_set` — Say whether a module needs sign-in
-- `blink_cors_set` — Set allowed websites
+- `blink_security_set` — Say whether a module needs sign-in, and what one person may spend on AI a day
+- `blink_security_table` — Who can read and write one table
+- `blink_security_rls` — The rule for tables without one
+- `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace
 - `blink_workspace_switch` — Switch workspace
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
-- `blink_cors_get` — Get allowed websites
+- `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
-
-A site you build yourself goes live from the terminal, not from a tool: `blink deploy ./dist --prod`.
 
 ## Supported Stacks
 

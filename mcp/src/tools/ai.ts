@@ -15,8 +15,8 @@ const DAY_LINK = 'The links open for 24 hours. Save the files with saveTo before
 
 const modelInput = (kind: string) => z.string().optional().describe(`Model id. Find one with blink_ai_models, type "${kind}"`)
 const saveInput = {
-  saveTo: z.string().optional().describe('Full path on this computer to save the file to, such as /work/site/public/hero.png'),
-  overwrite: z.boolean().optional().describe('true: saveTo may replace a file that is there'),
+  saveTo: z.string().optional().describe('Path in the project to save the file to, such as public/hero.png'),
+  replace: z.boolean().optional().describe('true: saveTo may replace a file that is there'),
 }
 
 const messageInput = z.object({ role: z.enum(['system', 'user', 'assistant', 'tool']), content: z.any().optional(), tool_calls: z.array(z.any()).optional(), tool_call_id: z.string().optional() })
@@ -72,7 +72,7 @@ const imageOptions = {
   seed: z.number().int().optional(),
   ...saveInput,
 }
-interface ImageInput { prompt: string; model?: string; n?: number; size?: string; aspect?: string; quality?: string; background?: string; seed?: number; saveTo?: string; overwrite?: boolean }
+interface ImageInput { prompt: string; model?: string; n?: number; size?: string; aspect?: string; quality?: string; background?: string; seed?: number; saveTo?: string; replace?: boolean }
 
 const FORMATS: Record<string, string> = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', webp: 'webp' }
 
@@ -91,7 +91,8 @@ async function lastingImage(input: ImageInput, images: string[], place: string |
 }
 
 async function draw(input: ImageInput, images: string[] = []) {
-  const place = placeFor(input.saveTo, input.overwrite)
+  const place = await placeFor(input.saveTo, input.replace)
+  for (let i = 0; place && i < (input.n ?? 1); i++) await placeFor(numbered(place, i, input.n ?? 1), input.replace)
   const plain = [input.size, input.aspect, input.quality, input.background, input.seed].every((value) => value === undefined)
   if (plain && images.every((one) => /^https:/i.test(one))) return lastingImage(input, images, place)
   const reply = await resourcesRequest(images.length ? '/api/v1/ai/images/edits' : '/api/v1/ai/images/generations', { body: given({
@@ -135,7 +136,7 @@ const videoOptions = {
   audio: z.boolean().optional().describe('With sound, where the model has it'),
   ...saveInput,
 }
-interface VideoInput { prompt?: string; model?: string; duration?: string; aspect?: string; resolution?: string; audio?: boolean; saveTo?: string; overwrite?: boolean }
+interface VideoInput { prompt?: string; model?: string; duration?: string; aspect?: string; resolution?: string; audio?: boolean; saveTo?: string; replace?: boolean }
 interface Sources { firstFrame?: string; lastFrame?: string; references?: string[]; editVideo?: string; extendVideo?: string }
 
 const referencePart = (source: string) => { const kind = kindOf(source); return { type: `${kind}_url`, [`${kind}_url`]: { url: asUrl(source, ['image', 'video', 'audio']) } } }
@@ -143,7 +144,7 @@ const referencePart = (source: string) => { const kind = kindOf(source); return 
 const isJob = (source: string) => !/[/.\\]/.test(source)
 
 async function film(input: VideoInput, { firstFrame, lastFrame, references = [], editVideo, extendVideo }: Sources = {}) {
-  const place = placeFor(input.saveTo, input.overwrite)
+  const place = await placeFor(input.saveTo, input.replace)
   const source = editVideo ?? extendVideo
   const frames = ([['first_frame', firstFrame], ['last_frame', lastFrame]] as const).flatMap(([frame_type, file]) => (file ? [{ frame_type, image_url: { url: asUrl(file, ['image']) } }] : []))
   const parts = [...references, ...(source && !isJob(source) ? [source] : [])].map(referencePart)
@@ -169,7 +170,7 @@ const speechInput = z.object({
 const SOUNDS = ['mp3', 'wav', 'opus', 'aac', 'flac', 'pcm']
 
 async function speak(input: z.infer<typeof speechInput>) {
-  const place = placeFor(input.saveTo, input.overwrite)
+  const place = await placeFor(input.saveTo, input.replace)
   const format = SOUNDS.find((one) => place?.toLowerCase().endsWith(`.${one}`)) ?? 'mp3'
   const res = await resourcesFetch('/api/v1/ai/audio/speech', { body: given({
     model: input.model ?? 'tts-1', input: input.text, voice: input.voice ?? (input.model ? undefined : 'alloy'), instructions: input.instructions, speed: input.speed, duration: input.duration,
@@ -194,7 +195,7 @@ const transcribeInput = z.object({
 
 async function transcribe(input: z.infer<typeof transcribeInput>) {
   if (!input.url === !input.file) throw new ToolRefusal('ONE_SOURCE', 'Pass url or file, one of them.', 'url is a link, file a full path on this computer.')
-  const place = placeFor(input.saveTo, input.overwrite)
+  const place = await placeFor(input.saveTo, input.replace)
   const plain = input.url && !input.model && !input.speakers && !input.words && !input.terms && !input.subtitles && !place
   // The first route reads `audio_url`; a body with `url` is refused with 400.
   if (plain) return resourcesRequest('/api/v1/ai/transcribe', { body: given({ audio_url: input.url, language: input.language }) })
@@ -207,7 +208,7 @@ async function transcribe(input: z.infer<typeof transcribeInput>) {
   if (input.words) form.append('timestamp_granularities[]', 'word')
   for (const term of input.terms ?? []) form.append('keyterms[]', term)
   form.set('response_format', input.subtitles ?? (input.words || input.speakers ? 'verbose_json' : 'json'))
-  const res = await resourcesFetch('/api/v1/ai/audio/transcriptions', { method: 'POST', body: form })
+  const res = await resourcesFetch('/api/v1/ai/audio/transcriptions', { form })
   // Subtitles are the whole answer, so what they cost is in the headers.
   const said: Reply = input.subtitles
     ? { text: await res.text(), usage: given({ cost: res.headers.has('x-cost') ? Number(res.headers.get('x-cost')) : undefined, paid_with: res.headers.get('x-paid-with') ?? undefined }) }
@@ -253,8 +254,8 @@ export const aiTools = {
   blink_ai_video_status: {
     description: 'How far a video is; waits up to 45 seconds for it, and saves it with saveTo. Without an id: the videos made in the last days.',
     inputSchema: z.object({ id: z.string().optional(), wait: z.boolean().optional().describe('false: answer at once'), ...saveInput }),
-    execute: async (input: { id?: string; wait?: boolean; saveTo?: string; overwrite?: boolean }) =>
-      input.id ? followVideo(input.id, input.wait !== false, placeFor(input.saveTo, input.overwrite)) : resourcesRequest('/api/v1/ai/videos?limit=20'),
+    execute: async (input: { id?: string; wait?: boolean; saveTo?: string; replace?: boolean }) =>
+      input.id ? followVideo(input.id, input.wait !== false, await placeFor(input.saveTo, input.replace)) : resourcesRequest('/api/v1/ai/videos?limit=20'),
   },
   blink_ai_speech: {
     description: 'Turn text into speech, or a description into music or a sound effect. Saves the file with saveTo, otherwise answers with a link that opens for 24 hours.',

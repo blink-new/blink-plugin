@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { secretOf } from '../lib/local-file.js'
 import { at } from '../shared/api-path.js'
 import { everyoneInput, gateway, given, withQuery } from './ai-gateway.js'
 
@@ -64,7 +65,8 @@ const exportsInput = z.object({
   id: z.string().optional().describe('For update, test and delete'),
   tool: z.enum(['langfuse', 'datadog', 'braintrust', 'posthog', 'axiom', 'grafana', 'honeycomb', 'otlp', 'webhook']).optional().describe('For add'),
   settings: z.record(z.string(), z.string()).optional().describe('langfuse public_key, base_url; datadog site, ml_app; braintrust project_id, base_url; posthog base_url; axiom dataset, base_url; grafana base_url, instance_id; honeycomb base_url; otlp endpoint; webhook url'),
-  secret: z.string().optional().describe('The tool’s key. So that it stays out of this chat, the user can add the export themselves: blink ai exports add <tool> --secret @<file>'),
+  secretFile: z.string().optional().describe('Path of a file in the project with the tool’s key. Better than secret: it stays out of the conversation. Have the user keep it out of git and delete it afterwards'),
+  secret: z.string().optional().describe('The tool’s key itself'),
   name: z.string().optional(), share: z.number().positive().max(1).optional().describe('How many of the calls: 0.1 is 10%'),
   keyIds: z.array(z.string()).optional().describe('Only calls of these API keys'), projectIds: z.array(z.string()).optional().describe('Only calls of these projects'),
   enabled: z.boolean().optional(),
@@ -72,7 +74,7 @@ const exportsInput = z.object({
 })
 async function exportsTool(input: z.infer<typeof exportsInput>) {
   if (!input.action || input.action === 'list') return gateway('/exports')
-  const body = given({ settings: input.settings, secret: input.secret, name: input.name, sample_rate: input.share, key_ids: input.keyIds, project_ids: input.projectIds, enabled: input.enabled })
+  const body = given({ settings: input.settings, secret: await secretOf(input.secret, input.secretFile), name: input.name, sample_rate: input.share, key_ids: input.keyIds, project_ids: input.projectIds, enabled: input.enabled })
   if (input.action === 'add') {
     if (!input.tool) throw missing('The tool', 'Pass tool, and the settings it takes.')
     const { data, signing_secret } = await gateway('/exports', { method: 'POST', body: { kind: input.tool, settings: {}, ...body } })
