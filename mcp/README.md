@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (195)
+## Tools (199)
 
 ### Guides
 
@@ -88,6 +88,12 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 
 ### Your account
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
+
+### Support
+- `blink_support_open` — Ask Blink support. You get each answer by email too
+- `blink_support_list` — The tickets your agents opened
+- `blink_support_get` — A ticket and its answers
+- `blink_support_reply` — Write again on a ticket
 
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
