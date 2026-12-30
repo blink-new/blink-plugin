@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (150)
+## Tools (151)
 
 ### Guides
 
@@ -96,6 +96,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
+- `blink_project_export` — The whole project in one folder: database, files, people, settings, live site and code
 - `blink_project_keys` — Get the publishable key for the SDK
 - `blink_project_keys_list` — Both keys, masked, with when each was made
 - `blink_project_keys_rotate` — Replace the publishable or the secret key, after a yes
