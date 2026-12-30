@@ -26,7 +26,7 @@ blink connector exec slack /conversations GET
 
 ## Prerequisites
 
-**Initial OAuth connection must be done in the browser** at `blink.new/settings?tab=connectors`. Users authorize each provider once, then CLI/MCP/SDK can make API calls.
+**Initial OAuth connection must be done in the browser** at `blink.new/settings?tab=connectors`. Users authorize each provider once, then switch it on for each project that may use it, on the project's Connectors page (`https://developers.blink.new/project/<project id>/connectors`). After that CLI/MCP/SDK can make API calls.
 
 ## SDK Usage
 
@@ -52,6 +52,25 @@ await blink.connectors.execute('slack', {
   params: { channel: 'C1234', text: 'Hello from Blink!' }
 })
 ```
+
+## Several accounts of one service
+
+A workspace can connect two Gmails or two Slack workspaces. Name the account, or Blink picks one:
+
+```typescript
+const sent = await blink.connectors.execute('slack', {
+  method: '/chat/postMessage',
+  http_method: 'POST',
+  params: { account_id: 'T0123ABCD', channel: 'C1234', text: 'Hello from Blink!' }
+})
+sent.account_id // the account that answered
+```
+
+- **SDK: put `account_id` inside `params`.** Every version sends it from there, on reads and writes. Beside `params` works from `@blinkdotnew/sdk` 3.0.9 and 2.12.13 on; an older one drops it and ANOTHER account answers.
+- **CLI:** `--account <id>`. **MCP:** `accountId`. **HTTP (`/v1/connectors/<provider>/execute`):** `account_id` at the top level of the body, not inside `params`.
+- An account that isn't connected fails. Blink never uses another one instead.
+- With two or more connected, always name one before a write, or a message can leave from the wrong account.
+- The IDs: `blink connector linked --json`, or the project's Connectors page, `https://developers.blink.new/project/<project id>/connectors`.
 
 ## Available Providers
 
@@ -181,9 +200,11 @@ blink connector exec composio_googleads /v23/customers/CUSTOMER_ID/campaigns:mut
 | Code | Meaning |
 |------|---------|
 | `CONNECTOR_NOT_CONNECTED` | User hasn't authorized this provider |
-| `CONNECTOR_ACCOUNT_NOT_FOUND` | The call named an `account_id` nobody connected. Use one from the connector's status, or leave it out for the default account |
+| `CONNECTOR_ACCOUNT_NOT_FOUND` | The call named an `account_id` nobody connected. Use the ID of a connected account |
+| `CONNECTOR_ACCOUNT_CONFLICT` | The call named two different accounts. Pass `account_id` once |
+| `CONNECTOR_ACCOUNT_MISPLACED` | On `/v1`, `account_id` stood inside `params`. Move it to the top level of the body |
 | `CONNECTOR_ACCOUNT_WRONG_ROUTE` | The named account works, but not on this older route. Call `/v1/connectors/{provider}/execute`, as the hint says |
-| `CONNECTOR_DISABLED` | Provider disabled for this project |
+| `CONNECTOR_DISABLED` | Switched off for this project. A person switches it on at `https://developers.blink.new/project/<project id>/connectors`, or in the builder under Project > Dashboard > Connectors |
 | `MISSING_SCOPE` | Reconnect with additional permissions |
 | `*_API_ERROR` | Upstream API error (e.g. `SLACK_API_ERROR`) |
 
