@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (198)
+## Tools (199)
 
 ### Guides
 
@@ -195,6 +195,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_domains_list` — List a project's domains
 - `blink_domains_add` — Add a domain bought elsewhere (Starter plan or higher). The price comes first
 - `blink_domains_verify` — Check its DNS and certificate, or wait until it opens
+- `blink_domains_set_dns` — Get its DNS records added: one link where a person signs in at the DNS provider, or the records
 - `blink_domains_set` — Make it the main address, or let the site live at www
 - `blink_domains_search` — Search domains to buy
 - `blink_domains_remove` — Remove a domain
