@@ -4,7 +4,7 @@ import { agreed, quoteOnly, type PurchaseInput, type Quote } from './purchase.js
 import { askUntil } from './wait-until.js'
 
 /** `POST /api/v1/…/purchases` and `GET /api/v1/purchases/{id}` (auto-engineer `PurchaseView`). One that failed is an error. */
-interface Purchase extends Quote { id: string; status: string; error?: string; result?: Record<string, unknown> | null }
+interface Purchase extends Quote { id: string; status: string; delivered_at?: string; error?: string; result?: Record<string, unknown> | null }
 type Priced = Quote & { plans_first?: { why: string; url: string } }
 
 /** Clients end a tool call after a minute, and the purchase itself has used some of that. */
@@ -17,11 +17,11 @@ function priceOf(quote: Priced) {
   return quote.plans_first ? { ...answer, next: `This workspace is on the Free plan: tell the user first what plans_first says. ${answer.next}` } : answer
 }
 
-/** Asked for again after a person paid for it on the page: what is there, and nothing is charged. */
+/** Asked for again within ten minutes, or after a person paid for it on the page: what is there, and nothing is charged. */
 function alreadyThere(error: unknown) {
   const purchase = error instanceof ApiError && error.code === 'ALREADY_ADDED' ? (error.body?.details as { purchase?: Purchase } | undefined)?.purchase : undefined
   if (!purchase) throw error
-  return { bought: false, already: true, purchaseId: purchase.id, charged_before_usd: purchase.total_usd, ...purchase.result, next: 'It was paid before and is there. Nothing was charged now, so tell the user that it is done. Only when they want the same amount once more: call this tool again with again: true.' }
+  return { bought: false, already: true, purchaseId: purchase.id, charged_before_usd: purchase.total_usd, ...(purchase.delivered_at && { bought_at: purchase.delivered_at }), ...purchase.result, next: 'This amount was bought at bought_at and is there. Nothing was charged now. If the user asked once, it is done: tell them so. If they want the same amount once more, call this tool again with again: true.' }
 }
 
 /** The price first. With the user's yes, the purchase under the id from that answer, and a look until it is there. `path`: `/api/v1/credits`. */

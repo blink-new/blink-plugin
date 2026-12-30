@@ -5,7 +5,7 @@ import { purchaseInput, type PurchaseInput } from '../lib/purchase.js'
 import { at } from '../shared/api-path.js'
 
 const TWICE = 'The first call only gives the price. If a call ends without an answer, repeat it with the same input: it never buys twice. The first time, the answer may be a link where a person types in a card.'
-const amountInput = { amountUsd: z.number().int().positive().describe('Whole dollars. Ask the user which amount; never pick one for them'), again: z.boolean().optional().describe('true: the same amount once more, though a person has just paid it') }
+const amountInput = { amountUsd: z.number().int().positive().describe('Whole dollars. Ask the user which amount; never pick one for them'), again: z.boolean().optional().describe('true: the same amount once more, though it was bought a moment ago. Only when the user wants it twice') }
 type Amount = PurchaseInput & { amountUsd: number; again?: boolean }
 
 const LATER = "Leave everything out to read the setting. Switching it on charges nothing now: later it charges the owner's card by itself, with nobody asked. So switch it on, or change its amounts, only after the user agreed to exactly these amounts. What is left out stays as it was. Only for the owner's own key, and the owner gets an email."
