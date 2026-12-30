@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { appRequest, ToolRefusal } from '../lib/api.js'
+import { ApiError, appRequest, ToolRefusal } from '../lib/api.js'
 import { at } from '../shared/api-path.js'
 
 // Uses the management API (blink.new/api/v1/projects/{id}/databases/sql) which accepts
@@ -27,6 +27,19 @@ export const databaseTools = {
     }),
     execute: async (input: { projectId: string; sql: string; env?: DatabaseEnv }) =>
       dbRequest(input.projectId, input.sql, input.env),
+  },
+  blink_db_create: {
+    description: 'Make the database of a project that has none. A project made in the console, the CLI or with blink_project_create has one. Safe to call again.',
+    inputSchema: z.object({ projectId: z.string(), region: z.enum(['us', 'eu']).optional().describe('Where it is, for good. eu needs a plan that has it. Default: as the project was made') }),
+    execute: async ({ projectId, region }: { projectId: string; region?: string }) => {
+      try {
+        await appRequest(at`/api/v1/projects/${projectId}/databases`, { method: 'POST', body: region ? { region } : {} })
+        return { projectId, created: true }
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'DATABASE_EXISTS') return { projectId, created: false, note: 'It has a database already.' }
+        throw error
+      }
+    },
   },
   blink_db_schema: {
     description: 'Every table, or one, with its columns, types, defaults, primary and foreign keys, indexes, and in access who of the app’s users may read and write its rows',

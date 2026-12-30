@@ -3,7 +3,7 @@ name: blink-backend
 description: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max.
 metadata:
   short: "Server code, webhooks, secrets"
-  commands: "backend env functions"
+  commands: "backend env functions logs"
 ---
 
 ## MCP Tools
@@ -29,8 +29,8 @@ mkdir -p backend
 # Deploy
 blink backend deploy
 
-# View logs
-blink backend logs
+# What happened: requests, console lines, jobs and deploys in one list
+blink logs --since 1h
 ```
 
 ## Structure
@@ -79,7 +79,8 @@ export default app
 **Your own secrets** (third-party keys): set them, deploy again, and read them as `c.env.STRIPE_KEY`.
 
 ```bash
-blink env set STRIPE_KEY sk_live_xxx
+blink env set STRIPE_KEY sk_live_xxx     # or --from-file key.pem, or pipe the value in
+blink env get STRIPE_KEY --reveal        # one value; ask the user before you print a secret
 blink env list                     # names only; values stay hidden without --reveal
 blink env push .env                # many at once
 blink env delete OLD_KEY --yes
@@ -127,6 +128,40 @@ blink backend deploy
 
 # 4. URL is printed: https://{projectId8}.backend.blink.new
 ```
+
+## Earlier versions, off and on, own address
+
+```bash
+blink backend deploys                                 # the last 20, with their ids
+blink backend redeploy <deploy_id> --plan             # what would change; variables its code reads that have no value
+blink backend redeploy <deploy_id>                    # live again, from the files Blink kept. Data and variables stay
+blink backend download --output live-backend.zip      # the source that runs now
+blink backend disable --yes                           # off: API, webhooks and jobs stop, everywhere within a minute. Nothing is lost
+blink backend enable                                  # on again within a minute, with the code that ran last
+blink backend cli-only on                             # the Blink builder's copy never replaces a CLI deploy
+
+blink backend domains add api.example.com             # prints the DNS records to add
+blink backend domains verify api.example.com --wait   # until it answers with its certificate
+```
+
+`redeploy` builds the version again, so it can take a few minutes. A failed build changes nothing. Ask the user before you turn a live backend off.
+
+## Logs and numbers
+
+```bash
+blink logs --errors --since 24h            # what went wrong: 4xx and 5xx, console errors, failed jobs and deploys
+blink logs --search /api/orders            # a path, a message, an error or a name
+blink logs --source backend --follow       # live, until Ctrl-C
+blink logs --limit 1000 --json             # newest first; "next_until" is the --until for older lines
+blink backend requests --hours 24          # how many, and how many failed
+blink backend routes --days 7              # each route with its requests, 5xx answers and speed
+```
+
+- After a deploy, check it: `blink logs --errors --since 5m --exit-code` exits 1 when there is a line, and 7 when a part of the log could not be read.
+- **Alerts:** a message when something fails, with cron or from the backend itself, ready to copy: `blink skills get backend --ref alerts`.
+- An agent shouldn't leave `--follow` running. With `--exit-code` it ends at the first line.
+- Log lines hold what the app's users sent. Read only what you need, and don't copy them into a commit, an issue or a chat.
+- `unread` in the answer names a source that did not answer. Its lines are missing, so don't read that as "nothing happened".
 
 ## Common Errors
 

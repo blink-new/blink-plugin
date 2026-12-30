@@ -54,7 +54,7 @@ function buyPage(domain: string, projectId?: string): string {
 
 export const domainTools = {
   blink_domains_list: {
-    description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. custom_domain_cost is what adding a new one costs in credits on this plan.",
+    description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when the domain is active: tell the user. custom_domain_cost is what adding a new one costs in credits on this plan.",
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/domains`),
@@ -72,7 +72,7 @@ export const domainTools = {
     },
   },
   blink_domains_verify: {
-    description: 'Check the DNS and the certificate of a domain. serves: true means https://<domain> opens. Otherwise the answer has the DNS records it needs.',
+    description: 'Check the DNS and the certificate of a domain. serves: true means https://<domain> opens. Otherwise the answer has the DNS records it needs. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when serves is true: tell the user, with the type, name and value.',
     inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...waitInput('it opens with its certificate') }),
     execute: async (input: { projectId: string; domainId: string; waitSeconds?: number }) =>
       checkDomain(input.projectId, await findDomain(input.projectId, input.domainId), input.waitSeconds),

@@ -246,6 +246,12 @@ describe('domains and hosting', () => {
     replies[`GET ${P}/email-domains`] = { body: { domains: [{ id: 'edom_1', domain: 'acme.com', status: 'pending', dkim_status: 'pending', mail_from_status: 'pending' }], availableInWorkspace: [] } }
     replies[`POST ${P}/email-domains/edom_1/dns-setup`] = { body: { done: true, domain: 'acme.com' } }
     expect((await call('blink_domains_set_dns', { domain: 'acme.com', forEmail: true })).next).toContain('blink_email_domain_verify')
+  it('passes on the record that keeps some visitors away from a domain that opens', async () => {
+    const issue = { action: 'remove', type: 'A', name: '@', value: '216.69.141.59', provider: 'GoDaddy', message: 'Delete this record at GoDaddy' }
+    replies[`GET ${P}/domains`] = { body: { domains: [{ ...row, dns_issues: [issue] }] } }
+    replies[`POST ${P}/domains/dom_1`] = { body: { hostname_status: 'active', ssl_status: 'active', dns_issues: [issue] } }
+    expect(await call('blink_domains_verify', { domainId: 'acme.com' })).toMatchObject({ serves: true, dns_issues: [issue] })
+    expect(await call('blink_domains_list')).toMatchObject({ domains: [{ dns_issues: [issue] }] })
   })
 
   it('changes the hosting plan for the price it said', async () => {
