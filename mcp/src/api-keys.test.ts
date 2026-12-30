@@ -82,8 +82,9 @@ describe('API keys', () => {
     replies = { 'POST /api/workspace/api-keys/wak_1/permissions': () => needsPerson('KEY_PERMISSION_NEEDED'), 'POST /api/workspace/api-keys/wak_1/networks': () => needsPerson('NETWORK_NEEDS_PERSON') }
     expect((await call('blink_api_key_permission', { key: 'wak_1', permission: 'buy', allow: true })).needs_person.url).toBe(LINK)
     expect((await call('blink_api_key_allow_network', { key: 'wak_1', asn: 16509 })).needs_person.url).toBe(LINK)
+    expect((await call('blink_api_key_permission', { key: 'wak_1', permission: 'accounts', allow: true })).needs_person.url).toBe(LINK)
     await call('blink_api_key_permission', { key: 'CI', permission: 'buy', allow: false })
-    expect(changes().map((one) => one.body)).toEqual([{ allow: 'buy' }, { asn: 16509, action: 'approve' }, { permissions: ['admin'] }])
+    expect(changes().map((one) => one.body)).toEqual([{ allow: 'buy' }, { asn: 16509, action: 'approve' }, { allow: 'accounts' }, { permissions: ['admin'] }])
   }, 30_000)
 })
 

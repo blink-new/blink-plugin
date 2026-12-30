@@ -96,7 +96,7 @@ export const accountTools = {
     },
   },
   blink_whoami: {
-    description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy) and manage keys, people and access (admin)',
+    description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy), manage keys, people and access (admin) and use the connected accounts (accounts)',
     inputSchema: z.object({}),
     execute: async () => ({ ...await fetchMe(), key_source: keyFromEnv() ? 'BLINK_API_KEY of this MCP server' : 'login on this computer' }),
   },

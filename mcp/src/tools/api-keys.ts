@@ -110,6 +110,7 @@ function whatIsLost(key: Key, withMade?: boolean): string {
   return `The key "${key.name}" (${key.id}) stops working at once and for good.${key.in_use ? ' It is the one these tools are using now.' : ''}${made}`
 }
 
+const PERMISSIONS = ['buy', 'admin', 'accounts'] as const
 const which = z.string().describe('Its id, or its name when only one key has it')
 
 export const apiKeyTools = {
@@ -119,10 +120,10 @@ export const apiKeyTools = {
     execute: async () => ({ keys: await listKeys() }),
   },
   blink_api_key_create: {
-    description: 'Make an API key for CI, a server or another agent: one for each. The key is saved in a private file on this computer and not shown. It does everyday work; it may buy or manage access only if the user wants that and the key in use may do it too.',
+    description: 'Make an API key for CI, a server or another agent: one for each. The key is saved in a private file on this computer and not shown. It does everyday work; it may buy, manage access or use the connected accounts only if the user wants that and the key in use may do it too.',
     inputSchema: z.object({
       name: z.string(),
-      permissions: z.array(z.enum(['buy', 'admin'])).optional().describe('buy: spend new money. admin: manage keys, people and access'),
+      permissions: z.array(z.enum(PERMISSIONS)).optional().describe('buy: spend new money. admin: manage keys, people and access. accounts: use the connected Gmail, Slack, GitHub and other accounts'),
       management: z.boolean().optional().describe('true: a management key, which only makes and limits keys for the AI gateway'),
       ...limits,
     }),
@@ -150,8 +151,8 @@ export const apiKeyTools = {
     },
   },
   blink_api_key_permission: {
-    description: 'Let a key buy or manage access, or take that away. No key can give it, so allow: true returns a link for the person the key belongs to.',
-    inputSchema: z.object({ key: which, permission: z.enum(['buy', 'admin']), allow: z.boolean() }),
+    description: 'Let a key buy, manage access or use the connected accounts, or take that away. No key can give it, so allow: true returns a link for the person the key belongs to.',
+    inputSchema: z.object({ key: which, permission: z.enum(PERMISSIONS), allow: z.boolean() }),
     execute: async ({ key: wanted, permission, allow }: { key: string; permission: string; allow: boolean }) => {
       const key = await findKey(wanted)
       if (key.kind === 'management') throw new ToolRefusal('MANAGEMENT_KEY_HAS_NO_PERMISSIONS', 'A management key can only make and limit AI keys.', 'Make a workspace key instead: blink_api_key_create.')
