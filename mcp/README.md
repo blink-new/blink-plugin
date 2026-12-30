@@ -111,7 +111,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_auth_set_config` — Change mode, turn providers on or off
 
 ### Backend
-- `blink_backend_deploy` — Deploy a Hono server (Pro plan or higher)
+- `blink_backend_deploy` — Deploy a Hono server. Needs the Business plan (from $40 a month), Pro or Max
 - `blink_backend_status` — Check the deployment
 - `blink_backend_logs` — Read request logs
 
@@ -132,7 +132,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_domains_my` — List the domains bought on Blink
 
 ### Queue and cron
-- `blink_queue_enqueue` — Send a task (Pro plan or higher)
+- `blink_queue_enqueue` — Send a task. Needs the Business plan (from $40 a month), Pro or Max
 - `blink_queue_schedule` — Create or change a cron schedule
 - `blink_queue_list` — List tasks
 - `blink_queue_stats` — Counts by status

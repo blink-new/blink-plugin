@@ -121,7 +121,7 @@ blink backend deploy
 
 | Error                  | Cause                  | Fix                                   |
 | ---------------------- | ---------------------- | ------------------------------------- |
-| `BACKEND_REQUIRES_PRO` | Free/Starter workspace | Upgrade to Pro+                       |
+| `BACKEND_REQUIRES_PRO` | Free/Starter workspace | Tell the user: it needs the Business plan (from $40 a month), Pro or Max |
 | `MISSING_ENTRYPOINT`   | No `backend/index.ts`  | Create with `export default app`      |
 | CORS error             | Missing middleware     | Add `app.use("*", cors())`            |
 | 401 on blink-apis      | Wrong key              | Use `secretKey`, not `publishableKey` |

@@ -47,6 +47,12 @@ it('every npx command of the CLI names a version: without one npx runs whatever 
   expect(exitCode).toBe(1) // 1 is "searched, nothing found"
 })
 
+it('nothing says "Pro or higher": Business has all of it for less', () => {
+  const { stdout } = Bun.spawnSync(['git', 'grep', '-nE', 'Pro (plan )?or (higher|above)', '--', '.', ':!*.test.ts'], { cwd: root })
+  // The errors auto-engineer writes into each skill follow once its own words are live.
+  expect(stdout.toString().split('\n').filter((line) => line && !/https:\/\/[a-z.]+\/(api\/v1\/)?errors\//.test(line))).toEqual([])
+})
+
 it('there is one address for API keys', () => {
   const { stdout, exitCode } = Bun.spawnSync(['git', 'grep', '-nE', 'settings\\?tab=api-keys', '--', '.', ':!*.test.ts'], { cwd: root })
   expect(stdout.toString()).toBe('')

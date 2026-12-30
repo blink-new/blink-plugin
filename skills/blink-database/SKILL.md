@@ -32,7 +32,7 @@ blink db exec schema.sql
 
 ## Staging Database
 
-Try a schema change on a copy before the live database. Someone makes the copy on the console's Database page (`blink open database`, Pro plan or higher).
+Try a schema change on a copy before the live database. Someone makes the copy on the console's Database page (`blink open database`). It needs the Business plan (from $40 a month), Pro or Max.
 
 ```bash
 blink db exec migration.sql --env staging
