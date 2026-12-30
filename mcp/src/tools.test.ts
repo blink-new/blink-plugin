@@ -146,6 +146,8 @@ describe('domains', () => {
 
   it('add gives the DNS record that proves the domain is yours, which a plain error leaves out', async () => {
     const record = { type: 'TXT', name: '_blink-verify', value: 'token' }
+    replies[`GET /api/project/${APP}/domains`] = { body: { domains: [] } }
+    replies[`GET /api/project/${APP}/domains/cost`] = { body: { domain: 'acme.com', credits: 0 } }
     replies[`POST /api/project/${APP}/domains`] = { status: 409, body: { error: 'Verify domain ownership before adding it', requires_ownership_verification: true, verification_record: record } }
     expect(await call('blink_domains_add', { projectId: APP, domain: 'acme.com' })).toMatchObject({ added: false, dns_record: record })
     replies[`POST /api/project/${APP}/domains`] = { status: 409, body: { error: 'Domain already exists for this project' } }
@@ -173,8 +175,8 @@ describe('queue', () => {
   it('reaches a schedule or queue whose name has a question mark', async () => {
     await call('blink_queue_schedule_pause', { projectId: APP, name: 'a?b' })
     await call('blink_queue_schedule_resume', { projectId: APP, name: 'a?b' })
-    await call('blink_queue_schedule_delete', { projectId: APP, name: 'a?b' })
-    await call('blink_queue_delete_queue', { projectId: APP, name: 'a?b' })
+    await call('blink_queue_schedule_delete', { projectId: APP, name: 'a?b', confirm: true })
+    await call('blink_queue_delete_queue', { projectId: APP, name: 'a?b', confirm: true })
     const base = `/api/project/${APP}/queue`
     expect(sent.map((s) => s.path)).toEqual([`${base}/schedules/a%3Fb/pause`, `${base}/schedules/a%3Fb/resume`, `${base}/schedules/a%3Fb`, `${base}/queues/a%3Fb`])
   })
