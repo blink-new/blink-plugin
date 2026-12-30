@@ -141,7 +141,7 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 
 ## Files shared with the CLI
 
-`mcp/src/shared/` is `packages/cli/src/shared/` of `@blinkdotnew/cli`, letter for letter: which files a deploy uploads and which it never does, how it sends them, which deployment a rollback means. **Never edit them here.** Change them in the CLI's repo (blink-new/blink-sdk), release the CLI, then run `node scripts/sync-cli-files.mjs`. CI runs it with `--check` against the CLI on npm.
+`mcp/src/shared/` is `packages/cli/src/shared/` of `@blinkdotnew/cli`, letter for letter: which files a deploy uploads and which it never does, how it sends them, which deployment a rollback means. **Never edit them here.** Change them in the CLI's repo (blink-new/blink-sdk), release the CLI, then run `node mcp/scripts/sync-cli-files.mjs`. CI runs it with `--check` against the CLI on npm.
 
 A tool that reads files from the computer goes through `folderToSend` (`mcp/src/lib/project-folder.ts`): a folder of the project only, also not through a link. The project is `BLINK_PROJECT_DIR`, else what the client has open (MCP roots), else where the server was started; never the home folder or one above it.
 

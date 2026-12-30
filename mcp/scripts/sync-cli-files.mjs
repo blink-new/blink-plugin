@@ -2,15 +2,15 @@
 /**
  * Copies the files the MCP server shares with the CLI (which files a deploy uploads and which it never does, how it
  * sends them, which deployment a rollback means) into mcp/src/shared/. The CLI's repo owns them, so never edit them here.
- *   node scripts/sync-cli-files.mjs                  write from the CLI on npm
- *   node scripts/sync-cli-files.mjs --check          exit 1 if one differs
- *   node scripts/sync-cli-files.mjs --from <dir>     read <dir> (a checkout's packages/cli) instead
+ *   node mcp/scripts/sync-cli-files.mjs                  write from the CLI on npm
+ *   node mcp/scripts/sync-cli-files.mjs --check          exit 1 if one differs
+ *   node mcp/scripts/sync-cli-files.mjs --from <dir>     read <dir> (a checkout's packages/cli) instead
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const SHARED = fileURLToPath(new URL('../mcp/src/shared/', import.meta.url))
+const SHARED = fileURLToPath(new URL('../src/shared/', import.meta.url))
 const PUBLISHED = 'https://unpkg.com/@blinkdotnew/cli@latest'
 
 const args = process.argv.slice(2)
@@ -45,6 +45,6 @@ for (const name of readdirSync(SHARED)) {
   console.log(`${theirs === null ? 'not there yet' : same ? 'same' : check ? 'DIFFERS' : 'updated'}\t${name}`)
 }
 if (check && differ) {
-  console.error(`\n${differ} file(s) differ from the CLI's. Run: node scripts/sync-cli-files.mjs`)
+  console.error(`\n${differ} file(s) differ from the CLI's. Run: node mcp/scripts/sync-cli-files.mjs`)
   process.exit(1)
 }

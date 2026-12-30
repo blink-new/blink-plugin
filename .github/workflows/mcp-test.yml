@@ -3,7 +3,7 @@ name: MCP tests
 # The tools' requests and plan claims, and every tool count and name in the docs (mcp/src/docs.test.ts).
 on:
   pull_request:
-    paths: ['mcp/**', 'skills/**', 'agents/**', 'scripts/sync-cli-files.mjs', '*.md', '.github/workflows/mcp-test.yml']
+    paths: ['mcp/**', 'skills/**', 'agents/**', '*.md', '.github/workflows/mcp-test.yml']
   push:
     branches: [main]
     paths: ['mcp/**', 'skills/**', 'agents/**', '*.md', '.github/workflows/mcp-test.yml']
@@ -25,4 +25,4 @@ jobs:
       - name: The built server starts and finds its guides
         run: bunx tsup && node scripts/smoke.mjs
       - name: The files shared with the CLI are the CLI's
-        run: node ../scripts/sync-cli-files.mjs --check
+        run: node scripts/sync-cli-files.mjs --check
