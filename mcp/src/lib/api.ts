@@ -21,7 +21,7 @@ function getToken(path: string): string {
   throw new Error('No Blink key found, so nothing was sent. No account is needed to start: call blink_project_start, and the user claims the project later. '
     + 'For an account, ask the user to do one of these: '
     + '(1) run `npx @blinkdotnew/cli@latest login` in a terminal on this computer, then try again; no restart needed. '
-    + "(2) Create a workspace key (blnk_ak_...) at https://blink.new/settings?tab=api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.")
+    + "(2) Create a workspace key (blnk_ak_...) at https://developers.blink.new/api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.")
 }
 
 interface RequestOpts {

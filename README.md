@@ -28,7 +28,7 @@ By [Blink.new](https://blink.new) · [Documentation](https://blink.new/docs) · 
 Sign up at [blink.new](https://blink.new), then do one of these:
 
 - Run `npx @blinkdotnew/cli@latest login`. The MCP server uses the login the CLI saves, so you can leave `BLINK_API_KEY` out of the config below.
-- Create a key in [Settings → API Keys](https://blink.new/settings?tab=api-keys) and put it in `BLINK_API_KEY`. It wins over a saved login.
+- Create a key at [developers.blink.new/api-keys](https://developers.blink.new/api-keys) and put it in `BLINK_API_KEY`. It wins over a saved login.
 
 ### 2. Add to Your Editor
 

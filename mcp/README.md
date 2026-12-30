@@ -73,7 +73,7 @@ Same config in `.mcp.json` at your project root.
 Sign up at [blink.new](https://blink.new), then do one of these:
 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
-- **Set a key**: create one in [Settings → API Keys](https://blink.new/settings?tab=api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
+- **Set a key**: create one at [developers.blink.new/api-keys](https://developers.blink.new/api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
 ## Tools (90)
 
@@ -150,7 +150,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Storage
 - `blink_storage_list` — List files
-- `blink_storage_url` — Get a file's public URL
+- `blink_storage_url` — Get a link to a file: permanent for a public one, 15 minutes for a private one
 - `blink_storage_delete` — Delete a file
 
 ### Realtime

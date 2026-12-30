@@ -8,7 +8,7 @@ description: File upload with progress tracking and public URLs. Download, remov
 | Tool | Description |
 |------|-------------|
 | `blink_storage_list` | List files in project storage with optional path prefix |
-| `blink_storage_url` | Get the public CDN URL for a stored file |
+| `blink_storage_url` | Get a link to a stored file: permanent for a public one, 15 minutes for a private one |
 | `blink_storage_delete` | Delete a file from storage |
 
 ## Getting Started
@@ -29,7 +29,7 @@ blink storage list uploads/
 
 | Operation    | Auth Required | Notes                          |
 | ------------ | ------------- | ------------------------------ |
-| `upload()`   | ❌ No          | Public add-only (no overwrite) |
+| `upload()`   | ❌ No          | Add-only (no overwrite). Private unless you pass `{ public: true }` |
 | `download()` | ✅ Yes         | Signed URL                     |
 | `remove()`   | ✅ Yes         | Requires JWT                   |
 
@@ -45,6 +45,8 @@ const { publicUrl } = await blink.storage.upload(
 ```
 
 SDK auto-detects file type from content and corrects the extension. Uploads are **add-only** — duplicate paths return `409`. Use timestamps or random IDs for uniqueness.
+
+A file is **private** by default: `publicUrl` then works for 15 minutes, so save `path` and ask for a new link with `download(path)`. Pass `{ public: true }` for what every visitor sees (avatars, logos): that `publicUrl` is permanent. Files uploaded with the CLI are public.
 
 ## Download
 
@@ -73,7 +75,8 @@ await blink.storage.remove('file1.jpg', 'file2.jpg', 'file3.png')  // multiple
 const handleAvatarUpload = async (file: File) => {
   const { publicUrl } = await blink.storage.upload(
     file,
-    `avatars/${user.id}-${Date.now()}.${file.name.split('.').pop()}`
+    `avatars/${user.id}-${Date.now()}.${file.name.split('.').pop()}`,
+    { public: true } // saved in the profile, so the link must last
   )
   await blink.auth.updateMe({ avatar: publicUrl })
   return publicUrl

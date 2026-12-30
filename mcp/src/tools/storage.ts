@@ -12,7 +12,7 @@ export const storageTools = {
     },
   },
   blink_storage_url: {
-    description: 'Get the public CDN URL for a storage file',
+    description: 'Get a link to a storage file: permanent for a public file, 15 minutes for a private one',
     inputSchema: z.object({ projectId: z.string(), path: z.string() }),
     execute: async (input: { projectId: string; path: string }) =>
       projectResourcesRequest(
