@@ -1,4 +1,5 @@
 // Every tool the server registers. A tool left out here does not exist for anyone.
+import { guideTools } from './guide.js'
 import { projectTools } from './project.js'
 import { envTools } from './env.js'
 import { backendTools } from './backend.js'
@@ -21,6 +22,7 @@ import { versionTools } from './versions.js'
 import { deployTools } from './deploy.js'
 
 export const allTools = {
+  ...guideTools,
   ...projectTools,
   ...envTools,
   ...backendTools,

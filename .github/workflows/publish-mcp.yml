@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: '24'
 
+      # The CLI and this server teach the same guides, so the CLI is released first and its guides are here before this one.
+      - name: The guides are those of the published CLI
+        run: node scripts/sync-guides.mjs --check --latest
+
       - name: Install dependencies
         working-directory: mcp
         run: |

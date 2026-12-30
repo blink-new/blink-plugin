@@ -75,6 +75,11 @@ proc.on('exit', (code) => {
     console.error(JSON.stringify(response, null, 2))
     process.exit(1)
   }
+  // Read from the guides folder beside dist, so it is missing when the package lacks them.
+  if (!response.result.instructions?.includes('blink_guide')) {
+    console.error('smoke: the server gives no instructions, so its guides were not found')
+    process.exit(1)
+  }
   console.log(`smoke: OK — server ${response.result.serverInfo?.name}@${response.result.serverInfo?.version} advertises tools capability`)
   process.exit(0)
 })

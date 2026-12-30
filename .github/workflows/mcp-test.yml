@@ -22,3 +22,5 @@ jobs:
       - run: bun install --no-save --ignore-scripts
       - run: bun test
       - run: bunx tsc --noEmit
+      - name: The built server starts and finds its guides
+        run: bunx tsup && node scripts/smoke.mjs
