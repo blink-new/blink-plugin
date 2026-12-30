@@ -166,13 +166,6 @@ describe('domains', () => {
     orders: [{ id: 'dord_1', domain: 'fresh.com', status: 'authorized' }, { id: 'dord_2', domain: 'unpaid.com', status: 'pending' }],
   }
 
-  it('purchase gives the page where a person buys the domain, and calls nothing', async () => {
-    const result = await call('blink_domains_purchase', { domain: 'Cool-App.com', projectId: APP })
-    expect(result).toMatchObject({ purchased: false, buy_page: `https://blink.new/settings?tab=domains&buy=true&q=cool-app.com&projectId=${APP}` })
-    expect(result.next).toContain('person')
-    expect(sent).toEqual([])
-  })
-
   it('connect takes a name, a subdomain or an id, and sends the id', async () => {
     replies['GET /api/domains/my'] = { body: mine }
     for (const domain of ['Example.com', 'app.example.com', 'dord_1']) await call('blink_domains_connect', { projectId: APP, domain })

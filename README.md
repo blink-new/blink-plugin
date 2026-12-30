@@ -16,7 +16,7 @@ This plugin teaches your coding agent to use Blink Cloud and gives it the tools:
 | **Backend** | Your own API in TypeScript, written with Hono — no server to run |
 | **Hosting** | Static site hosting with SSL on `*.blinkpowered.com` |
 | **Queue** | Background tasks + cron scheduling — built-in job processing |
-| **Domains** | Search, purchase, and connect custom domains |
+| **Domains** | Search, buy, renew, move and connect custom domains, and their DNS records |
 | **AI Gateway** | More than 500 models behind one key, with the OpenAI and Anthropic SDKs |
 | **Realtime** | WebSocket pub/sub for live updates |
 | **RAG** | Knowledge base with semantic search |
@@ -93,9 +93,9 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (224)
+### MCP Tools (234)
 
-224 tools across 41 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-224).
+234 tools across 45 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-234).
 
 | Category | Tools |
 |----------|-------|
@@ -107,7 +107,7 @@ Persistent coding rules that ensure correct Blink SDK usage, database patterns, 
 | Environment | list, set, delete secrets |
 | Deploys | deploy a folder, list, roll back, make a preview live |
 | Hosting | status, activate, deactivate, reactivate |
-| Domains | list, add, verify, remove, search, connect, page to buy one |
+| Domains | list, add, verify, remove, search, connect, buy, renew, move, owner, DNS records |
 | Queue | enqueue, cancel, schedules, named queues, stats, dead tasks |
 | Workspace | list, create, switch, members, credits, usage, security, CORS |
 | AI Gateway | find a model; text, image, video, speech, transcription, embeddings, reranking, decisions; calls and spending; batches; presets; balance; phone calls |
