@@ -43,6 +43,10 @@ describe('a file a tool writes', () => {
     expect(await fileToWrite('new/deep/out.csv')).toBe(path.join(project, 'new/deep/out.csv'))
   })
   it.each(['../out.csv', path.join(homedir(), '.zshrc'), path.join(homedir(), 'out.csv'), '/tmp/out.csv', '.'])('is never %s', async (asked) => expect(fileToWrite(asked)).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' }))
+  it('is a new one, unless the user agreed to lose the one that is there', async () => {
+    await expect(fileToWrite('img/logo.png')).rejects.toMatchObject({ code: 'FILE_EXISTS' })
+    expect(await fileToWrite('img/logo.png', { replace: true })).toBe(path.join(project, 'img/logo.png'))
+  })
   it('is not behind a link', async () => {
     symlinkSync(path.join(root, 'keys'), path.join(project, 'more'))
     symlinkSync(path.join(root, 'keys/id_rsa'), path.join(project, 'out.csv'))
@@ -50,7 +54,7 @@ describe('a file a tool writes', () => {
   })
   it('is no hidden one, and a .env file only for variables', async () => {
     for (const asked of ['.git/hooks/pre-commit', '.vscode/tasks.json', '.claude/settings.json', '.env.local', 'node_modules/a/index.js']) await expect(fileToWrite(asked)).rejects.toMatchObject({ code: 'HIDDEN_FILE' })
-    expect(await fileToWrite('.env.local', { env: true })).toBe(path.join(project, '.env.local'))
+    expect(await fileToWrite('.env.local', { env: true, replace: true })).toBe(path.join(project, '.env.local'))
     await expect(fileToWrite('.vscode/.env', { env: true })).rejects.toMatchObject({ code: 'HIDDEN_FILE' })
   })
 })

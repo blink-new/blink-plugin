@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import * as os from 'node:os'
 import path from 'node:path'
 import type { z } from 'zod'
@@ -14,9 +14,12 @@ const { allTools } = await import('./tools/index')
 const WRONG = ['..', '.', '', '../..', '../../OTHER', '..\\..', '%2e%2e', '.\t.', 'a/b', 'a\\b', 'a?b', 'a#b']
 const realFetch = globalThis.fetch
 const realKey = process.env.BLINK_API_KEY
+/** What a tool saves goes here, and not into this repository. */
+const folder = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'blink-mcp-paths-'))), realDir = process.env.BLINK_PROJECT_DIR
 const sent: string[] = []
 beforeAll(() => {
   process.env.BLINK_API_KEY = 'blnk_ak_test'
+  process.env.BLINK_PROJECT_DIR = folder
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
     sent.push(`${init.method ?? 'GET'} ${new URL(url).pathname}`)
     if (url.includes('only=id')) return Response.json({ dataSpaceId: new URL(url).pathname.split('/')[3] })
@@ -28,6 +31,9 @@ afterAll(() => {
   rmSync(home, { recursive: true, force: true })
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
+  if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR
+  else process.env.BLINK_PROJECT_DIR = realDir
+  rmSync(folder, { recursive: true, force: true })
 })
 
 type Tool = { inputSchema: z.ZodObject<Record<string, z.ZodType>>; execute: (input: any) => Promise<unknown> }
@@ -44,11 +50,11 @@ async function requestsOf(tool: Tool, input: Record<string, unknown>): Promise<s
   return [...sent]
 }
 
-// Those that start something on this computer or wait for a while do not put ids into paths.
-const tools = Object.entries(allTools as unknown as Record<string, Tool>).filter(([name]) => !['blink_guide', 'blink_needs_person_status'].includes(name))
+// Those that start something on this computer or wait for a while do not put ids into paths. The path is what blink_ai_request is asked for: ai.test.ts tries that one.
+const tools = Object.entries(allTools as unknown as Record<string, Tool>).filter(([name]) => !['blink_guide', 'blink_needs_person_status', 'blink_ai_request'].includes(name))
 
 describe('no id leads a tool to another address', () => {
-  it.each(tools)('%s', async (_name, tool) => {
+  it.each(tools)('%s', async (toolName, tool) => {
     const shape = tool.inputSchema.shape
     const input = Object.fromEntries(Object.entries(shape).map(([name, field]) => [name, example(name, field)]))
     const usual = await requestsOf(tool, input)
@@ -61,15 +67,17 @@ describe('no id leads a tool to another address', () => {
       const { [field]: _, ...rest } = input
       const without = new Set(shape[field].isOptional() ? await requestsOf(tool, rest) : [])
       for (const wrong of WRONG) {
+        // The id of a model is maker/model.
+        if (toolName === 'blink_ai_models' && wrong === 'a/b') continue
         const strange = (await requestsOf(tool, { ...input, [field]: wrong })).filter((request) => !others.has(request) && !(wrong === '' && without.has(request)))
         // A name a person chose may hold a slash and the like; then it stays one encoded part of the same address.
         const same = usual.map((request) => request.replace(encodeURIComponent(value), encodeURIComponent(wrong)))
-        expect({ field, wrong, strange: strange.filter((request) => !(field === 'name' && /[^.\s]/.test(wrong.replace(/%2e/g, '.')) && same.includes(request))) }).toEqual({ field, wrong, strange: [] })
+        expect({ field, wrong, strange: strange.filter((request) => !(['name', 'table'].includes(field) && /[^.\s]/.test(wrong.replace(/%2e/g, '.')) && same.includes(request))) }).toEqual({ field, wrong, strange: [] })
       }
     }
   })
   it('finds ids in addresses at all', async () => {
-    expect(await requestsOf(allTools.blink_env_delete as unknown as Tool, { projectId: 'p', secretId: 'sec_1' })).toEqual(['DELETE /api/projects/p/secrets/sec_1'])
+    expect(await requestsOf(allTools.blink_queue_cancel as unknown as Tool, { projectId: 'p', taskId: 'task_1' })).toEqual(['DELETE /api/project/p/queue/tasks/task_1'])
   })
 })
 
