@@ -20,10 +20,6 @@ function pickOwnDomain(mine: MyDomains, asked: string): { own: OwnDomain; subdom
   throw new Error(`${name} is not a domain bought on Blink${held.length ? ` (bought here: ${held.map((d) => d.domain).join(', ')})` : ''}. Add one bought elsewhere with blink_domains_add.`)
 }
 
-function buyPage(domain: string, projectId?: string): string {
-  return `https://blink.new/settings?${new URLSearchParams({ tab: 'domains', buy: 'true', q: domain, ...(projectId && { projectId }) })}`
-}
-
 export const domainTools = {
   blink_domains_list: {
     description: "List a project's custom domains with their state. custom_domain_cost is what adding a new one costs in credits on this plan.",
@@ -61,21 +57,6 @@ export const domainTools = {
     inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('From blink_domains_list') }),
     execute: async (input: { projectId: string; domainId: string }) =>
       appRequest(at`/api/project/${input.projectId}/domains/${input.domainId}`, { method: 'DELETE' }),
-  },
-  blink_domains_purchase: {
-    description: "Get the address of the page on blink.new where a person buys a domain. This tool can't buy: a domain needs its owner's contact details and a card payment. Needs the Starter plan or higher.",
-    inputSchema: z.object({
-      domain: z.string(),
-      projectId: z.string().optional().describe('The project the domain is for'),
-    }),
-    execute: async (input: { domain: string; projectId?: string }) => {
-      const domain = input.domain.trim().toLowerCase()
-      return {
-        purchased: false,
-        buy_page: buyPage(domain, input.projectId),
-        next: `Nothing was bought. Give the user buy_page: a person has to fill in the owner's contact details and pay there. Once ${domain} is paid for, connect it with blink_domains_connect.`,
-      }
-    },
   },
   blink_domains_connect: {
     description: 'Connect a domain bought on Blink, or a subdomain of one, to a project. Blink sets the DNS.',

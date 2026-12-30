@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (92)
+## MCP Tools (102)
 
-21 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+25 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
 | Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`                                                                         |
-| Domains       | `blink_domains_list`, `_add`, `_verify`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`                                             |
+| Domains       | `blink_domains_list`, `_add`, `_verify`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`, `_renew`, `_auto_renew`, `_transfer_in`, `_transfer_out`, `_contact`, `_owner`, `_dns_list`, `_dns_change`, `_order`, `blink_purchases` |
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_schedules`, `_dlq`, `_create_queue`, `_list_queues`, `_delete_queue`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq_retry` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `_members`, `_invite`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
 | AI Gateway    | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_speech`, `_transcribe`, `_call`, `_call_status`                         |
@@ -131,10 +131,10 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **Put an id into a path only with** at`/api/projects/${projectId}/secrets/${secretId}` (`mcp/src/shared/api-path.ts`), never with a plain template or `encodeURIComponent`. `..` has nothing to encode and leads to the route above, so `DELETE …/secrets/..` was `DELETE` of the project. A name a person chose goes in as `new FreeName(name)`. `paths.test.ts` tries every tool with ids that are none. The file is the CLI's (blink-sdk `packages/cli/src/shared/`), letter for letter: change it there first.
 - **Read the route before you write a body.** The queue reads `queue`, `delay`, `retries`, `timeout` and `timezone` only from `options`; `/api/domains/connect` takes an id, not a name; `/api/v1/phone-numbers` takes an exact number.
 - **A plan claim names the lowest plan that works** ("Needs the Starter plan or higher"), from `src/lib/tiers/capabilities.ts` and `blink-apis/api/middleware/project-auth.ts` in auto-engineer. Say nothing where the server asks for no plan.
-- **What only a person can do, a tool hands over.** `blink_domains_purchase` returns the page's address and `purchased: false`.
 - **An error keeps everything** (`lib/answer.ts`): `structuredContent.error` holds `code`, `hint`, `fix`, `docs`, `request_id`, `retryable`, `status` and `details`. Let the `ApiError` through; a new `Error` around it loses them.
 - **A refusal with `needs_person`** (the page a person opens) becomes an ordinary answer there too, so no tool handles it. The agent shows the link and asks `blink_needs_person_status`.
-- **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer.
+- **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer. Where the server compares the price itself (`max_price_usd`, as for domains), `agreed` does without a second quote, so a call that is repeated after it worked is answered with the purchase and not with "taken".
+- **A secret a tool needs** (a domain's transfer code) comes from a file on this computer, so it stays out of the conversation, and is in no answer.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
 - Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
