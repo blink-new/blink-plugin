@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { resourcesRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 export const aiTools = {
   blink_ai_text: {
@@ -100,6 +101,6 @@ export const aiTools = {
     description: 'Check the status of an AI phone call',
     inputSchema: z.object({ callId: z.string() }),
     execute: async ({ callId }: { callId: string }) =>
-      resourcesRequest(`/api/v1/ai/call/${callId}`),
+      resourcesRequest(at`/api/v1/ai/call/${callId}`),
   },
 }

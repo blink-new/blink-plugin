@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { PRO_PLANS } from '../lib/plans.js'
+import { at, FreeName } from '../shared/api-path.js'
 
 function queuePath(pid: string, path: string) {
-  return `/api/project/${pid}/queue/${path}`
+  return at`/api/project/${pid}/queue/` + path
 }
 
 /** The queue reads anything else ("5 minutes", "500ms") as another length or as none at all. */
@@ -69,7 +70,7 @@ export const queueTools = {
     description: 'Cancel a pending task',
     inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
-      appRequest(queuePath(input.projectId, `tasks/${input.taskId}`), { method: 'DELETE' }),
+      appRequest(queuePath(input.projectId, at`tasks/${input.taskId}`), { method: 'DELETE' }),
   },
   blink_queue_schedules: {
     description: 'List all cron schedules',
@@ -87,7 +88,7 @@ export const queueTools = {
     description: 'Get details of a specific task',
     inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
-      appRequest(queuePath(input.projectId, `tasks/${input.taskId}`)),
+      appRequest(queuePath(input.projectId, at`tasks/${input.taskId}`)),
   },
   blink_queue_create_queue: {
     description: 'Create a named queue with optional parallelism',
@@ -109,30 +110,30 @@ export const queueTools = {
     description: 'Delete a named queue',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `queues/${encodeURIComponent(input.name)}`), { method: 'DELETE' }),
+      appRequest(queuePath(input.projectId, at`queues/${new FreeName(input.name)}`), { method: 'DELETE' }),
   },
   blink_queue_schedule_pause: {
     description: 'Pause a cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}/pause`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}/pause`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_resume: {
     description: 'Resume a paused cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}/resume`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}/resume`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_delete: {
     description: 'Delete a cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}`), { method: 'DELETE' }),
+      appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}`), { method: 'DELETE' }),
   },
   blink_queue_dlq_retry: {
     description: 'Retry a dead letter queue task',
     inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
-      appRequest(queuePath(input.projectId, `dlq/${input.taskId}/retry`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, at`dlq/${input.taskId}/retry`), { method: 'POST', body: {} }),
   },
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 /** `balance` is missing on a server that does not send it yet, and for a token that belongs to no workspace. */
 interface CreditsReply {
@@ -31,7 +32,7 @@ export const workspaceTools = {
     description: 'Get per-module security policy (require auth for db, ai, storage, etc.)',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/security`),
+      appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
     description: 'Set require_auth for a specific module (db, ai, storage, realtime, rag)',
@@ -43,7 +44,7 @@ export const workspaceTools = {
     execute: async (input: { projectId: string; module: string; requireAuth: boolean }) => {
       // The security PUT endpoint requires the full policy object (version + defaults + modules).
       // Fetch current policy, merge the module change, then PUT the complete valid policy.
-      const current = await appRequest(`/api/project/${input.projectId}/security`) as any
+      const current = await appRequest(at`/api/project/${input.projectId}/security`) as any
       const base = current?.policy ?? { version: 1, defaults: { require_auth: true }, modules: {} }
       const merged = {
         ...base,
@@ -54,7 +55,7 @@ export const workspaceTools = {
           [input.module]: { ...(base.modules?.[input.module] ?? {}), require_auth: input.requireAuth },
         },
       }
-      return appRequest(`/api/project/${input.projectId}/security`, {
+      return appRequest(at`/api/project/${input.projectId}/security`, {
         method: 'PUT',
         body: { policy: merged },
       })
@@ -67,7 +68,7 @@ export const workspaceTools = {
       origins: z.array(z.string()).describe('Allowed origin URLs'),
     }),
     execute: async (input: { projectId: string; origins: string[] }) =>
-      appRequest(`/api/project/${input.projectId}/cors`, {
+      appRequest(at`/api/project/${input.projectId}/cors`, {
         method: 'PUT',
         body: { custom_origins: input.origins },
       }),
@@ -88,7 +89,7 @@ export const workspaceTools = {
     description: 'List members of a workspace',
     inputSchema: z.object({ workspaceId: z.string() }),
     execute: async ({ workspaceId }: { workspaceId: string }) =>
-      appRequest(`/api/workspaces/${workspaceId}/members`),
+      appRequest(at`/api/workspaces/${workspaceId}/members`),
   },
   blink_workspace_invite: {
     description: 'Invite a user to a workspace',
@@ -98,18 +99,18 @@ export const workspaceTools = {
       role: z.string().describe('admin, member, or viewer'),
     }),
     execute: async (input: { workspaceId: string; email: string; role: string }) =>
-      appRequest(`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
+      appRequest(at`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
   },
   blink_cors_get: {
     description: 'Get CORS configuration for a project',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/cors`),
+      appRequest(at`/api/project/${projectId}/cors`),
   },
   blink_usage: {
     description: 'Get usage summary for a billing period',
     inputSchema: z.object({ period: z.string().optional().default('month').describe('e.g. month, week') }),
     execute: async ({ period }: { period?: string }) =>
-      appRequest(`/api/usage/summary?period=${period ?? 'month'}`),
+      appRequest(at`/api/usage/summary?period=${period ?? 'month'}`),
   },
 }
