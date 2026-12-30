@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { resourcesRequest } from '../lib/api.js'
 import { transformConnectorResponse } from '../lib/connector-transform.js'
+import { at } from '../shared/api-path.js'
 
 // No tool can do it: the person signs in at the service. The console leaves out what a backend can't call.
 const CONNECT = "A person connects an account and turns it on for the project in the browser, at https://developers.blink.new/project/<projectId>/connectors. "
@@ -21,7 +22,7 @@ export const connectorTools = {
       const body: Record<string, unknown> = { method: input.endpoint, http_method: input.httpMethod ?? 'GET', project_id: input.projectId }
       if (input.params) body.params = input.params
       if (input.accountId) body.account_id = input.accountId
-      const response = await resourcesRequest(`/v1/connectors/${input.provider}/execute`, { body })
+      const response = await resourcesRequest(at`/v1/connectors/${input.provider}/execute`, { body })
       return transformConnectorResponse(input.provider, input.endpoint, response)
     },
   },
@@ -29,12 +30,12 @@ export const connectorTools = {
     description: 'List the connected accounts that are on for a project, with their IDs. One is missing? blink_connector_status says where a person connects it.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      resourcesRequest(`/v1/connectors/linked?project_id=${projectId}`),
+      resourcesRequest(at`/v1/connectors/linked?project_id=${projectId}`),
   },
   blink_connector_status: {
     description: `Check whether an account of one provider is connected and on for the project. ${CONNECT}`,
     inputSchema: z.object({ projectId: z.string(), provider: z.string().describe('Provider name') }),
     execute: async (input: { projectId: string; provider: string }) =>
-      resourcesRequest(`/v1/connectors/${input.provider}/status?project_id=${input.projectId}`),
+      resourcesRequest(at`/v1/connectors/${input.provider}/status?project_id=${input.projectId}`),
   },
 }

@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (95)
+## MCP Tools (125)
 
-21 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+26 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,17 +54,20 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Account       | `blink_needs_person_status`                                                                                                         |
 | Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
 | Env           | `blink_env_list`, `_set`, `_delete`                                                                                                       |
-| Backend       | `blink_backend_deploy`, `_status`, `_logs`                                                                                                |
+| Backend       | `blink_backend_deploy`, `_status`, `_logs`, `_requests`, `_deploys`, `_redeploy`, `_download`, `_set`, `_domain` |
+| Watching      | `blink_logs`, `blink_analytics` |
 | Database      | `blink_db_query`, `_schema`                                                                                                               |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
-| Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`                                                                         |
-| Domains       | `blink_domains_list`, `_add`, `_verify`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`                                             |
-| Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_schedules`, `_dlq`, `_create_queue`, `_list_queues`, `_delete_queue`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq_retry` |
+| Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
+| Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`, `_plan`, `_traffic`, `_set` |
+| Domains       | `blink_domains_list`, `_add`, `_verify`, `_set`, `_remove`, `_search`, `_purchase`, `_connect`, `_my` |
+| Email         | `blink_email_domains`, `_domain_add`, `_domain_verify`, `_domain_set`, `_domain_remove`, `_sender`, `_test`, `_sent`, `_look` |
+| Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_rerun`, `_schedules`, `_schedule_run`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq`, `_dlq_retry`, `_dlq_delete`, `_create_queue`, `_list_queues`, `_delete_queue` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `_members`, `_invite`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
 | AI Gateway    | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_speech`, `_transcribe`, `_call`, `_call_status`                         |
 | Storage       | `blink_storage_list`, `_upload`, `_download`, `_url`, `_move`, `_delete`                                                                  |
-| Realtime      | `blink_realtime_publish`                                                                                                                  |
+| Realtime      | `blink_realtime_publish`, `_presence`, `_messages` |
 | RAG           | `blink_rag_search`, `_collections`                                                                                                        |
 | Notifications | `blink_notify_email`, `blink_sms_send`                                                                                                    |
 | Connectors    | `blink_connector_exec`, `_linked`, `_status`                                                                                              |
@@ -128,15 +131,25 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 
 ## Keeping tools true to the server
 
+- **Put an id into a path only with** at`/api/projects/${projectId}/secrets/${secretId}` (`mcp/src/shared/api-path.ts`), never with a plain template or `encodeURIComponent`. `..` has nothing to encode and leads to the route above, so `DELETE …/secrets/..` was `DELETE` of the project. A name a person chose goes in as `new FreeName(name)`. `paths.test.ts` tries every tool with ids that are none. The file is the CLI's (blink-sdk `packages/cli/src/shared/`), letter for letter: change it there first.
 - **Read the route before you write a body.** The queue reads `queue`, `delay`, `retries`, `timeout` and `timezone` only from `options`; `/api/domains/connect` takes an id, not a name; `/api/v1/phone-numbers` takes an exact number.
 - **A plan claim names the lowest plan that works** ("Needs the Starter plan or higher"), from `src/lib/tiers/capabilities.ts` and `blink-apis/api/middleware/project-auth.ts` in auto-engineer. Say nothing where the server asks for no plan.
 - **What only a person can do, a tool hands over.** `blink_domains_purchase` returns the page's address and `purchased: false`.
 - **An error keeps everything** (`lib/answer.ts`): `structuredContent.error` holds `code`, `hint`, `fix`, `docs`, `request_id`, `retryable`, `status` and `details`. Let the `ApiError` through; a new `Error` around it loses them.
 - **A refusal with `needs_person`** (the page a person opens) becomes an ordinary answer there too, so no tool handles it. The agent shows the link and asks `blink_needs_person_status`.
 - **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer.
+- **A tool that spends the plan's credits** spreads `creditInput` and starts with `priceFirst` (`lib/credits.ts`): the price first, then `confirm` and the price the user agreed to. Send the price along where the route takes it.
+- **A tool that waits** spreads `waitInput` and asks through `askUntil` (`lib/wait-until.ts`): at most 50 seconds a call, because clients end a call after a minute.
+- **What an app's users sent or wrote** (`blink_logs`, `blink_email_sent`, realtime messages) comes a page at a time, and addresses only when the call names them.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
-- Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
+- Builder versions (`blink_versions_*`) are not site deployments (`blink_deployments`, `blink_rollback`). Don't mix the words.
+
+## Files shared with the CLI
+
+`mcp/src/shared/` is `packages/cli/src/shared/` of `@blinkdotnew/cli`, letter for letter: which files a deploy uploads and which it never does, how it sends them, which deployment a rollback means. **Never edit them here.** Change them in the CLI's repo (blink-new/blink-sdk), release the CLI, then run `node mcp/scripts/sync-cli-files.mjs`. CI runs it with `--check` against the CLI on npm.
+
+**A tool that reads or writes a file on the computer asks `mcp/src/lib/project-folder.ts` where**, never `readFile(input.file)`: `folderToSend` for a folder, `fileToSend` for one file, `fileToWrite` for a file it saves. They keep to the project, also behind a link, and to files that aren't hidden, because a web page or a log line can talk an agent into a path. Reading a picture for an AI call goes by its bytes instead (`lib/media.ts`). The project is `BLINK_PROJECT_DIR`, else what the client has open (MCP roots), else where the server was started; never the home folder or one above it.
 
 ## Adding a New Tool
 

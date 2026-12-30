@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { PRO_PLANS } from '../lib/plans.js'
+import { at } from '../shared/api-path.js'
 
 export const backendTools = {
   blink_backend_deploy: {
@@ -13,16 +14,16 @@ export const backendTools = {
       })),
     }),
     execute: async (input: { projectId: string; files: { path: string; source_code: string }[] }) =>
-      appRequest(`/api/v1/projects/${input.projectId}/backend/deploy`, { body: { files: input.files } }),
+      appRequest(at`/api/v1/projects/${input.projectId}/backend/deploy`, { body: { files: input.files } }),
   },
   blink_backend_status: {
     description: 'Check backend deployment status, tier, and request count.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/v1/projects/${projectId}/backend/status`),
+      appRequest(at`/api/v1/projects/${projectId}/backend/status`),
   },
   blink_backend_logs: {
-    description: 'View recent backend request logs.',
+    description: 'Requests of the backend, or of one function. blink_logs has these and the console lines, jobs and deploys, with filters: use that one first.',
     inputSchema: z.object({
       projectId: z.string(),
       slug: z.string().default('index'),
@@ -30,7 +31,7 @@ export const backendTools = {
     }),
     execute: async (input: { projectId: string; slug: string; minutes: number }) => {
       const since = new Date(Date.now() - input.minutes * 60 * 1000).toISOString()
-      return appRequest(`/api/v1/projects/${input.projectId}/functions/${input.slug}/logs?since=${since}`)
+      return appRequest(at`/api/v1/projects/${input.projectId}/functions/${input.slug}/logs?since=${since}`)
     },
   },
 }

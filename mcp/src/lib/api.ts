@@ -1,5 +1,6 @@
 import { storedLogin } from './login.js'
 import { signupFor } from './signups.js'
+import { at, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
 
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
@@ -27,12 +28,14 @@ function getToken(path: string): string {
 interface RequestOpts {
   method?: string
   body?: unknown
-  /** A file with its fields, instead of `body`. */
+  /** Files to upload, instead of a JSON body. */
   form?: FormData
+  /** The answer is a file: its bytes and its name, instead of JSON. */
+  file?: boolean
 }
 
-// Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step.
-const ENVELOPE_KEYS = ['code', 'hint', 'docs', 'retryable', 'request_id', 'fix'] as const
+// Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step, and `details` says what about.
+const ENVELOPE_KEYS = ['code', 'hint', 'docs', 'retryable', 'request_id', 'fix', 'details', 'deployment_id'] as const
 
 function envelopeLine(parsed: Record<string, unknown>): string {
   const fields = Object.fromEntries(ENVELOPE_KEYS.filter((k) => parsed[k] !== undefined).map((k) => [k, parsed[k]]))
@@ -67,6 +70,7 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
 }
 
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+  mustLeadThere(path)
   const token = authToken ?? getToken(path)
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
   let body: string | FormData | undefined = opts.form
@@ -74,15 +78,14 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(opts.body)
   }
-  const res = await fetch(`${baseUrl}${path}`, {
-    method: opts.method ?? (body ? 'POST' : 'GET'),
-    headers,
-    body,
-  })
+  const method = opts.method ?? (body ? 'POST' : 'GET')
+  const res = await fetch(`${baseUrl}${path}`, { method, headers, body, redirect: redirectFor(method) })
+  if (method !== 'GET') mustNotMove(res)
   if (!res.ok) {
     const text = await res.text()
     throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
   }
+  if (opts.file) return { bytes: Buffer.from(await res.arrayBuffer()), name: /filename="?([\w.-]+)"?/.exec(res.headers.get('content-disposition') ?? '')?.[1] }
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) return res.json()
   return res.text()
@@ -118,7 +121,7 @@ export async function openRequest(path: string, body: Record<string, unknown> | 
 /** Whether a person is done with what `needs_person` asked for. Sends no key: the key may be the very thing that is paused. */
 export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' | 'expired'> {
   // A lost connection or a busy server is no answer, so the caller goes on waiting.
-  const res = await fetch(`${APP_URL}/api/v1/needs-person/${encodeURIComponent(id)}`, { headers: { 'x-blink-client': 'blink-mcp' } }).catch(() => null)
+  const res = await fetch(APP_URL + at`/api/v1/needs-person/${id}`, { headers: { 'x-blink-client': 'blink-mcp' } }).catch(() => null)
   if (!res || res.status >= 500 || res.status === 429) return 'waiting'
   const status = jsonObject(await res.text())?.status
   return status === 'done' || status === 'waiting' ? status : 'expired'
@@ -156,7 +159,7 @@ export const forgetDataSpace = (projectId: string): void => { dataSpaceCache.del
 
 async function lookupDataSpace(projectId: string): Promise<string> {
   try {
-    const res = await appRequest(`/api/projects/${encodeURIComponent(projectId)}/data-space?only=id`) as any
+    const res = await appRequest(at`/api/projects/${projectId}/data-space?only=id`) as any
     const id = res?.dataSpaceId
     if (!id || typeof id !== 'string') throw new Error(`Blink did not say which data space ${projectId} uses.`)
     return id
@@ -191,7 +194,7 @@ async function forgetSecretKey(dataSpaceId: string, refused: string): Promise<vo
 }
 
 async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
-  const res = await appRequest(`/api/project/${dataSpaceId}/api-keys/reveal`, {
+  const res = await appRequest(at`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
     // Never the permanent key, which Blink shows once and which would be lost here.
     body: { type: 'secret', temporary: true },

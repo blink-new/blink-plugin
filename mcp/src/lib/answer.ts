@@ -1,5 +1,6 @@
 import { ApiError, ToolRefusal } from './api.js'
 import { needsPersonResult } from './person.js'
+import { BadPath } from '../shared/api-path.js'
 
 /** What a tool call answers. `structuredContent` is for a program; the text says the same to a model. */
 export interface Answer { [key: string]: unknown; content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; isError?: true }
@@ -10,11 +11,12 @@ const asText = (value: unknown) => [{ type: 'text' as const, text: typeof value 
 export const answer = (result: unknown): Answer => ({ content: asText(result) })
 
 /** The fields of Blink's error envelope that tell a program what to do next. */
-const KEPT = ['code', 'hint', 'fix', 'docs', 'request_id', 'retryable', 'details'] as const
+const KEPT = ['code', 'hint', 'fix', 'docs', 'request_id', 'retryable', 'details', 'deployment_id'] as const
 
 function errorFields(error: unknown): Record<string, unknown> {
   const message = error instanceof Error ? error.message : String(error)
   if (error instanceof ToolRefusal) return { message, code: error.code, hint: error.hint }
+  if (error instanceof BadPath) return { message, code: error.code }
   if (!(error instanceof ApiError)) return { message }
   const body = error.body ?? {}
   // Our own text has the envelope in it as a second line, for the model; here each field stands by itself.
