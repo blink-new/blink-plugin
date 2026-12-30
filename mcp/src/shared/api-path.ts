@@ -45,10 +45,3 @@ export const redirectFor = (method: string): 'follow' | 'manual' => (method === 
 export function mustNotMove(res: { status: number }): void {
   if (res.status >= 300 && res.status < 400) throw new BadPath(`Blink answered that this address has moved (HTTP ${res.status}). A change is not sent on to another address, so nothing was changed.`, 'ADDRESS_MOVED')
 }
-
-/** What to say when this server has no such route: blink.new answers with a page or nothing, core.blink.new with these words. */
-export function missingRoute(status: number, text: string): string | undefined {
-  if (status !== 404 && status !== 405) return undefined
-  try { if (JSON.parse(text)?.error !== 'Route not found') return undefined } catch { /* not JSON, so no answer of a route */ }
-  return `HTTP ${status}: Blink's server doesn't offer this yet, so this was not done. Try again after its next update.`
-}

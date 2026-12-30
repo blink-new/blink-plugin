@@ -1,6 +1,6 @@
 import { storedLogin } from './login.js'
 import { signupFor } from './signups.js'
-import { at, missingRoute, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
+import { at, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
 
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
@@ -100,6 +100,13 @@ async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authT
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
   const res = await send(baseUrl, path, opts, authToken)
   return (res.headers.get('content-type') ?? '').includes('application/json') ? res.json() : res.text()
+}
+
+/** What to say when this server has no such route: blink.new answers with a page or nothing, core.blink.new with these words. The CLI's shared/api-path.ts has the same: take it from there once a published CLI holds it. */
+function missingRoute(status: number, text: string): string | undefined {
+  const reply = jsonObject(text)
+  if ((status !== 404 && status !== 405) || (reply && reply.error !== 'Route not found')) return undefined
+  return `HTTP ${status}: Blink's server doesn't offer this yet, so this was not done. Try again after its next update.`
 }
 
 function describeFailure(status: number, text: string): string {
