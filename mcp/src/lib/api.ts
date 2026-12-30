@@ -117,12 +117,15 @@ function describeFailure(status: number, text: string): string {
   return msg
 }
 
+/** What a 401 about the key says. Another one is about somebody else's sign-in, such as "GitHub authorization expired". */
+const aboutTheKey = (message: string) => /^(unauthori[sz]ed|authentication|authorization|invalid|user not found|HTTP 401)/i.test(message)
+
 /**
  * Most routes of blink.new answer a key they don't take only "Unauthorized", also when it is paused, over, or on a network
  * its owner has to allow. /api/v1/me says which, with the page that helps, so a bare 401 is asked about there once.
  */
 async function whyRefused(error: unknown, path: string, key: string): Promise<unknown> {
-  if (!(error instanceof ApiError) || error.status !== 401 || (error.code && error.code !== 'UNAUTHORIZED') || !key.startsWith('blnk_ak_') || path.startsWith('/api/v1/')) return error
+  if (!(error instanceof ApiError) || error.status !== 401 || (error.code && error.code !== 'UNAUTHORIZED') || !key.startsWith('blnk_ak_') || path.startsWith('/api/v1/') || !aboutTheKey(error.message)) return error
   const why = await request(APP_URL, '/api/v1/me', {}, key).then(() => null, (e: unknown) => e)
   if (why === null) return new ApiError(401, 'This key works, but Blink does not let a key do this. It needs a person who is signed in on blink.new.', error.body)
   return why instanceof ApiError && why.status === 401 && why.code && why.code !== 'UNAUTHORIZED' ? why : error

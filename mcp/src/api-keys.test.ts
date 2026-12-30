@@ -41,6 +41,13 @@ async function call(name: string, input: object = {}): Promise<Record<string, an
 const changes = () => seen.filter((one) => one.method !== 'GET')
 const needsPerson = (code: string) => Response.json({ error: 'A person allows it', code, needs_person: { id: 'np1.a.b', url: LINK, why: 'A person allows it', expires_at: null } }, { status: 403 })
 
+it('a 401 is explained by the key only when it is about the key', async () => {
+  replies['GET /api/connect/github/sync'] = () => Response.json({ error: 'GitHub authorization expired' }, { status: 401 })
+  expect((await call('blink_github_link', { projectId: 'shop-a1b2c3d4' })).error.message).toBe('GitHub authorization expired')
+  replies['GET /api/connect/github/sync'] = () => Response.json({ error: 'Unauthorized' }, { status: 401 })
+  expect((await call('blink_github_link', { projectId: 'shop-a1b2c3d4' })).error.message).toContain('does not let a key do this')
+}, 20_000)
+
 describe('API keys', () => {
   it('list speaks dollars and says what stops each', async () => {
     const { keys } = await call('blink_api_key_list')
