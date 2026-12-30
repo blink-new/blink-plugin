@@ -118,8 +118,9 @@ describe('buying a domain', () => {
 describe('renewing', () => {
   it('pays one more year, and a second one on the same day only when asked', async () => {
     await call('blink_domains_renew', { domain: 'example.com', ...YES })
-    await call('blink_domains_renew', { domain: 'example.com', again: true, ...YES })
-    expect(purchases().map(({ body }) => [body.action, body.again])).toEqual([['renew', undefined], ['renew', true]])
+    await call('blink_domains_renew', { domain: 'example.com', again: '2028-03-14T23:59:59.000Z', ...YES })
+    await expect(call('blink_domains_renew', { domain: 'example.com', again: true, ...YES })).rejects.toThrow()
+    expect(purchases().map(({ body }) => [body.action, body.again])).toEqual([['renew', undefined], ['renew', '2028-03-14']])
   })
 
   it('is switched on or off for the domain it names', async () => {
