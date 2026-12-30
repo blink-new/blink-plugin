@@ -3,9 +3,10 @@ import { appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { PRO_PLANS } from '../lib/plans.js'
 import { askUntil, waitInput } from '../lib/wait-until.js'
+import { at } from '../shared/api-path.js'
 
 function queuePath(pid: string, path: string) {
-  return `/api/project/${pid}/queue/${path}`
+  return at`/api/project/${pid}/queue/` + path
 }
 
 /** The queue reads anything else ("5 minutes", "500ms") as another length or as none at all. */
@@ -14,7 +15,7 @@ const page = { limit: z.number().int().min(1).max(200).optional().default(20), o
 
 interface Task { task_name: string; status: string; queue?: string | null; payload?: string | null; max_retries?: number | null }
 async function loadTask(projectId: string, taskId: string): Promise<Task> {
-  const answer = await appRequest(queuePath(projectId, `tasks/${encodeURIComponent(taskId)}`)) as Task & { task?: Task }
+  const answer = await appRequest(queuePath(projectId, at`tasks/${taskId}`)) as Task & { task?: Task }
   return answer.task ?? answer
 }
 /** A payload is stored as JSON text. */
@@ -99,7 +100,7 @@ export const queueTools = {
     description: 'Cancel a pending task',
     inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
-      appRequest(queuePath(input.projectId, `tasks/${input.taskId}`), { method: 'DELETE' }),
+      appRequest(queuePath(input.projectId, at`tasks/${input.taskId}`), { method: 'DELETE' }),
   },
   blink_queue_schedules: {
     description: 'List all cron schedules',
@@ -120,7 +121,7 @@ export const queueTools = {
       if (!!input.taskId === !!input.all) throw new Error('Name one task in taskId, or say all: true.')
       if (!input.taskId) return deleteAllDead(input.projectId, input)
       confirmed(`This deletes ${input.taskId} with its payload, so it can't be tried again.`, input)
-      await appRequest(queuePath(input.projectId, `dlq/${encodeURIComponent(input.taskId)}`), { method: 'DELETE' })
+      await appRequest(queuePath(input.projectId, at`dlq/${input.taskId}`), { method: 'DELETE' })
       return { deleted: 1, taskId: input.taskId }
     },
   },
@@ -171,33 +172,33 @@ export const queueTools = {
     inputSchema: z.object({ projectId: z.string(), name: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; name: string; confirm?: boolean }) => {
       confirmed(`This deletes the queue "${input.name}" with the tasks that wait in it.`, input)
-      return appRequest(queuePath(input.projectId, `queues/${encodeURIComponent(input.name)}`), { method: 'DELETE' })
+      return appRequest(queuePath(input.projectId, at`queues/${input.name}`), { method: 'DELETE' })
     },
   },
   blink_queue_schedule_pause: {
     description: 'Pause a cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}/pause`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}/pause`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_resume: {
     description: 'Resume a paused cron schedule',
     inputSchema: z.object({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
-      appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}/resume`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}/resume`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_delete: {
     description: 'Delete a cron schedule and its payload. blink_queue_schedule_pause only stops it.',
     inputSchema: z.object({ projectId: z.string(), name: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; name: string; confirm?: boolean }) => {
       confirmed(`This deletes the schedule "${input.name}" and its payload. To stop it for a while, pause it.`, input)
-      return appRequest(queuePath(input.projectId, `schedules/${encodeURIComponent(input.name)}`), { method: 'DELETE' })
+      return appRequest(queuePath(input.projectId, at`schedules/${input.name}`), { method: 'DELETE' })
     },
   },
   blink_queue_dlq_retry: {
     description: 'Retry a dead letter queue task',
     inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
-      appRequest(queuePath(input.projectId, `dlq/${input.taskId}/retry`), { method: 'POST', body: {} }),
+      appRequest(queuePath(input.projectId, at`dlq/${input.taskId}/retry`), { method: 'POST', body: {} }),
   },
 }

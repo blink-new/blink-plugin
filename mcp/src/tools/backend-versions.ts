@@ -3,11 +3,12 @@ import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { addWithProof } from '../lib/dns-proof.js'
-import { placeToSave } from '../lib/project-folder.js'
+import { fileToWrite } from '../lib/project-folder.js'
 import { askUntil, waitInput } from '../lib/wait-until.js'
+import { at } from '../shared/api-path.js'
 
-const deploys = (projectId: string) => `/api/v1/projects/${encodeURIComponent(projectId)}/backend/deploys`
-const backend = (projectId: string) => `/api/project/${encodeURIComponent(projectId)}/backend`
+const deploys = (projectId: string) => at`/api/v1/projects/${projectId}/backend/deploys`
+const backend = (projectId: string) => at`/api/project/${projectId}/backend`
 const deployId = z.string().regex(/^bdp_[\w-]+$/, 'The id of a backend deploy starts with bdp_. blink_backend_deploys lists them')
 
 interface ApiDomain { id: string; hostname: string; status: string; ssl_status: string | null }
@@ -36,9 +37,9 @@ export const backendVersionTools = {
     description: "Save the source of a backend deploy as a ZIP in the project's folder on this computer. Never overwrites a file. It holds no environment variables.",
     inputSchema: z.object({ projectId: z.string(), deployId: deployId.optional().describe('Default: the newest'), file: z.string().optional().describe('Where to save it, inside the project') }),
     execute: async (input: { projectId: string; deployId?: string; file?: string }) => {
-      const named = input.file && await placeToSave(input.file)
+      const named = input.file && await fileToWrite(input.file)
       const { bytes, name } = await appRequest(`${deploys(input.projectId)}/download${input.deployId ? `?deployId=${encodeURIComponent(input.deployId)}` : ''}`, { file: true }) as { bytes: Buffer; name?: string }
-      const file = named || await placeToSave(name ?? 'backend.zip')
+      const file = named || await fileToWrite(name ?? 'backend.zip')
       writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
       return { file, bytes: bytes.length }
     },

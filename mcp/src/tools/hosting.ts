@@ -3,15 +3,16 @@ import { appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { creditInput, priceFirst, type CreditInput } from '../lib/credits.js'
 import { refuseToReplaceSite } from '../lib/deployments.js'
+import { at } from '../shared/api-path.js'
 
 interface Plans { status: string; tier: string; plans: { tier: string; credits_now: number }[] }
-const path = (projectId: string, what: string) => `/api/project/${encodeURIComponent(projectId)}/${what}`
+const path = (projectId: string, what: string) => at`/api/project/${projectId}/` + what
 
 /** A named plan that isn't in the list is a smaller one: it starts with the next charge and costs nothing today. */
 async function changePlan(projectId: string, now: Plans, tier: string, agreed: CreditInput) {
   if (tier === now.tier) return { unchanged: true, tier }
   if (now.status !== 'active') throw new Error(`Hosting of this project is ${now.status}, so it has no plan to change.`)
-  const credits = now.plans.find((plan) => plan.tier === tier)?.credits_now ?? 0
+  const bigger = now.plans.find((plan) => plan.tier === tier), credits = bigger ? bigger.credits_now : 0
   return priceFirst(`The ${tier} hosting plan for the rest of this month`, credits, agreed)
     ?? appRequest(path(projectId, 'hosting/change-tier'), { body: { tier, expectedCredits: credits } })
 }
@@ -27,14 +28,14 @@ export const hostingTools = {
     description: 'Check hosting status — billing state, tier, production URL. Note: status="inactive" does NOT mean the site is down — a CLI-deployed project can be fully live while showing inactive (billing lifecycle not started).',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/hosting/status`),
+      appRequest(at`/api/project/${projectId}/hosting/status`),
   },
   blink_hosting_activate: {
     description: 'Turn hosting on for a project built in the Blink builder (blink.new) and publish the version saved there. Needs the Starter plan or higher. Never needed after `blink deploy --prod`: that site is live already, and this would replace it, so it is refused unless replaceDeployedSite is true.',
     inputSchema: replacingInput,
     execute: async ({ projectId, replaceDeployedSite }: ReplacingInput) => {
       await refuseToReplaceSite(projectId, replaceDeployedSite)
-      return appRequest(`/api/project/${projectId}/hosting/activate`, { method: 'POST', body: {} })
+      return appRequest(at`/api/project/${projectId}/hosting/activate`, { method: 'POST', body: {} })
     },
   },
   blink_hosting_deactivate: {
@@ -42,7 +43,7 @@ export const hostingTools = {
     inputSchema: z.object({ projectId: z.string(), ...confirmInput }),
     execute: async ({ projectId, confirm }: { projectId: string; confirm?: boolean }) => {
       confirmed('This takes the live site offline for everyone until hosting is turned on again.', { confirm })
-      return appRequest(`/api/project/${projectId}/hosting/deactivate`, { method: 'POST', body: {} })
+      return appRequest(at`/api/project/${projectId}/hosting/deactivate`, { method: 'POST', body: {} })
     },
   },
   blink_hosting_plan: {
@@ -78,7 +79,7 @@ export const hostingTools = {
     inputSchema: replacingInput,
     execute: async ({ projectId, replaceDeployedSite }: ReplacingInput) => {
       await refuseToReplaceSite(projectId, replaceDeployedSite)
-      return appRequest(`/api/project/${projectId}/hosting/reactivate`, { method: 'POST', body: {} })
+      return appRequest(at`/api/project/${projectId}/hosting/reactivate`, { method: 'POST', body: {} })
     },
   },
 }

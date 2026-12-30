@@ -4,6 +4,7 @@ import { confirmed, confirmInput } from '../lib/confirm.js'
 import { creditInput, priceFirst, type CreditInput } from '../lib/credits.js'
 import { addWithProof } from '../lib/dns-proof.js'
 import { askUntil, waitInput } from '../lib/wait-until.js'
+import { at } from '../shared/api-path.js'
 
 /** What `GET /api/domains/my` says about a domain bought on Blink. A paid order becomes a domain once registered. */
 interface OwnDomain { id: string; domain: string; status?: string; connected_to_other_project?: boolean }
@@ -25,7 +26,7 @@ function pickOwnDomain(mine: MyDomains, asked: string): { own: OwnDomain; subdom
 
 interface ProjectDomain { id: string; domain: string; status?: string; dns_records?: unknown[] }
 interface Check { hostname_status: string; ssl_status: string; message?: string }
-const domainsPath = (projectId: string, ...rest: string[]) => `/api/project/${encodeURIComponent(projectId)}/domains${rest.map((part) => `/${encodeURIComponent(part)}`).join('')}`
+const domainsPath = (projectId: string, ...rest: string[]) => rest.reduce((all, part) => all + at`/${part}`, at`/api/project/${projectId}/domains`)
 const loadDomains = async (projectId: string) => ((await appRequest(domainsPath(projectId))) as { domains?: ProjectDomain[] }).domains ?? []
 const nameOf = (text: string) => text.trim().toLowerCase().replace(/\.$/, '')
 
@@ -56,7 +57,7 @@ export const domainTools = {
     description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. custom_domain_cost is what adding a new one costs in credits on this plan.",
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/domains`),
+      appRequest(at`/api/project/${projectId}/domains`),
   },
   blink_domains_add: {
     description: 'Add a domain bought outside Blink to a project. Needs the Starter plan or higher. If it costs credits, the first call only gives the price. Then the answer is usually added: false with a TXT record that proves the domain is yours: have it added at the DNS provider, then call again. For a domain bought on Blink, use blink_domains_connect.',
@@ -89,7 +90,7 @@ export const domainTools = {
     description: 'Search available domains to buy, with their prices',
     inputSchema: z.object({ query: z.string() }),
     execute: async ({ query }: { query: string }) =>
-      appRequest(`/api/domains/search?q=${encodeURIComponent(query)}`),
+      appRequest(at`/api/domains/search?q=${query}`),
   },
   blink_domains_remove: {
     description: 'Remove a custom domain from a project. The site no longer opens there.',
@@ -125,7 +126,7 @@ export const domainTools = {
     }),
     execute: async (input: { projectId: string; domain: string; moveFromOtherProject?: boolean }) => {
       const { projectId } = input
-      const mine = await appRequest(`/api/domains/my?checkConnectedToProjectId=${encodeURIComponent(projectId)}`) as MyDomains
+      const mine = await appRequest(at`/api/domains/my?checkConnectedToProjectId=${projectId}`) as MyDomains
       const { own, subdomain } = pickOwnDomain(mine, input.domain)
       // Blink takes the exact hostname off the project that has it; another subdomain of the domain is left alone.
       if (own.connected_to_other_project && (!subdomain || subdomain === 'www') && !input.moveFromOtherProject) {

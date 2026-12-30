@@ -13,8 +13,31 @@ on:
         default: false
 
 jobs:
+  # This workflow fires on any edit to package.json, not only a bump. A version already on npm means nothing to publish.
+  check:
+    name: Is this version already on npm?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.ver.outputs.publish }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: ver
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          VERSION=$(node -p "require('./mcp/package.json').version")
+          if [ "$DRY_RUN" != true ] && npm view "@blinkdotnew/mcp@$VERSION" version >/dev/null 2>&1; then
+            echo "@blinkdotnew/mcp@$VERSION is already on npm; nothing to publish."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build and smoke-test MCP
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

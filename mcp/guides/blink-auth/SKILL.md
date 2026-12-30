@@ -48,7 +48,13 @@ Change one module with one call; every other module and table rule keeps its sto
 blink security set --module ai --require-auth true
 ```
 
-Table rules: `blink security table posts --read public --write owner`, and `blink security rls owner` scopes every table to its rows' owner. Allowed web addresses: `blink cors set --origins https://example.com`. MCP: `blink_security_get`, `blink_security_set`, `blink_cors_get`, `blink_cors_set`.
+Who may read and change the rows of a table is a rule of its own: `blink skills get database`.
+
+**Web addresses:** `blink cors set --origins https://example.com https://admin.example.com` names the addresses whose requests Blink accepts without a key. It replaces the list, so name them all, and it can take five minutes.
+
+**That list is no lock.** A request that carries the project's publishable key or a signed-in person's token is accepted from any address, and your app sends one of the two. What protects data is who may read and change it: the rules above. When the user wants "only my site may call this", set the list and tell them so.
+
+MCP: `blink_security_get`, `blink_security_set`, `blink_cors_get`, `blink_cors_set`.
 
 Making ai, agent, rag, queue, sandbox or data public bills every anonymous call to the user's credits, so the command refuses it (`NEEDS_APPROVAL`). The owner allows it in the console: `blink open settings`. Don't look for another way.
 

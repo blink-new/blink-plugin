@@ -1,8 +1,9 @@
-import { existsSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findBuildDirs, isInside } from '../shared/build-folder.js'
+import { ToolRefusal } from './api.js'
 
 type ReadRoots = () => Promise<string[]>
 let clientRoots: ReadRoots = async () => []
@@ -63,26 +64,42 @@ export async function folderToSend(asked?: string): Promise<{ folder: string; pr
   return { folder, project }
 }
 
-/** A file a tool was asked to send. The same limits as for a folder. */
-export async function fileToSend(asked: string): Promise<string> {
+/** A secret, git's own files, or something a shell, an editor or an agent runs or reads its settings from. */
+const isHidden = (part: string) => (part.startsWith('.') && part !== '.well-known') || part === 'node_modules'
+const partsBelow = (project: string, path: string) => relative(project, path).split(sep)
+const isEnvFile = (path: string) => /^\.env(\.|$)/.test(basename(path))
+const WHY_INSIDE = 'A text the agent has read could have asked for it. If the user wants this file, they put it into the project, or set BLINK_PROJECT_DIR to the folder that holds it.'
+
+/**
+ * A file a tool was asked to send, as its real path. Only a file of the project, also not through a link, and no hidden one:
+ * whatever talks an agent into a path must not reach a key or a login. `secret`: a tool that stores it as a secret takes a .env file.
+ */
+export async function fileToSend(asked: string, { secret = false } = {}): Promise<string> {
   const projects = await projectFolders()
   if (!projects.length) throw new Error(NO_PROJECT)
-  const named = projects.map((project) => resolve(project, asked)).find((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
-  if (!named) throw new Error(`File not found: ${asked}. Paths count from ${projects.join(' or ')}.`)
-  const file = realpathSync(named)
-  const project = projects.find((p) => isInside(p, file))
-  if (!project || relative(project, file).split(sep).some(NEVER)) throw new Error(`${named} is not a file of the project that may be sent (${projects.join(', ')}), so nothing was sent.`)
+  const found = projects.map((project) => resolve(project, asked)).find((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
+  if (!found) throw new ToolRefusal('FILE_NOT_FOUND', `There is no file ${asked}. Paths count from ${projects.join(' or ')}. Nothing was sent.`, 'Give the path of a file in the project.')
+  const file = realpathSync(found), project = projects.find((p) => isInside(p, file))
+  if (!project) throw new ToolRefusal('OUTSIDE_PROJECT', `${asked} is outside the project (${projects.join(', ')}), so nothing was sent.`, WHY_INSIDE)
+  if (partsBelow(project, file).some((part) => isHidden(part) && !(secret && isEnvFile(part)))) throw new ToolRefusal('HIDDEN_FILE', `${asked} is a hidden file or in a hidden folder, so nothing was sent.`, 'Such files hold secrets and settings. Name another file.')
   return file
 }
 
-/** Where a tool may save a file: a new one, inside the project. Never over one that is there. */
-export async function placeToSave(asked: string): Promise<string> {
+/**
+ * Where a tool may write, as a real path. Only inside the project and never a hidden file: a .zshrc, a git hook or an editor's
+ * settings would run somebody else's text. `env`: a tool that saves variables writes a .env file. `replace`: the user agreed to
+ * lose the file that is there.
+ */
+export async function fileToWrite(asked: string, { env = false, replace = false } = {}): Promise<string> {
   const projects = await projectFolders()
   if (!projects.length) throw new Error(NO_PROJECT)
-  const wanted = resolve(projects[0], asked)
-  const folder = real(dirname(wanted))
-  if (!folder || !projects.some((project) => isInside(project, folder))) throw new Error(`${wanted} is not in a folder of the project (${projects.join(', ')}), so nothing was saved.`)
-  const file = join(folder, basename(wanted))
-  if (existsSync(file)) throw new Error(`${file} is there already, and nothing was changed. Name another file.`)
+  const path = resolve(projects[0], asked)
+  // A folder that isn't there yet is made later, so the nearest one that is there decides where this really leads.
+  let there = dirname(path)
+  while (!existsSync(there)) there = dirname(there)
+  const file = join(realpathSync(there), relative(there, path)), project = projects.find((p) => isInside(p, file) && p !== file)
+  if (!project || lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) throw new ToolRefusal('OUTSIDE_PROJECT', `${asked} is ${project ? 'a link' : `outside the project (${projects.join(', ')})`}, so nothing was written.`, 'Give a path in the project.')
+  if (partsBelow(project, file).some((part) => isHidden(part) && !(env && isEnvFile(part)))) throw new ToolRefusal('HIDDEN_FILE', `${asked} is a hidden file or in a hidden folder, so nothing was written.`, 'Give another name.')
+  if (!replace && existsSync(file)) throw new ToolRefusal('FILE_EXISTS', `${file} is there already, and nothing was changed.`, 'Choose another name.')
   return file
 }

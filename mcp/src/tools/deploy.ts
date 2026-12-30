@@ -5,13 +5,14 @@ import { collectBuildFiles } from '../shared/build-folder.js'
 import { gitDeployInfo } from '../shared/git-info.js'
 import { goBackCommands, isLiveDeploy, newestPreview, previousProduction, type Deployment, type DeploymentList } from '../shared/site-history.js'
 import { sendBuild } from '../shared/site-upload.js'
+import { at } from '../shared/api-path.js'
 
 const list = (projectId: string, limit: number) =>
-  appRequest(`/api/project/${encodeURIComponent(projectId)}/deployments?limit=${limit}`) as Promise<DeploymentList>
+  appRequest(at`/api/project/${projectId}/deployments?limit=${limit}`) as Promise<DeploymentList>
 const one = (projectId: string, id: string) =>
-  appRequest(`/api/project/${encodeURIComponent(projectId)}/deployments/${encodeURIComponent(id)}`) as Promise<Deployment>
+  appRequest(at`/api/project/${projectId}/deployments/${id}`) as Promise<Deployment>
 const goLive = (projectId: string, id: string, how: 'rollback' | 'promote') =>
-  appRequest(`/api/v1/projects/${encodeURIComponent(projectId)}/deployments/${encodeURIComponent(id)}/${how}`, { method: 'POST' }) as Promise<Record<string, unknown>>
+  appRequest(at`/api/v1/projects/${projectId}/deployments/${id}/${how}`, { method: 'POST' }) as Promise<Record<string, unknown>>
 
 const deploymentId = z.string().regex(/^dep[-_][\w-]+$/, 'A deployment id starts with dep-. blink_deployments lists them').optional()
 
@@ -35,7 +36,7 @@ export const deployTools = {
       const { folder, project } = await folderToSend(input.folder)
       const { files, skipped } = filesOf(folder, project)
       const commit = await gitDeployInfo(folder)
-      const result = await sendBuild(appRequest, encodeURIComponent(input.projectId), files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git })
+      const result = await sendBuild(appRequest, input.projectId, files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git })
       return { ...result, folder, files: files.length, ...(skipped.length && { skipped }) }
     },
   },

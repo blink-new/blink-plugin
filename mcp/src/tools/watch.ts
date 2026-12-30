@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 const projectId = z.string()
-const project = (id: string) => `/api/project/${encodeURIComponent(id)}`
+const project = (id: string) => at`/api/project/${id}`
 const uncounted = () => new Error('Blink could not read these numbers just now. That is no zero: try again in a minute.')
 
 export const watchTools = {
@@ -19,7 +20,7 @@ export const watchTools = {
       headers: z.boolean().optional().describe('Request headers too. Secret values are masked'),
     }),
     execute: async (input: { projectId: string; source?: string; errorsOnly?: boolean; search?: string; since?: string; until?: string; limit?: number; headers?: boolean }) =>
-      appRequest(`/api/v1/projects/${encodeURIComponent(input.projectId)}/logs?${new URLSearchParams({
+      appRequest(at`/api/v1/projects/${input.projectId}/logs?${new URLSearchParams({
         limit: String(input.limit ?? 50), ...(input.source && { source: input.source }), ...(input.errorsOnly && { level: 'error' }), ...(input.search && { q: input.search }),
         ...(input.since && { since: input.since }), ...(input.until && { until: input.until }), ...(input.headers && { include: 'headers' }),
       })}`),

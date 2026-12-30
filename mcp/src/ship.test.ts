@@ -93,7 +93,7 @@ describe('backend versions', () => {
     expect([...readFileSync(file)]).toEqual([80, 75, 0, 255])
     await expect(call('blink_backend_download')).rejects.toThrow('is there already')
     sent.length = 0
-    await expect(call('blink_backend_download', { file: '../out.zip' })).rejects.toThrow('nothing was saved')
+    await expect(call('blink_backend_download', { file: '../out.zip' })).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' })
     expect(sent).toEqual([])
     expect(existsSync(path.join(project, '../out.zip'))).toBe(false)
   })
@@ -196,9 +196,9 @@ describe('email', () => {
     expect(changes()[0].body).toBeInstanceOf(FormData)
     expect(changes()[1].body).toEqual({ enabled: true, brandName: 'Shop', logo: { url: 'https://x/logo.png' }, accentColor: '#111111', footerText: null })
     sent.length = 0
-    await expect(call('blink_email_look', { logo: '/etc/hosts.png' })).rejects.toThrow('File not found')
+    await expect(call('blink_email_look', { logo: '/etc/hosts.png' })).rejects.toMatchObject({ code: 'FILE_NOT_FOUND' })
     writeFileSync(path.join(project, '.env.png'), 'secret')
-    await expect(call('blink_email_look', { logo: '.env.png' })).rejects.toThrow('nothing was sent')
+    await expect(call('blink_email_look', { logo: '.env.png' })).rejects.toMatchObject({ code: 'HIDDEN_FILE' })
     expect(changes()).toEqual([])
   })
 })

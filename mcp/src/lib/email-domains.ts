@@ -1,10 +1,11 @@
 import { appRequest } from './api.js'
+import { at } from '../shared/api-path.js'
 
 export interface Sender { id: string; from_address: string; from_name: string; purpose?: string | null; is_default: boolean }
 export interface EmailDomain { id: string; domain: string; status: string; dkim_status: string; mail_from_status: string; registered_domain?: string; senders?: Sender[] }
 export interface EmailDomains { domains: EmailDomain[]; availableInWorkspace: EmailDomain[]; next_domain_cost?: number; next_sender_cost?: number }
 
-export const emailPath = (projectId: string, ...rest: string[]) => `/api/project/${encodeURIComponent(projectId)}/${rest.map(encodeURIComponent).join('/')}`
+export const emailPath = (projectId: string, ...rest: string[]) => rest.reduce((all, part) => all + at`/${part}`, at`/api/project/${projectId}`)
 export const loadEmailDomains = (projectId: string) => appRequest(emailPath(projectId, 'email-domains')) as Promise<EmailDomains>
 
 const names = (all: EmailDomain[]) => (all.length ? ` (it has ${all.map((d) => d.domain).join(', ')})` : '')
