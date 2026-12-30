@@ -79,22 +79,6 @@ export const workspaceTools = {
     execute: async ({ workspaceId }: { workspaceId: string }) =>
       appRequest('/api/workspaces/switch', { body: { workspace_id: workspaceId } }),
   },
-  blink_workspace_members: {
-    description: 'List members of a workspace',
-    inputSchema: z.object({ workspaceId: z.string() }),
-    execute: async ({ workspaceId }: { workspaceId: string }) =>
-      appRequest(at`/api/workspaces/${workspaceId}/members`),
-  },
-  blink_workspace_invite: {
-    description: 'Invite a user to a workspace',
-    inputSchema: z.object({
-      workspaceId: z.string(),
-      email: z.string(),
-      role: z.string().describe('admin, member, or viewer'),
-    }),
-    execute: async (input: { workspaceId: string; email: string; role: string }) =>
-      appRequest(at`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
-  },
   blink_cors_get: {
     description: 'List the web addresses whose requests Blink accepts without a key. An empty list lets nobody else in, and the list is no lock',
     inputSchema: z.object({ projectId: z.string() }),

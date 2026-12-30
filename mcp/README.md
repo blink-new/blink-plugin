@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (176)
+## Tools (192)
 
 ### Guides
 
@@ -94,13 +94,24 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_project_list` — List all projects
 - `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project
-- `blink_project_update` — Change name or visibility
-- `blink_project_delete` — Delete a project
+- `blink_project_update` — Change name, description, address, icon, badge, visibility, or what the workspace may do in it
+- `blink_project_move` — Move a project to another workspace; you agree on one page
+- `blink_project_delete` — Delete a project, with its files if you say so
+- `blink_project_team_list` — People invited to one project by name
+- `blink_project_team_invite` — Invite people to one project
+- `blink_project_team_change` — Change a role, take a person out, or cancel an invitation
 - `blink_project_export` — The whole project in one folder: database, files, people, settings, live site and code
 - `blink_project_keys` — Get the publishable key for the SDK
 - `blink_project_keys_list` — Both keys, masked, with when each was made
 - `blink_project_keys_rotate` — Replace the publishable or the secret key, after a yes
 - `blink_project_webhook_secret` — The secret that signs an agent's webhooks: into a file, or a new one
+
+### Your app's users
+- `blink_users_list` — List or search the people who sign in to your app; unnamed until asked
+- `blink_users_get` — One person: how they sign in, last seen
+- `blink_users_add` — Add a person, or a test account
+- `blink_users_action` — Block, unblock, sign out, send a password link, mark verified
+- `blink_users_delete` — Delete a person's account in the app
 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
@@ -307,8 +318,15 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace
 - `blink_workspace_switch` — Switch workspace
-- `blink_workspace_members` — List members
-- `blink_workspace_invite` — Invite a person
+- `blink_workspace_members` — List members and open invitations
+- `blink_workspace_invite` — Invite people
+- `blink_workspace_invitation` — Send an invitation again, or cancel it
+- `blink_workspace_invite_link` — The link that lets people join: show, set, renew, off
+- `blink_workspace_member_change` — Change a role, or remove a member
+- `blink_workspace_update` — Rename the workspace, change its address or logo
+- `blink_workspace_hand_over` — Make another member the owner
+- `blink_workspace_leave` — Leave the workspace
+- `blink_workspace_delete` — Delete the workspace
 - `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
 
