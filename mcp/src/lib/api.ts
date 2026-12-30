@@ -102,9 +102,17 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
   return (res.headers.get('content-type') ?? '').includes('application/json') ? res.json() : res.text()
 }
 
+/** What to say when this server has no such route: blink.new answers with a page or nothing, core.blink.new with these words. The CLI's shared/api-path.ts has the same: take it from there once a published CLI holds it. */
+function missingRoute(status: number, text: string): string | undefined {
+  const reply = jsonObject(text)
+  if ((status !== 404 && status !== 405) || (reply && reply.error !== 'Route not found')) return undefined
+  return `HTTP ${status}: Blink's server doesn't offer this yet, so this was not done. Try again after its next update.`
+}
+
 function describeFailure(status: number, text: string): string {
-  // A page instead of JSON: this server has no such route, so a tool is newer than Blink or an address is wrong.
-  let msg = (status === 404 || status === 405) && !jsonObject(text) ? `HTTP ${status}: Blink's server does not offer this yet, so this was not done. Tell the user, and try again after its next update.` : `HTTP ${status}`
+  const missing = missingRoute(status, text)
+  if (missing) return missing
+  let msg = `HTTP ${status}`
   try {
     const parsed = JSON.parse(text)
     const err = parsed.error ?? parsed.message
