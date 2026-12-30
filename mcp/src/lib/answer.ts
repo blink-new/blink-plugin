@@ -11,7 +11,7 @@ const asText = (value: unknown) => [{ type: 'text' as const, text: typeof value 
 export const answer = (result: unknown): Answer => ({ content: asText(result) })
 
 /** The fields of Blink's error envelope that tell a program what to do next. */
-const KEPT = ['code', 'hint', 'fix', 'docs', 'request_id', 'retryable', 'details'] as const
+const KEPT = ['code', 'hint', 'fix', 'docs', 'request_id', 'retryable', 'details', 'deployment_id'] as const
 
 function errorFields(error: unknown): Record<string, unknown> {
   const message = error instanceof Error ? error.message : String(error)
