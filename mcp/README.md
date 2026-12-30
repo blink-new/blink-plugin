@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (179)
+## Tools (181)
 
 ### Guides
 
@@ -96,6 +96,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
+- `blink_project_export` — The whole project in one folder: database, files, people, settings, live site and code
 - `blink_project_keys` — Get the publishable key for the SDK
 - `blink_project_keys_list` — Both keys, masked, with when each was made
 - `blink_project_keys_rotate` — Replace the publishable or the secret key, after a yes
@@ -104,6 +105,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
 - `blink_db_schema` — Tables with columns, keys, indexes and who may read and write the rows
+- `blink_db_table_change` — Rename or delete a table, change its columns and indexes, with the console's checks
 - `blink_db_export` — The whole database as a SQLite file, now or as it was, or one table as CSV or JSON
 - `blink_db_restore` — Back to an earlier moment, a file, or before the last restore: shows what changes, then waits for a yes
 - `blink_db_kept` — What restores replaced: list, or delete one
