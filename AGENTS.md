@@ -44,14 +44,15 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (200)
+## MCP Tools (204)
 
-38 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+39 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Guides        | `blink_guide`, `blink_submit_feedback`                                                                                                    |
 | Account       | `blink_needs_person_status`                                                                                                         |
+| Support       | `blink_support_open`, `_list`, `_get`, `_reply` (general help only, never facts about an account) |
 | Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
 | Project team  | `blink_project_team_list`, `_invite`, `_change` |
 | App users     | `blink_users_list`, `_get`, `_add`, `_action`, `_delete` |
@@ -76,9 +77,6 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | AI models     | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_video_status`, `_speech`, `_transcribe`, `_call`, `_call_status`          |
 | AI gateway    | `blink_ai_models`, `_embed`, `_rerank`, `_decide`, `_extract`, `_realtime_secret`, `_request`, `_history`, `_sessions`, `_spend`, `_charts`, `_batch_create`, `_batches`, `_batch_results`, `_batch_cancel`, `_batch_delete`, `_presets`, `_preset_save`, `_preset_restore`, `_preset_delete`, `_balance` |
 | AI, whole workspace | `blink_ai_rules`, `_rules_set`, `_labels`, `_exports`, `_apps`. Changes need a key with the `admin` permission |
-| Storage       | `blink_storage_list`, `_url`, `_delete`                                                                                                   |
-| Realtime      | `blink_realtime_publish`                                                                                                                  |
-| RAG           | `blink_rag_search`, `_collections`                                                                                                        |
 | Notifications | `blink_notify_email`, `blink_sms_send`                                                                                                    |
 | Connectors    | `blink_connector_exec`, `_linked`, `_status`                                                                                              |
 | Web           | `blink_web_search`, `_fetch`, `_scrape`                                                                                                              |
