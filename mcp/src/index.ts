@@ -8,7 +8,7 @@ import { allTools } from './tools/index.js'
 
 const server = new McpServer({
   name: 'blink',
-  version: '1.8.5',
+  version: '1.9.0',
 }, { instructions: instructions() })
 
 for (const [name, tool] of Object.entries(allTools)) {
