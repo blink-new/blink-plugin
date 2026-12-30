@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+/**
+ * Copies the guides for coding agents out of the published @blinkdotnew/cli into mcp/guides, so the MCP server gives the same
+ * text as `blink skills get`. Their one source is packages/cli/guides in blink-sdk; nobody edits the copy.
+ *   node scripts/sync-guides.mjs                    from npm, latest
+ *   node scripts/sync-guides.mjs --check            exit 1 if the copy differs from the CLI version it names
+ *   node scripts/sync-guides.mjs --check --latest   ... or from the newest CLI on npm
+ *   node scripts/sync-guides.mjs --from <folder>    from an unpacked package or a checkout of packages/cli
+ */
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = fileURLToPath(new URL('../mcp/guides/', import.meta.url))
+const SOURCE = join(HERE, 'source.json')
+const args = process.argv.slice(2)
+const check = args.includes('--check')
+
+/** Downloaded and unpacked, never installed: nothing of it runs. */
+function unpack(version, into) {
+  const file = execFileSync('npm', ['pack', `@blinkdotnew/cli@${version}`, '--silent', '--pack-destination', into], { encoding: 'utf8' }).trim().split('\n').pop()
+  execFileSync('tar', ['xzf', join(into, file), '-C', into])
+  return join(into, 'package')
+}
+
+const filesIn = (root) => (existsSync(root) ? readdirSync(root, { recursive: true, withFileTypes: true }) : [])
+  .filter((f) => f.isFile()).map((f) => relative(root, join(f.parentPath, f.name))).filter((f) => f.endsWith('.md')).sort()
+const sameFiles = (a, b) => JSON.stringify(filesIn(a)) === JSON.stringify(filesIn(b)) && filesIn(a).every((f) => readFileSync(join(a, f), 'utf8') === readFileSync(join(b, f), 'utf8'))
+
+const tmp = mkdtempSync(join(tmpdir(), 'blink-guides-'))
+try {
+  const from = args.includes('--from') ? args[args.indexOf('--from') + 1] : unpack(check && !args.includes('--latest') ? JSON.parse(readFileSync(SOURCE, 'utf8')).version : 'latest', tmp)
+  const { version } = JSON.parse(readFileSync(join(from, 'package.json'), 'utf8'))
+  const guides = join(from, 'guides')
+  if (!filesIn(guides).length) {
+    console.log(`@blinkdotnew/cli@${version} has no guides yet; nothing to compare with.`)
+  } else if (check) {
+    if (!sameFiles(guides, HERE)) { console.error(`mcp/guides differs from @blinkdotnew/cli@${version}. Change the guide in blink-sdk packages/cli/guides, then run: node scripts/sync-guides.mjs`); process.exitCode = 1 } else console.log(`mcp/guides is the copy of @blinkdotnew/cli@${version}`)
+  } else {
+    for (const name of readdirSync(HERE)) rmSync(join(HERE, name), { recursive: true })
+    cpSync(guides, HERE, { recursive: true })
+    writeFileSync(SOURCE, `${JSON.stringify({ package: '@blinkdotnew/cli', version }, null, 2)}\n`)
+    console.log(`${filesIn(HERE).length} files from @blinkdotnew/cli@${version}`)
+  }
+} finally { rmSync(tmp, { recursive: true, force: true }) }

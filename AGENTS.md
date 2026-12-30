@@ -19,7 +19,8 @@ mcp/                          MCP server npm package (@blinkdotnew/mcp)
   src/tools/                  Tool definitions, one file per category; index.ts is the list of all
   src/*.test.ts               bun test; docs.test.ts keeps every count and tool name in the docs true
 skills/                       15 SKILL.md files for agent domain knowledge (`blink` routes to the rest)
-scripts/                      lint-skills.mjs, sync-skill-blocks.mjs (see Skills)
+mcp/guides/                   The guides of the blink CLI, copied from npm. Never edit them here (see Guides)
+scripts/                      sync-guides.mjs, lint-skills.mjs, sync-skill-blocks.mjs (see Skills)
 agents/                       4 agent personas (Claude Code subagents, also works in Cursor)
 rules/                        Persistent coding rules (.mdc for Cursor)
 .claude/rules/                Same rules as .md for Claude Code
@@ -43,12 +44,13 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (90)
+## MCP Tools (91)
 
-19 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+20 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Guides        | `blink_guide`                                                                                                                             |
 | Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
 | Env           | `blink_env_list`, `_set`, `_delete`                                                                                                       |
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`                                                                                                |
@@ -68,6 +70,15 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Web           | `blink_web_search`, `_fetch`                                                                                                              |
 | Phone         | `blink_phone_list`, `_buy`, `_release`                                                                                                    |
 | Versions      | `blink_versions_list`, `_save`, `_restore`                                                                                                |
+
+## Guides
+
+The text that teaches an agent Blink Cloud has one source: `packages/cli/guides` in [blink-sdk](https://github.com/blink-new/blink-sdk), published inside `@blinkdotnew/cli`. `mcp/guides` is a copy of the version in `mcp/guides/source.json`, so an agent with only the MCP server reads what `blink skills get` prints.
+
+- **To change a guide, change it in blink-sdk.** `.github/workflows/guides.yml` brings a new CLI release here as a PR (daily, or run it by hand) and fails a PR that edits the copy. `publish-mcp.yml` refuses to publish while the copy is behind the published CLI, so release the CLI first.
+- An agent finds them four ways: the tool `blink_guide`, the server's `instructions`, the resources `skill://<name>/SKILL.md`, and the MCP skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension): `skills/list`, `skills/get`), in `mcp/src/lib/skills-extension.ts`. The SDK has no helper for the extension yet.
+- The remote server on blink.new does the same in auto-engineer, `src/lib/mcp-oauth/guides.ts`. Change both together.
+- `guides.test.ts` fails when a guide names a tool this server doesn't have.
 
 ## Skills (15)
 

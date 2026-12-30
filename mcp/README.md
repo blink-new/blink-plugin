@@ -28,6 +28,10 @@ No install step needed — the configs below use `npx` to fetch the latest versi
 
 > **Don't `npm install -g @blinkdotnew/mcp`.** A globally-installed copy shadows the registry: `npx` will keep running the stale global instead of pulling new versions, and you'll be stuck on whatever version you first installed. Always use the `npx -y @blinkdotnew/mcp@latest` form below.
 
+## Your agent reads the guides by itself
+
+The server tells your agent to call `blink_guide` before it starts, so you don't have to install skills. Clients that read MCP resources find the same guides at `skill://blink/SKILL.md`, and clients with the [MCP skills extension](https://modelcontextprotocol.io/seps/2640-skills-extension) list them as skills.
+
 ## Start without an account
 
 Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again; within an hour after the claim it says who claimed the project and picks up the new key, which ends after 30 days. How it works: https://blink.new/auth.md
@@ -75,7 +79,10 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (90)
+## Tools (91)
+
+### Guides
+- `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
 
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link

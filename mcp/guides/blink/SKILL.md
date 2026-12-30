@@ -1,0 +1,88 @@
+---
+name: blink
+description: Start here for any Blink Cloud task (blink.new). How to connect with the CLI, the MCP server or the SDK, which key goes where, what to do when a call fails or needs a person, and which guide covers database, auth, storage, AI, backend, queue, deploy or domains. Use when a project uses @blinkdotnew/sdk, the blink CLI, a blnk_ key or core.blink.new.
+metadata:
+  short: "Connect, keys, errors, claims (start here)"
+  commands: "init claim link unlink status open use login logout whoami project workspace keys credits usage feedback skills agent"
+---
+
+# Blink Cloud
+
+One backend for an app: SQL database, sign-in, file storage, AI gateway, realtime, queue, serverless backend, hosting and domains, under one project. Read this page, then the guide for your topic, then write code.
+
+## Read a guide
+
+Every topic at the end of this page has a guide. Three ways to the same text:
+
+- CLI: `blink skills get database`
+- MCP: the tool `blink_guide` with `topic: "database"`
+- Neither: https://blink.new/.well-known/agent-skills/blink-database/SKILL.md
+
+## Connect
+
+- **CLI** (everything, deploys included): `npm install -g @blinkdotnew/cli`. Not installed? Write `npx @blinkdotnew/cli@latest` wherever a guide says `blink`.
+- **MCP**: remote `https://blink.new/mcp`, or local `npx -y @blinkdotnew/mcp@latest`.
+- **SDK** (your app's code): `npm install @blinkdotnew/sdk`, then `createClient({ projectId, publishableKey })` in a browser or `createClient({ projectId, secretKey })` on a server.
+
+```bash
+blink status                                    # which project and which sign-in this folder uses
+blink login                                     # signs the CLI in; in CI set BLINK_API_KEY instead
+blink init --name "Acme" --template web --yes   # new project, a starter app and .env (web, mobile or api)
+blink link <project_id>                         # or: this folder belongs to a project you have
+```
+
+**No account, or nobody there to sign in?** Go on without one, in an empty folder:
+
+```bash
+npx @blinkdotnew/cli@latest init --template web --yes --json
+```
+
+It works at once: a project with a database, sign-in, pictures and a preview address, a starter app, `.env` and `claim.url`. When you are done, give the user `claim.url`: they claim the project within 72 hours, or Blink deletes it. `blink claim --json` prints it again. In code you already have, leave out `--template`. Raw HTTP: https://blink.new/auth.md.
+
+Add `--json` to any command for output you can parse, and `--yes` where a script can't answer a question.
+
+## Keys
+
+| Key | Where it goes | What it can do |
+|---|---|---|
+| `blnk_pk_...` publishable | browser and mobile code | what the project's security policy allows the signed-in user |
+| `blnk_sk_...` project secret | server code only | full access to one project |
+| `blnk_ak_...` workspace API key | CLI, MCP and `blink.new/api/v1` | manage every project in the workspace |
+| `blnk_tk_...`, `blnk_rk_...` | kept by the CLI | one project that started without an account, before and after its claim |
+
+`blink keys get publishable` prints the first, `blink keys get secret --reveal` the second. Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser, in a commit or in a chat.
+
+## When something fails
+
+1. Do what the error's `hint` says. It is written for you, and `fix.cli` is the command to run.
+2. Not enough? Fetch the `docs` address in the error. All codes: https://blink.new/docs/errors.md
+3. Retry only if the error says `retryable`. If it keeps failing, tell the user the `request_id`, or send it with `blink feedback "what happened" --request-id <id>`.
+4. A fix that costs money, changes the plan or weakens security is the user's decision. Ask first.
+
+## When a step needs a person
+
+A card number, a sign-in at another service, a claim: some steps only a person can do. The answer then carries one link:
+
+- **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. Wait until they say it is done, or ask again the way the answer names, then go on with the same command. Don't look for a way around it.
+- **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
+- **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings.
+
+## Topics
+
+<!-- BEGIN TOPICS: written by scripts/sync-guides.ts from each guide's description -->
+- **ai**: AI gateway for any code. One address (https://core.blink.new/api/v1/ai) and one key for text, image, video, speech, transcription and embedding models, with the OpenAI, Anthropic and AI SDKs. Fallback models, presets, prices per call. Also AI phone calls, the blink CLI and MCP tools, and blink.ai inside Blink apps.
+- **auth**: Authentication with managed and headless modes. Social providers, email/password, email verification and sign-up settings, magic links, RBAC, and the security policy that decides which modules (db, ai, storage, realtime, rag) need a signed-in user. (`--ref`: expo)
+- **backend**: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max.
+- **builder**: The Blink app builder from a terminal. Send its agent a prompt, wait for the build, answer its questions, read or download the source it saved, and go back to a saved version. For apps made on blink.new, not for code you write yourself.
+- **connectors**: OAuth connector system for 38+ third-party services. Execute API calls to Google, Notion, Slack, Discord, GitHub, Stripe, Jira, HubSpot, Salesforce, LinkedIn, and more. (`--ref`: google-ads)
+- **database**: Database CRUD with automatic camelCase conversion. Create, list, update, delete, upsert, count, exists. Raw SQL via CLI. Boolean handling for SQLite. (`--ref`: data-spaces)
+- **deploy**: Build and deploy Blink apps to production. Preview vs production deploys, past deploys and going back to one, static site hosting.
+- **domains**: Custom domain management. Add a domain bought elsewhere, connect one bought on Blink, DNS setup, SSL verification, domain search, and where a person buys a domain.
+- **full-stack**: End-to-end guide for building and shipping a Blink app. Project setup, SDK init, auth, database, backend, deploy, and custom domains. The order of the steps, and the guide for each.
+- **github**: GitHub through the Blink GitHub App. Clone repos, push code, open pull requests, create issues, check CI and call the GitHub REST API, with no personal access token.
+- **notifications**: Send emails (HTML/text, attachments, cc/bcc), SMS messages, and manage phone numbers for AI calling. Platform-provided — no API keys needed.
+- **queue**: Background task queue and cron schedules. Enqueue tasks, named FIFO queues with parallelism, auto-retry. Needs a Blink backend, so the Business plan (from $40 a month), Pro or Max.
+- **rag**: Knowledge base with vector search, document upload, collections, and AI-powered Q&A with citations. Semantic search over uploaded documents.
+- **realtime**: WebSocket pub/sub messaging with channels, presence tracking, and message history. Real-time communication for chat, collaboration, and live updates.
+- **storage**: File upload with progress tracking and public URLs. Download, remove files. CLI for management. Extension auto-detection.
+<!-- END TOPICS -->
