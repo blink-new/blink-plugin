@@ -49,6 +49,10 @@ jobs:
           git checkout -b "$BRANCH"
           git commit -m "chore(mcp): the guides of $(node -p "const s=require('./mcp/guides/source.json'); s.package+'@'+s.version")"
           git push --force origin "HEAD:refs/heads/$BRANCH"
-          [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ] || gh pr create --base main --head "$BRANCH" \
-            --title "chore(mcp): the guides of the new CLI" \
-            --body "Automated: node scripts/sync-guides.mjs copied the guides out of the published @blinkdotnew/cli. A PR opened by GITHUB_TOKEN gets no check run; close and reopen it to run one."
+          PR=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url')
+          # This repository doesn't let Actions open pull requests. Then a person opens it with the link: the branch is ready.
+          [ -n "$PR" ] || PR=$(gh pr create --base main --head "$BRANCH" --title "chore(mcp): the guides of the new CLI" \
+            --body "Automated: node scripts/sync-guides.mjs copied the guides out of the published @blinkdotnew/cli. A PR opened by GITHUB_TOKEN gets no check run; close and reopen it to run one.") \
+            || PR="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/new/$BRANCH"
+          echo "::notice title=The guides of the new CLI::$PR"
+          echo "The guides of the new CLI are on the branch \`$BRANCH\`: $PR" >> "$GITHUB_STEP_SUMMARY"

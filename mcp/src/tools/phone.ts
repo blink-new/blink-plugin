@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { resourcesRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { at } from '../shared/api-path.js'
 
 export const phoneTools = {
   blink_phone_list: {
@@ -21,7 +22,7 @@ export const phoneTools = {
   blink_phone_label: {
     description: 'Name a phone number, or take its name away with an empty label',
     inputSchema: z.object({ numberId: z.string(), label: z.string() }),
-    execute: async ({ numberId, label }: { numberId: string; label: string }) => resourcesRequest(`/api/v1/phone-numbers/${encodeURIComponent(numberId)}`, { method: 'PATCH', body: { label } }),
+    execute: async ({ numberId, label }: { numberId: string; label: string }) => resourcesRequest(at`/api/v1/phone-numbers/${numberId}`, { method: 'PATCH', body: { label } }),
   },
   blink_phone_buy: {
     description: 'Buy a phone number for AI calling and SMS: the one you name from blink_phone_search, or the first one available. Charges the first month at once: 25 credits, more in some countries (monthly_credits in the answer). Needs a paid plan.',
@@ -34,7 +35,7 @@ export const phoneTools = {
     // The server sells only an exact number, so one is looked up first.
     execute: async (input: { country?: string; areaCode?: string; label?: string; phoneNumber?: string }) => {
       const query = new URLSearchParams({ country: input.country ?? 'US', ...(input.areaCode && { area_code: input.areaCode }) })
-      const { numbers } = await resourcesRequest(`/api/v1/phone-numbers/available?${query}`) as { numbers?: Array<{ phone_number: string; locality?: string; country: string }> }
+      const { numbers } = await resourcesRequest(at`/api/v1/phone-numbers/available?${query}`) as { numbers?: Array<{ phone_number: string; locality?: string; country: string }> }
       const picked = input.phoneNumber ? numbers?.find((one) => one.phone_number === input.phoneNumber) ?? { phone_number: input.phoneNumber, country: input.country ?? 'US' } : numbers?.[0]
       if (!picked) throw new Error(`No number is available in ${input.country ?? 'US'}${input.areaCode ? ` with area code ${input.areaCode}` : ''}. Nothing was bought. Try another area code or country.`)
       return resourcesRequest('/api/v1/phone-numbers', { body: { phone_number: picked.phone_number, label: input.label, locality: picked.locality, country: picked.country } })
@@ -45,7 +46,7 @@ export const phoneTools = {
     inputSchema: z.object({ numberId: z.string(), ...confirmInput }),
     execute: async (input: { numberId: string; confirm?: boolean }) => {
       confirmed(`This gives phone number ${input.numberId} back for good: nobody can call or text you on it any more, and it can't be bought again.`, input)
-      return resourcesRequest(`/api/v1/phone-numbers/${encodeURIComponent(input.numberId)}`, { method: 'DELETE' })
+      return resourcesRequest(at`/api/v1/phone-numbers/${input.numberId}`, { method: 'DELETE' })
     },
   },
 }

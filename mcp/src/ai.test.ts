@@ -200,6 +200,14 @@ describe('reading a page', () => {
   })
 })
 
+it.each([
+  ['blink_ai_request', { method: 'POST', path: '/../../projects/p' }], ['blink_ai_models', { id: 'a/..' }], ['blink_ai_models', { id: 'a/b/c' }], ['blink_ai_video_status', { id: '..' }], ['blink_ai_charts', { action: 'delete', id: '..', confirm: true }],
+  ['blink_ai_batch_results', { id: '..' }], ['blink_ai_preset_delete', { name: '..', confirm: true }],
+] as const)('%s %j sends nothing: it leads elsewhere', async (name, input) => {
+  await expect(call(name, input)).rejects.toThrow()
+  expect(sent).toEqual([])
+})
+
 it('a refusal of the gateway keeps its code', async () => {
   on['POST /embeddings'] = () => Response.json({ error: { message: 'Your balance is used up.', type: 'x', code: 'insufficient_quota' } }, { status: 402 })
   const error = await call('blink_ai_embed', { texts: ['a'] }).catch((err) => err)
