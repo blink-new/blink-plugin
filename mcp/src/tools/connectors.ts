@@ -1,11 +1,12 @@
 import { z } from 'zod'
-import { resourcesRequest } from '../lib/api.js'
+import { resolveDataSpaceId, resourcesRequest } from '../lib/api.js'
 import { transformConnectorResponse } from '../lib/connector-transform.js'
 import { at } from '../shared/api-path.js'
 
-// No tool can do it: the person signs in at the service. The console leaves out what a backend can't call.
-const CONNECT = "A person connects an account and turns it on for the project in the browser, at https://developers.blink.new/project/<projectId>/connectors. "
-  + "GitHub, Linear, Jira, Zoom, Asana, Calendly, Typeform, Mailchimp, Pipedrive, Attio and Etsy are not on that page: they connect them at https://blink.new/settings?tab=connectors and turn them on in the Blink app builder, under Dashboard > Connectors."
+const CONNECT = 'None? blink_connector_connect gives the user one link that connects an account, and blink_connector_switch turns the connector on.'
+
+/** An app that shares a data space goes by the switches of that data space, as its own code does. Core does not look that up. */
+const spaceOf = resolveDataSpaceId
 
 export const connectorTools = {
   blink_connector_exec: {
@@ -19,7 +20,7 @@ export const connectorTools = {
       accountId: z.string().optional().describe('The account to use when several are connected. blink_connector_linked lists the IDs'),
     }),
     execute: async (input: { projectId: string; provider: string; endpoint: string; httpMethod?: string; params?: Record<string, unknown>; accountId?: string }) => {
-      const body: Record<string, unknown> = { method: input.endpoint, http_method: input.httpMethod ?? 'GET', project_id: input.projectId }
+      const body: Record<string, unknown> = { method: input.endpoint, http_method: input.httpMethod ?? 'GET', project_id: await spaceOf(input.projectId) }
       if (input.params) body.params = input.params
       if (input.accountId) body.account_id = input.accountId
       const response = await resourcesRequest(at`/v1/connectors/${input.provider}/execute`, { body })
@@ -27,15 +28,15 @@ export const connectorTools = {
     },
   },
   blink_connector_linked: {
-    description: 'List the connected accounts that are on for a project, with their IDs. One is missing? blink_connector_status says where a person connects it.',
+    description: 'List the connected accounts that are on for a project, with their IDs. One is missing? blink_connector_accounts also shows those that are off.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      resourcesRequest(at`/v1/connectors/linked?project_id=${projectId}`),
+      resourcesRequest(at`/v1/connectors/linked?project_id=${await spaceOf(projectId)}`),
   },
   blink_connector_status: {
     description: `Check whether an account of one provider is connected and on for the project. ${CONNECT}`,
     inputSchema: z.object({ projectId: z.string(), provider: z.string().describe('Provider name') }),
     execute: async (input: { projectId: string; provider: string }) =>
-      resourcesRequest(at`/v1/connectors/${input.provider}/status?project_id=${input.projectId}`),
+      resourcesRequest(at`/v1/connectors/${input.provider}/status?project_id=${await spaceOf(input.projectId)}`),
   },
 }

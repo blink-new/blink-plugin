@@ -56,7 +56,7 @@ describe('no id leads a tool to another address', () => {
     for (const [field, value] of Object.entries(input)) {
       if (typeof value !== 'string') continue
       // What it asks before, or beside, the address this text is in.
-      const others = new Set(usual.filter((request) => !decodeURIComponent(request).includes(value)))
+      const others = new Set(usual.filter((request) => !decodeURIComponent(request.slice(request.indexOf(' ') + 1)).includes(value)))
       if (others.size === new Set(usual).size) continue
       // An empty text in a field that can be left out is the same as leaving it out.
       const { [field]: _, ...rest } = input
