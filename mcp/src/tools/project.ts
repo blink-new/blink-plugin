@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ApiError, appRequest, openRequest } from '../lib/api.js'
+import { confirmed, confirmInput } from '../lib/confirm.js'
 import { readSignups, saveSignup, type Signup } from '../lib/signups.js'
 import { at } from '../shared/api-path.js'
 
@@ -118,10 +119,12 @@ export const projectTools = {
     },
   },
   blink_project_delete: {
-    description: 'Delete a project (irreversible)',
-    inputSchema: z.object({ projectId: z.string() }),
-    execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(at`/api/projects/${projectId}`, { method: 'DELETE' }),
+    description: "Delete a project: its site, backend and database stop working. Can't be undone.",
+    inputSchema: z.object({ projectId: z.string(), ...confirmInput }),
+    execute: async ({ projectId, confirm }: { projectId: string; confirm?: boolean }) => {
+      confirmed(`This deletes the project ${projectId}. Its site, backend and database stop working.`, { confirm })
+      return appRequest(at`/api/projects/${projectId}`, { method: 'DELETE' })
+    },
   },
   blink_project_keys: {
     description: 'Get the publishable API key for a project (blnk_pk_...). Required to initialize the Blink SDK in your app. Call this after blink_project_create.',

@@ -68,6 +68,16 @@ it('a route this server does not have is told from a thing it did not find', asy
   globalThis.fetch = mocked
 })
 
+it('what deletes, ends or takes away asks first, a new tool too', async () => {
+  // These can be put back by the tool that undoes them.
+  const undone = ['blink_queue_cancel', 'blink_ai_batch_cancel', 'blink_ai_preset_restore', 'blink_data_space_disconnect']
+  const names = Object.keys(allTools).filter((name) => /_(delete|remove|release|deactivate|restore|disconnect|purge|cancel|leave|revoke)(_|$)/.test(name))
+  const silent = names.filter((name) => !('confirm' in (allTools as unknown as Record<string, { inputSchema: { shape: object } }>)[name]!.inputSchema.shape))
+  expect(silent.filter((name) => !undone.includes(name))).toEqual([])
+  await expect(call('blink_project_delete', { projectId: APP })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
+  expect(sent).toEqual([])
+})
+
 describe('data spaces', () => {
   const SPACE = 'shop-data-k3m9x2p7'
   const list = [{ id: SPACE, name: 'Shop data', region: 'us', apps: [] }]
@@ -373,7 +383,8 @@ describe('hosting activate and reactivate', () => {
 
 describe('versions', () => {
   it('restore sends no key in the body', async () => {
-    await call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345' })
+    await expect(call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345' })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
+    await call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345', confirm: true })
     expect(sent[0].body).toEqual({ projectId: APP, identifier: 'ver-abc12345' })
     expect(sent[0].auth).toBe('Bearer blnk_ak_test')
   })
