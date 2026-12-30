@@ -48,6 +48,13 @@ export class ApiError extends Error {
   }
 }
 
+/** A tool that stopped by itself: nothing was sent. */
+export class ToolRefusal extends Error {
+  constructor(readonly code: string, message: string, readonly hint: string) {
+    super(message)
+  }
+}
+
 function jsonObject(text: string): Record<string, unknown> | undefined {
   try {
     const parsed: unknown = JSON.parse(text)
@@ -104,6 +111,15 @@ export async function openRequest(path: string, body: Record<string, unknown> | 
     method: 'POST', body: form ? body : JSON.stringify(body), headers: { 'x-blink-client': 'blink-mcp', ...(form ? {} : { 'Content-Type': 'application/json' }) },
   })
   return { status: res.status, reply: jsonObject(await res.text()) ?? {} }
+}
+
+/** Whether a person is done with what `needs_person` asked for. Sends no key: the key may be the very thing that is paused. */
+export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' | 'expired'> {
+  // A lost connection or a busy server is no answer, so the caller goes on waiting.
+  const res = await fetch(`${APP_URL}/api/v1/needs-person/${encodeURIComponent(id)}`, { headers: { 'x-blink-client': 'blink-mcp' } }).catch(() => null)
+  if (!res || res.status >= 500 || res.status === 429) return 'waiting'
+  const status = jsonObject(await res.text())?.status
+  return status === 'done' || status === 'waiting' ? status : 'expired'
 }
 
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {
