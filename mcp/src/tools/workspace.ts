@@ -35,7 +35,7 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
-    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account takes the key\'s permission `admin`: without it the answer is one link for the user.',
+    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
     inputSchema: z.object({
       projectId: z.string(),
       module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
