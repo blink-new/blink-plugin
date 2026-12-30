@@ -369,6 +369,7 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
+- `blink_security_apply` — Save the whole policy at once, after showing what it changes
 - `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace, with a saved login to it
 - `blink_workspace_switch` — Work in another workspace from now on

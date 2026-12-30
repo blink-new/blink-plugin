@@ -392,6 +392,31 @@ describe('who may read and write', () => {
     ])
   })
 
+  it('a whole policy is looked at first, and saved only as it was shown', async () => {
+    const policy = { version: 1, defaults: { require_auth: true }, modules: { db: { tables: { posts: { read: 'public' } } } } }
+    const plan = { changes: [{ path: 'modules.db.tables.posts.read', from: null, to: 'public' }, { path: 'modules.ai.daily_credits_per_user', from: 20, to: null, means: 'the usual limit: 1,000 credits per person a day' }], opens: 'the table "posts"', version: 'v1', data_space_id: 'space-1' }
+    replies[`POST ${PATH}/plan`] = { body: plan }
+    const saves = () => changes().filter(({ method }) => method === 'PUT')
+
+    const shown = await call('blink_security_apply', { projectId: APP, policy }) as { plan: string }
+    expect(shown).toMatchObject({ saved: false, changes: plan.changes, people_without_an_account_then_reach: 'the table "posts"', next: expect.stringContaining('Show the user') })
+    // The version blink_security_get gives is no plan, so nobody skips the look with it.
+    for (const wrong of ['v1', '']) await expect(call('blink_security_apply', { projectId: APP, policy, plan: wrong })).rejects.toThrow('Nothing was changed')
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, version: 'v2' } }
+    await expect(call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).rejects.toThrow('Nothing was changed')
+    expect(saves()).toEqual([])
+
+    // The same changes in another order are the same plan.
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, changes: [...plan.changes].reverse() } }
+    replies[`PUT ${PATH}`] = { body: { success: true, version: 'v3' } }
+    expect(await call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).toMatchObject({ saved: true, version: 'v3' })
+    expect(saves()).toMatchObject([{ path: `${PATH}?data_space=space-1`, body: { policy, version: 'v1' } }])
+
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, changes: [], opens: null } }
+    expect(await call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).toMatchObject({ saved: false, changes: [] })
+    expect(saves()).toHaveLength(1)
+  })
+
   it('a table gets the side that is named', async () => {
     await call('blink_security_table', { projectId: APP, table: 'posts', read: 'public' })
     expect(sent).toMatchObject([{ method: 'PATCH', path: PATH, body: { tables: { posts: { read: 'public' } } } }])
