@@ -5,6 +5,7 @@ import { signIn } from '../lib/device-login.js'
 import { currentLogin, forgetLogin } from '../lib/login.js'
 import { fetchMe, refuseWithNamedKey, workWith } from '../lib/me.js'
 import { askWhetherDone, personDoes } from '../lib/person.js'
+import { at } from '../shared/api-path.js'
 
 /** Shared with blink_workspace_switch: a login to one workspace, from the link to the saved key. The key never leaves this server. */
 export async function logIn(workspaceId: string | undefined, waitSeconds?: number) {
@@ -54,7 +55,7 @@ async function updateAccount({ preferences: chosen, ...changes }: Record<string,
   const { person: { id } } = await fetchMe()
   // "" empties a field, which Blink writes as null.
   const body = Object.fromEntries(Object.entries(changes).map(([name, value]) => [name, value || null]))
-  if (Object.keys(body).length) await appRequest(`/api/users/${encodeURIComponent(id)}`, { method: 'PATCH', body })
+  if (Object.keys(body).length) await appRequest(at`/api/users/${id}`, { method: 'PATCH', body })
   if (Object.keys(chosen ?? {}).length) await appRequest('/api/users/preferences', { method: 'PUT', body: { userId: id, preferences: chosen } })
   return readAccount()
 }
@@ -132,7 +133,7 @@ export const accountTools = {
       const one = (await connectedApps()).find((app) => app.id === id)
       if (!one) throw new ToolRefusal('APP_NOT_FOUND', `No connected app has the id ${id} in this workspace.`, 'blink_connected_apps lists them.')
       confirmed(`${one.app.name} can no longer work in ${one.workspace.name}, from now on. It can ask again.`, { confirm })
-      await appRequest(`/api/oauth/connections/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      await appRequest(at`/api/oauth/connections/${id}`, { method: 'DELETE' })
       return { disconnected: true, id }
     },
   },

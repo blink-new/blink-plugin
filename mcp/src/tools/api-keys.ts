@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { ApiError, appRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { blinkFile, savePrivate } from '../lib/private-file.js'
+import { at } from '../shared/api-path.js'
 
 /** Blink keeps limits in a credit's worth, a quarter dollar. People say dollars. */
 const CREDIT_USD = 0.25
@@ -55,7 +56,7 @@ async function findKey(wanted: string): Promise<Key> {
   throw new ToolRefusal('KEY_NOT_FOUND', `There is no API key "${wanted}" that you can see in this workspace.`, 'blink_api_key_list has them all.')
 }
 
-const pathOf = (key: Key) => `${key.kind === 'management' ? '/api/ai-gateway/management-keys' : '/api/workspace/api-keys'}/${encodeURIComponent(key.id)}`
+const pathOf = ({ kind, id }: Key) => (kind === 'management' ? at`/api/ai-gateway/management-keys/${id}` : at`/api/workspace/api-keys/${id}`)
 
 const limits = {
   limitUsd: z.number().min(0.01).nullable().optional().describe('The most it may spend on AI, in dollars. null: no limit'),
@@ -163,7 +164,7 @@ export const apiKeyTools = {
     inputSchema: z.object({ key: which, asn: z.number().int().positive().describe('The number of the network') }),
     execute: async ({ key: wanted, asn }: { key: string; asn: number }) => {
       const key = await findKey(wanted)
-      await appRequest(`/api/workspace/api-keys/${encodeURIComponent(key.id)}/networks`, { body: { asn, action: 'approve' } })
+      await appRequest(at`/api/workspace/api-keys/${key.id}/networks`, { body: { asn, action: 'approve' } })
       return { id: key.id, network: asn, allowed: true }
     },
   },
