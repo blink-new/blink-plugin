@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { appRequest, forgetDataSpace } from '../lib/api.js'
 import { at } from '../shared/api-path.js'
+import { workspaceIdFor } from '../lib/workspace.js'
 
 // The words are the console's (developers.blink.new/data-spaces): create, connect, disconnect, rename, delete.
 
@@ -10,13 +11,6 @@ const name = z.string().min(1).describe('Name, kept as typed')
 
 interface ChangeReply { dataSpace: { id: string; name: string; apps?: unknown[] }; linked: boolean }
 
-/** The workspace named, else the only one there is. */
-async function workspaceFor(workspaceId?: string): Promise<string> {
-  if (workspaceId) return workspaceId
-  const all = await appRequest('/api/workspaces') as Array<{ id: string; name: string }>
-  if (all.length === 1) return all[0].id
-  throw new Error(`Say which workspace with workspaceId. Yours: ${all.map((w) => `${w.name} (${w.id})`).join(', ') || 'none'}.`)
-}
 const spacesOf = (id: string) => at`/api/workspaces/${id}/data-spaces`
 const spacePath = (id: string) => at`/api/data-spaces/${id}`
 const appPath = (projectId: string) => at`/api/projects/${projectId}/data-space`
@@ -35,14 +29,14 @@ export const dataSpaceTools = {
   blink_data_space_list: {
     description: "List the workspace's data spaces and the apps that use each. A data space holds a database, users, files and a backend, and apps in one workspace can share one.",
     inputSchema: z.object({ workspaceId }),
-    execute: async (input: { workspaceId?: string }) => appRequest(spacesOf(await workspaceFor(input.workspaceId))),
+    execute: async (input: { workspaceId?: string }) => appRequest(spacesOf(await workspaceIdFor(input.workspaceId))),
   },
   blink_data_space_create: {
     description: 'Create an empty data space with its database ready, before there is any app. To give an app one, call blink_project_create with its id as dataSpaceId, or blink_data_space_connect for an app that exists.',
     inputSchema: z.object({ name, region: z.enum(['us', 'eu']).optional().describe('Where the database is. It cannot be moved later. Default: us'), workspaceId }),
     execute: async (input: { name: string; region?: 'us' | 'eu'; workspaceId?: string }) => {
       const body = { name: input.name, ...(input.region && { region: input.region }) }
-      const { dataSpace } = await appRequest(spacesOf(await workspaceFor(input.workspaceId)), { body }) as { dataSpace: unknown }
+      const { dataSpace } = await appRequest(spacesOf(await workspaceIdFor(input.workspaceId)), { body }) as { dataSpace: unknown }
       return dataSpace
     },
   },
