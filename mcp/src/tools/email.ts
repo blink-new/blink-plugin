@@ -55,7 +55,7 @@ export const emailTools = {
     },
   },
   blink_email_domain_add: {
-    description: `Send a project's emails from the user's own domain. If it costs credits, the first call only gives the price. The answer has the DNS records to add; for a domain bought on Blink they are set already. Then call blink_email_domain_verify. Needs ${PRO_PLANS}.`,
+    description: `Send a project's emails from the user's own domain. If it costs credits, the first call only gives the price. The answer has the DNS records to add, by hand or with blink_domains_set_dns; for a domain bought on Blink they are set already. Then call blink_email_domain_verify. Needs ${PRO_PLANS}.`,
     inputSchema: z.object({
       projectId, domain: z.string(), fromAddress: z.string().describe('The first sender, such as hello@example.com'), fromName: z.string().optional().describe('The name people see beside it'),
       ownBounceAddress: z.boolean().optional().describe('Bounces come back to the domain too: two more DNS records'), ...creditInput,
