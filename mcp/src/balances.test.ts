@@ -86,7 +86,7 @@ describe('adding to a balance', () => {
   })
 
   it('on the Free plan the plans are told first', async () => {
-    replies['POST /api/v1/credits/quote'] = { body: { ...QUOTE, plans_first: { why: 'A plan comes with credits.', url: 'https://developers.blink.new/usage' } } }
+    replies['POST /api/v1/credits/quote'] = { body: { ...QUOTE, plans_first: { why: 'A plan comes with credits.', url: 'https://cloud.blink.new/usage' } } }
     expect(await call('blink_credits_buy', { amountUsd: 40 })).toMatchObject({ quote: { plans_first: { why: 'A plan comes with credits.' } }, next: expect.stringMatching(/^This workspace is on the Free plan/) })
   })
 

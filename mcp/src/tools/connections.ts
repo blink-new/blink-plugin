@@ -117,7 +117,6 @@ async function saveTableRule({ projectId: id, table, ...rule }: z.infer<typeof t
   return sayRefused(await appRequest(securityPath(id), { method: 'PATCH', body: { tables: { [table]: edit } } }))
 }
 
-/** Sign-in, who may read and write what, connected accounts, GitHub. */
 interface PolicyPlan { changes: Array<{ path: string; from: unknown; to: unknown; means?: string }>; opens: string | null; version: string; data_space_id: string }
 
 /** The name of what was shown: every change, what opens, and the rules it looked at. A second call saves that or nothing. */
@@ -140,6 +139,7 @@ async function applyPolicy({ projectId: id, policy, plan: agreed }: { projectId:
   return { saved: true, changes, people_without_an_account_then_reach: opens, version: saved.version }
 }
 
+/** Sign-in, who may read and write what, connected accounts, GitHub. */
 export const connectionTools = {
   ...connectorAccountTools,
   ...githubLinkTools,
