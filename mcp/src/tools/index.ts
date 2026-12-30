@@ -20,6 +20,15 @@ import { webTools } from './web.js'
 import { phoneTools } from './phone.js'
 import { versionTools } from './versions.js'
 import { deployTools } from './deploy.js'
+import { accountTools } from './account.js'
+import { apiKeyTools } from './api-keys.js'
+import { planTools } from './plan.js'
+import { ownedDomainTools } from './owned-domains.js'
+import { peopleTools } from './people.js'
+import { projectDataTools } from './project-data.js'
+import { connectionTools } from './connections.js'
+import { shipTools } from './ship.js'
+import { aiGatewayTools } from './ai-gateway.js'
 
 export const allTools = {
   ...guideTools,
@@ -43,4 +52,13 @@ export const allTools = {
   ...phoneTools,
   ...versionTools,
   ...deployTools,
+  ...accountTools,
+  ...apiKeyTools,
+  ...planTools,
+  ...ownedDomainTools,
+  ...peopleTools,
+  ...projectDataTools,
+  ...connectionTools,
+  ...shipTools,
+  ...aiGatewayTools,
 }

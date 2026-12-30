@@ -84,6 +84,9 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
 
+### Your account
+- `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
+
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim

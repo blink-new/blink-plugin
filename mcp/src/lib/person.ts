@@ -1,0 +1,37 @@
+import { ApiError, needsPersonStatus } from './api.js'
+
+/** A step only a person can do: the page that opens exactly it, and an id to ask whether it is done. */
+export interface NeedsPerson { id?: string; url: string; why: string; expires_at?: string | null }
+
+const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined)
+
+/** The answer for a refusal that one person can lift, or null for any other error. index.ts asks this for every tool. */
+export function needsPersonResult(error: unknown) {
+  const ask = error instanceof ApiError ? error.body?.needs_person as Partial<NeedsPerson> | undefined : undefined
+  const url = text(ask?.url)
+  if (!url) return null
+  const id = text(ask?.id)
+  const why = text(ask?.why) ?? 'A person has to do this step.'
+  return {
+    needs_person: { ...(id && { id }), url, why, expires_at: ask?.expires_at ?? null },
+    tell_the_user: `${why} Please open ${url}`,
+    next: id
+      ? `Show the user the link now. Then call blink_needs_person_status with id "${id}", and when it says done, call this tool again with the same input.`
+      : 'Show the user the link now. When they say it is done, call this tool again with the same input.',
+  }
+}
+
+const MOST_SECONDS = 50
+const POLL_MS = 3_000
+
+/** Asks until it is done or the time is up. Clients end a tool call after a minute, so it never waits longer than that. */
+export async function askWhetherDone(id: string, waitSeconds = 0): Promise<{ status: string; next: string }> {
+  const until = Date.now() + Math.min(waitSeconds, MOST_SECONDS) * 1000
+  for (;;) {
+    const status = await needsPersonStatus(id)
+    if (status === 'done') return { status, next: 'Call the tool that was refused again, with the same input.' }
+    if (status === 'expired') return { status, next: 'The link is over. Call the tool that was refused again to get a new one.' }
+    if (Date.now() + POLL_MS > until) return { status, next: 'The user has not done it yet. Ask again in a while, or go on with something else.' }
+    await new Promise((done) => setTimeout(done, POLL_MS))
+  }
+}

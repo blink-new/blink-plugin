@@ -3,6 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 
 import { instructions } from './lib/guides.js'
 import { serveGuides } from './lib/skills-extension.js'
+import { needsPersonResult } from './lib/person.js'
 import { allTools } from './tools/index.js'
 
 const server = new McpServer({
@@ -17,6 +18,9 @@ for (const [name, tool] of Object.entries(allTools)) {
       const result = await tool.execute(input as any)
       return { content: [{ type: 'text' as const, text: typeof result === 'string' ? result : JSON.stringify(result, null, 2) }] }
     } catch (err: any) {
+      // Not a failure: the agent shows the user the link and goes on when they are done.
+      const asked = needsPersonResult(err)
+      if (asked) return { content: [{ type: 'text' as const, text: JSON.stringify(asked, null, 2) }] }
       return { content: [{ type: 'text' as const, text: `Error: ${err.message}` }], isError: true }
     }
   })

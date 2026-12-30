@@ -106,6 +106,15 @@ export async function openRequest(path: string, body: Record<string, unknown> | 
   return { status: res.status, reply: jsonObject(await res.text()) ?? {} }
 }
 
+/** Whether a person is done with what `needs_person` asked for. Sends no key: the key may be the very thing that is paused. */
+export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' | 'expired'> {
+  // A lost connection or a busy server is no answer, so the caller goes on waiting.
+  const res = await fetch(`${APP_URL}/api/v1/needs-person/${encodeURIComponent(id)}`, { headers: { 'x-blink-client': 'blink-mcp' } }).catch(() => null)
+  if (!res || res.status >= 500 || res.status === 429) return 'waiting'
+  const status = jsonObject(await res.text())?.status
+  return status === 'done' || status === 'waiting' ? status : 'expired'
+}
+
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {
   return request(API_URL, path, opts)
 }
