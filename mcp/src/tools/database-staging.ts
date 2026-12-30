@@ -4,11 +4,12 @@ import { z } from 'zod'
 import { ApiError, appRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { PRO_PLANS } from '../lib/plans.js'
+import { at } from '../shared/api-path.js'
 
 // The staging database: a second one to try changes on. → blink.new /api/projects/[id]/database/staging
 
 const projectId = z.string()
-const databaseOf = (id: string) => `/api/projects/${encodeURIComponent(id)}/database`
+const databaseOf = (id: string) => at`/api/projects/${id}/database`
 const stagingOf = (id: string) => `${databaseOf(id)}/staging`
 
 interface Changes { tablesCreated: string[]; columnsAdded: { table: string; column: string }[]; indexesCreated: string[]; viewsCreated: string[]; triggersCreated: string[]; unsupportedChanges: { table: string; column?: string; name?: string; reason: string }[] }
@@ -19,7 +20,7 @@ async function create(id: string) {
   for (let tries = 0; ; tries++) {
     try { return await appRequest(stagingOf(id), { method: 'POST' }) } catch (error) {
       if (!(error instanceof ApiError && error.code === 'PRODUCTION_DB_NOT_READY') || tries >= 5) throw error
-      if (tries === 0) await appRequest(`/api/v1/projects/${encodeURIComponent(id)}/databases`, { method: 'POST', body: {} }).catch((e: unknown) => { if (!(e instanceof ApiError && e.code === 'DATABASE_EXISTS')) throw e })
+      if (tries === 0) await appRequest(at`/api/v1/projects/${id}/databases`, { method: 'POST', body: {} }).catch((e: unknown) => { if (!(e instanceof ApiError && e.code === 'DATABASE_EXISTS')) throw e })
       else await sleep(2_000)
     }
   }

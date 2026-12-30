@@ -2,9 +2,10 @@ import { z } from 'zod'
 import { projectResourcesRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import {
-  downloadFile, filesBelow, folderFor, isFolder, isPrivate, listFiles, moveFiles, parentOf, removeFiles, storedPath, uploadFile,
+  downloadFile, filesBelow, folderFor, isFolder, isPrivate, listFiles, moveFiles, parentOf, PRIVATE, removeFiles, storedPath, uploadFile,
   type ListInput, type Move, type StoredFile, type UploadInput,
 } from '../lib/project-files.js'
+import { at } from '../shared/api-path.js'
 
 const projectId = z.string()
 const sizeOf = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
@@ -31,9 +32,10 @@ async function move(asked: MoveInput) {
   if (asked.public !== undefined && input.public === undefined && input.folder === undefined && input.name === undefined) return { moved: 0, files: [], failed: [], note: `${path} is ${asked.public ? 'public' : 'private'} already.` }
   const into = destination(input)
   if (!isFolder(path)) return moveFiles(input.projectId, [{ path, folder: into, ...(input.name !== undefined && { name: input.name }) }], input.public)
+  if (path === PRIVATE) throw new ToolRefusal('FOLDER_NEEDED', `${PRIVATE} holds every private file of the project. Nothing was changed.`, 'Name a folder in it.')
   const files = await filesBelow(input.projectId, path)
   if (!files.length) return { moved: 0, files: [], failed: [] }
-  confirmed(`This moves ${total(files)} from ${path} to ${into || 'the top'}. ${isPrivate(path) ? 'The app no longer finds them at their old paths.' : 'Their public links stop working.'}`, input)
+  confirmed(`This moves ${total(files)} from ${path} to ${into || 'the top'}. ${isPrivate(path) ? 'The app no longer finds them at their old paths.' : 'Their public links stop working.'}${input.public ? ' Anyone who has a link can read them then.' : ''}`, input)
   const { files: moved, ...rest } = await moveFiles(input.projectId, files.map((f): Move => ({ path: f.path, folder: `${into}${parentOf(f.path).slice(path.length)}` })), input.public)
   return { ...rest, files: moved.slice(0, 100), ...(moved.length > 100 && { more_files: moved.length - 100 }) }
 }
@@ -60,24 +62,24 @@ export const storageTools = {
     execute: async ({ projectId, ...input }: ListInput & { projectId: string }) => listFiles(projectId, input),
   },
   blink_storage_upload: {
-    description: 'Upload a file (up to 50 MB) from this computer, or text you have. Blink names the stored file; the answer has its path and link. For a private file save the path: its link works for 15 minutes, and blink_storage_url gives the next one.',
+    description: 'Upload a file of the project (up to 50 MB) from this computer, or text you have. Blink names the stored file; the answer has its path and link. For a private file save the path: its link works for 15 minutes, and blink_storage_url gives the next one.',
     inputSchema: z.object({
       projectId, public: z.boolean().describe('Who can read it. true: anyone who has its link, for logos and pictures every visitor sees. false: only through links you ask for. If in doubt, false'),
-      file: z.string().optional().describe('Full path of the file on this computer'), content: z.string().optional().describe('The text of the file, instead of file'),
+      file: z.string().optional().describe('A file of the project on this computer'), content: z.string().optional().describe('The text of the file, instead of file'),
       name: z.string().optional().describe('File name with its ending, such as faq.md. Needed with content'), folder: z.string().optional().describe('Folder to store it in, such as images/'),
     }),
     execute: async ({ projectId, ...input }: UploadInput & { projectId: string }) => uploadFile(projectId, input),
   },
   blink_storage_download: {
-    description: 'Save a stored file, public or private, on this computer',
-    inputSchema: z.object({ projectId, path: z.string().describe('Its path in storage'), saveTo: z.string().describe('Full path of the file to write'), replace: z.boolean().optional().describe('true: replace the file that is there') }),
+    description: "Save a stored file, public or private, in the project's folder on this computer",
+    inputSchema: z.object({ projectId, path: z.string().describe('Its path in storage'), saveTo: z.string().describe('Where in the project to write it'), replace: z.boolean().optional().describe('true: replace the file that is there') }),
     execute: async ({ projectId, ...input }: { projectId: string; path: string; saveTo: string; replace?: boolean }) => downloadFile(projectId, input),
   },
   blink_storage_url: {
     description: 'Get a link to a storage file: permanent for a public file, 15 minutes for a private one',
     inputSchema: z.object({ projectId, path: z.string() }),
     execute: async (input: { projectId: string; path: string }) =>
-      projectResourcesRequest(input.projectId, (id) => `/api/storage/${id}/public-url?path=${encodeURIComponent(input.path)}`),
+      projectResourcesRequest(input.projectId, (id) => at`/api/storage/${id}/public-url?path=${input.path}`),
   },
   blink_storage_move: {
     description: "Move or rename a file, move a whole folder, or change who can read them. A public file's link is its path, so the old link stops working and saved links have to change. The answer says where each file is now.",

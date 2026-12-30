@@ -1,12 +1,13 @@
 /** The storage tools against a fake Blink: what is sent, who can read an upload, and what waits for a yes. */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
 import { storageTools } from './storage'
 
-const dir = mkdtempSync(path.join(tmpdir(), 'blink-mcp-storage-'))
+const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'blink-mcp-storage-')))
+const realDir = process.env.BLINK_PROJECT_DIR
 const realFetch = globalThis.fetch, realKey = process.env.BLINK_API_KEY
 let n = 0, APP = ''
 let sent: { method: string; at: string; auth: string | null; body: any }[] = []
@@ -31,6 +32,7 @@ async function answer(url: URL, body: any): Promise<unknown> {
 beforeEach(() => {
   APP = `shop-a1b2c3${String(++n).padStart(2, '0')}`; sent = []; stored = []; failing = new Set()
   process.env.BLINK_API_KEY = 'blnk_ak_test'
+  process.env.BLINK_PROJECT_DIR = dir
   globalThis.fetch = (async (address: string, init: RequestInit = {}) => {
     const url = new URL(address), auth = new Headers(init.headers).get('authorization')
     if (url.host === 'files.example') { sent.push({ method: 'GET', at: 'the storage provider', auth, body: undefined }); return new Response('png') }
@@ -40,7 +42,7 @@ beforeEach(() => {
   }) as typeof fetch
 })
 afterEach(() => { globalThis.fetch = realFetch; if (realKey === undefined) delete process.env.BLINK_API_KEY; else process.env.BLINK_API_KEY = realKey })
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+afterAll(() => { rmSync(dir, { recursive: true, force: true }); if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR; else process.env.BLINK_PROJECT_DIR = realDir })
 
 const call = (name: keyof typeof storageTools, input: Record<string, unknown>): Promise<any> => {
   const tool = storageTools[name] as { inputSchema: z.ZodType; execute: (input: any) => Promise<unknown> }
@@ -68,7 +70,8 @@ describe('upload', () => {
     expect(of('reveal')[0].body).toEqual({ type: 'secret', temporary: true })
   })
 
-  it.each([[{}, 'FILE_NEEDED'], [{ file: '/nope/a.png' }, 'FILE_NOT_FOUND'], [{ file: tmpdir() }, 'FILE_NOT_FOUND']])('sends nothing for %j', async (input, code) => {
+  writeFileSync(path.join(dir, '.env'), 'SECRET=1')
+  it.each([[{}, 'FILE_NEEDED'], [{ file: '/nope/a.png' }, 'FILE_NOT_FOUND'], [{ file: tmpdir() }, 'FILE_NOT_FOUND'], [{ file: '/etc/hosts' }, 'OUTSIDE_PROJECT'], [{ file: '.env' }, 'HIDDEN_FILE']])('sends nothing for %j', async (input, code) => {
     await expect(call('blink_storage_upload', { ...input, public: false })).rejects.toMatchObject({ code })
     expect(sent).toEqual([])
   })
@@ -82,6 +85,9 @@ describe('download', () => {
     expect(of('the storage provider')[0].auth).toBeNull()
     await expect(call('blink_storage_download', { path: 'a/x.png', saveTo })).rejects.toMatchObject({ code: 'FILE_EXISTS' })
     await call('blink_storage_download', { path: 'a/x.png', saveTo, replace: true })
+    sent = []
+    for (const elsewhere of ['../x.png', '/tmp/x.png', '.zshrc', '.git/hooks/pre-commit']) await expect(call('blink_storage_download', { path: 'a/x.png', saveTo: elsewhere, replace: true })).rejects.toThrow('nothing was written')
+    expect(sent).toEqual([])
     expect(existsSync(saveTo)).toBe(true)
   })
 })
@@ -102,7 +108,7 @@ describe('move', () => {
 
   it.each([
     [{ path: 'a/x.png' }, 'NOTHING_TO_DO'], [{ path: 'a/x.png', folder: '_private/' }, 'CHANGES_VISIBILITY'], [{ path: '_private/x.png', folder: 'a/' }, 'CHANGES_VISIBILITY'],
-    [{ path: 'a/', folder: 'a/b/', confirm: true }, 'INSIDE_ITSELF'], [{ path: 'a/', name: 'b', confirm: true }, 'FOLDER_NAME'],
+    [{ path: 'a/', folder: 'a/b/', confirm: true }, 'INSIDE_ITSELF'], [{ path: 'a/', name: 'b', confirm: true }, 'FOLDER_NAME'], [{ path: '_private/', public: true, confirm: true }, 'FOLDER_NEEDED'],
   ])('refuses %j', async (input, code) => {
     await expect(call('blink_storage_move', input)).rejects.toMatchObject({ code })
     expect(of('move')).toEqual([])

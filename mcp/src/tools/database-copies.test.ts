@@ -1,13 +1,13 @@
 /** Export, restore, CSV and staging against a fake Blink: what a first call changes (nothing), and what a yes sends. */
 import { createHash } from 'node:crypto'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
 import { projectDataTools } from './project-data'
 
-const APP = 'shop-a1b2c3d4', dir = mkdtempSync(path.join(tmpdir(), 'blink-mcp-db-'))
+const APP = 'shop-a1b2c3d4', dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'blink-mcp-db-'))), realDir = process.env.BLINK_PROJECT_DIR
 const realFetch = globalThis.fetch, realKey = process.env.BLINK_API_KEY
 type Reply = { status?: number; body?: unknown; headers?: Record<string, string>; text?: string }
 let sent: { call: string; body?: any; headers: Headers }[] = []
@@ -24,6 +24,7 @@ function database(from: number): Response {
 beforeEach(() => {
   sent = []; replies = {}; cut = null; wrongSum = false
   process.env.BLINK_API_KEY = 'blnk_ak_test'
+  process.env.BLINK_PROJECT_DIR = dir
   globalThis.fetch = (async (address: string, init: RequestInit = {}) => {
     const url = new URL(address), headers = new Headers(init.headers), text = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
     if (url.host === 'files.example') { sent.push({ call: `${init.method} file${url.pathname}`, headers }); return init.method === 'PUT' ? new Response(null, { status: 204 }) : database(Number(headers.get('go-on-from'))) }
@@ -34,7 +35,7 @@ beforeEach(() => {
   }) as typeof fetch
 })
 afterEach(() => { globalThis.fetch = realFetch; if (realKey === undefined) delete process.env.BLINK_API_KEY; else process.env.BLINK_API_KEY = realKey })
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+afterAll(() => { rmSync(dir, { recursive: true, force: true }); if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR; else process.env.BLINK_PROJECT_DIR = realDir })
 
 const call = (name: keyof typeof projectDataTools, input: Record<string, unknown> = {}): Promise<any> => {
   const tool = projectDataTools[name] as { inputSchema: z.ZodType; execute: (input: any) => Promise<unknown> }
@@ -86,6 +87,10 @@ describe('blink_db_export', () => {
     expect(calls()).toEqual(['GET export?format=csv&table=users&dbEnv=staging'])
     await expect(call('blink_db_export', { saveTo, table: 'users' })).rejects.toMatchObject({ code: 'FILE_EXISTS' })
     await expect(call('blink_db_export', { saveTo: file(), format: 'csv' })).rejects.toMatchObject({ code: 'TABLE_NEEDED' })
+    sent = []
+    for (const [saveTo, code] of [['/tmp/out.db', 'OUTSIDE_PROJECT'], ['../out.db', 'OUTSIDE_PROJECT'], ['.git/hooks/pre-commit', 'HIDDEN_FILE']]) await expect(call('blink_db_export', { saveTo, replace: true })).rejects.toMatchObject({ code })
+    await expect(call('blink_db_restore', { file: '/etc/hosts' })).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' })
+    expect(sent).toEqual([])
   })
 })
 

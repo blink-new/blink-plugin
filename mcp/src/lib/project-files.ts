@@ -1,6 +1,8 @@
-import { readFile, stat, writeFile } from 'node:fs/promises'
-import { basename, extname } from 'node:path'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, extname } from 'node:path'
+import { at } from '../shared/api-path.js'
 import { projectCredentialHeader, projectResourcesRequest, ToolRefusal } from './api.js'
+import { fileToSend, fileToWrite } from './project-folder.js'
 
 // A project's files on core.blink.new. Storage has no folders, only paths, so a folder is every file below it.
 
@@ -10,9 +12,9 @@ interface Entry { name: string; metadata?: { size?: number; mimetype?: string } 
 /** The most one request changes, and the most one page of a list holds. */
 const BATCH = 100, PAGE = 1000
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
-const PRIVATE = '_private/'
+export const PRIVATE = '_private/'
 
-const ask = (projectId: string, what: string, opts?: Parameters<typeof projectResourcesRequest>[2]) => projectResourcesRequest(projectId, (id) => `/api/storage/${id}/${what}`, opts) as Promise<any>
+const ask = (projectId: string, what: string, opts?: Parameters<typeof projectResourcesRequest>[2]) => projectResourcesRequest(projectId, (id) => at`/api/storage/${id}/` + what, opts) as Promise<any>
 
 /** A stored path never starts with a slash. */
 export const storedPath = (path: string) => path.replace(/^\/+/, '')
@@ -91,10 +93,10 @@ export interface UploadInput { file?: string; content?: string; name?: string; f
 async function bytesOf({ file, content }: UploadInput): Promise<Uint8Array<ArrayBuffer>> {
   if ((file === undefined) === (content === undefined)) throw new ToolRefusal('FILE_NEEDED', 'Nothing was uploaded.', 'Give either file, a path on this computer, or content, the text of the file.')
   if (content !== undefined) return new TextEncoder().encode(content)
-  const info = await stat(file as string).catch(() => null)
-  if (!info?.isFile()) throw new ToolRefusal('FILE_NOT_FOUND', `There is no file ${file} on this computer. Nothing was uploaded.`, 'Give the full path of a file.')
-  if (info.size > MAX_UPLOAD_BYTES) throw new ToolRefusal('FILE_TOO_LARGE', `${file} is ${(info.size / 1024 / 1024).toFixed(0)} MB. A file can be up to 50 MB. Nothing was uploaded.`, 'Send a smaller file.')
-  return new Uint8Array(await readFile(file as string))
+  // It can become public, so only a file of the project goes out, never a key or a login from elsewhere on this computer.
+  const path = await fileToSend(file as string), { size } = await stat(path)
+  if (size > MAX_UPLOAD_BYTES) throw new ToolRefusal('FILE_TOO_LARGE', `${file} is ${(size / 1024 / 1024).toFixed(0)} MB. A file can be up to 50 MB. Nothing was uploaded.`, 'Send a smaller file.')
+  return new Uint8Array(await readFile(path))
 }
 
 export async function uploadFile(projectId: string, input: UploadInput) {
@@ -109,13 +111,14 @@ export async function uploadFile(projectId: string, input: UploadInput) {
 }
 
 export async function downloadFile(projectId: string, input: { path: string; saveTo: string; replace?: boolean }) {
-  if (!input.replace && await stat(input.saveTo).catch(() => null)) throw new ToolRefusal('FILE_EXISTS', `${input.saveTo} is there already. Nothing was downloaded.`, 'Choose another saveTo, or pass replace: true if the user agrees.')
+  const saveTo = await fileToWrite(input.saveTo, { replace: input.replace })
   const { data } = await ask(projectId, `download?path=${encodeURIComponent(storedPath(input.path))}`) as { data: { downloadUrl: string; size?: number; contentType?: string } }
   // The link of a file is on the storage provider, which gets no key, or on Blink itself, which asks for it.
   const res = await fetch(data.downloadUrl, { headers: await projectCredentialHeader(projectId, data.downloadUrl) })
   if (!res.ok) throw new Error(`The download failed: HTTP ${res.status}. Nothing was saved.`)
   const bytes = new Uint8Array(await res.arrayBuffer())
   if (typeof data.size === 'number' && bytes.length !== data.size) throw new Error(`Only ${bytes.length} of ${data.size} bytes came. Nothing was saved; call the tool again.`)
-  await writeFile(input.saveTo, bytes, { flag: input.replace ? 'w' : 'wx' })
-  return { path: input.path, saved_to: input.saveTo, bytes: bytes.length, type: data.contentType }
+  await mkdir(dirname(saveTo), { recursive: true })
+  await writeFile(saveTo, bytes, { flag: input.replace ? 'w' : 'wx' })
+  return { path: input.path, saved_to: saveTo, bytes: bytes.length, type: data.contentType }
 }

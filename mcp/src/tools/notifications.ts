@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { resourcesRequest, projectResourcesRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 export const notificationTools = {
   blink_notify_email: {
@@ -16,7 +17,7 @@ export const notificationTools = {
     // by the CORS middleware for project-scoped resource endpoints.
     // API requires `html` or `text` (not `body`) as the email content field.
     execute: async (input: { projectId: string; to: string; subject: string; html?: string; text?: string }) =>
-      projectResourcesRequest(input.projectId, (id) => `/api/notifications/${id}/email`, {
+      projectResourcesRequest(input.projectId, (id) => at`/api/notifications/${id}/email`, {
         body: { to: input.to, subject: input.subject, html: input.html, text: input.text },
       }),
   },

@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { ApiError, appRequest } from '../lib/api.js'
+import { appRequest } from '../lib/api.js'
+import { confirmed, confirmInput } from '../lib/confirm.js'
+import { creditInput, priceFirst, type CreditInput } from '../lib/credits.js'
+import { addWithProof } from '../lib/dns-proof.js'
+import { askUntil, waitInput } from '../lib/wait-until.js'
+import { at } from '../shared/api-path.js'
 
 /** What `GET /api/domains/my` says about a domain bought on Blink. A paid order becomes a domain once registered. */
 interface OwnDomain { id: string; domain: string; status?: string; connected_to_other_project?: boolean }
@@ -19,47 +24,83 @@ function pickOwnDomain(mine: MyDomains, asked: string): { own: OwnDomain; subdom
   throw new Error(`${name} is not a domain bought on Blink${held.length ? ` (bought here: ${held.map((d) => d.domain).join(', ')})` : ''}. Add one bought elsewhere with blink_domains_add.`)
 }
 
+interface ProjectDomain { id: string; domain: string; status?: string; dns_records?: unknown[] }
+interface Check { hostname_status: string; ssl_status: string; message?: string }
+const domainsPath = (projectId: string, ...rest: string[]) => rest.reduce((all, part) => all + at`/${part}`, at`/api/project/${projectId}/domains`)
+const loadDomains = async (projectId: string) => ((await appRequest(domainsPath(projectId))) as { domains?: ProjectDomain[] }).domains ?? []
+const nameOf = (text: string) => text.trim().toLowerCase().replace(/\.$/, '')
+
+async function findDomain(projectId: string, asked: string): Promise<ProjectDomain> {
+  const all = await loadDomains(projectId)
+  const found = all.find((d) => d.id === asked || d.domain === nameOf(asked))
+  if (!found) throw new Error(`${asked} is no domain of this project${all.length ? ` (it has ${all.map((d) => d.domain).join(', ')})` : ''}. Add it with blink_domains_add.`)
+  return found
+}
+
+/** Any answer over HTTPS: the name leads here and the certificate is right. */
+const opens = (host: string) => fetch(`https://${host}/`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10_000) }).then(() => true, () => false)
+
+async function checkDomain(projectId: string, d: ProjectDomain, waitSeconds?: number) {
+  const answer = await askUntil(async () => {
+    const check = await appRequest(domainsPath(projectId, d.id), { method: 'POST', body: {} }) as Check
+    return { ...check, serves: check.hostname_status === 'active' && check.ssl_status === 'active' && await opens(d.domain) }
+  }, (check) => check.serves, waitSeconds)
+  return { id: d.id, domain: d.domain, ...answer, ...(!answer.serves && { dns_records: d.dns_records }) }
+}
+
 function buyPage(domain: string, projectId?: string): string {
   return `https://blink.new/settings?${new URLSearchParams({ tab: 'domains', buy: 'true', q: domain, ...(projectId && { projectId }) })}`
 }
 
 export const domainTools = {
   blink_domains_list: {
-    description: "List a project's custom domains with their state. custom_domain_cost is what adding a new one costs in credits on this plan.",
+    description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. custom_domain_cost is what adding a new one costs in credits on this plan.",
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/domains`),
+      appRequest(at`/api/project/${projectId}/domains`),
   },
   blink_domains_add: {
-    description: 'Add a domain bought outside Blink to a project. Needs the Starter plan or higher. The first call usually answers added: false with a TXT record that proves the domain is yours: have it added at the DNS provider, then call again. For a domain bought on Blink, use blink_domains_connect.',
-    inputSchema: z.object({ projectId: z.string(), domain: z.string() }),
-    execute: async (input: { projectId: string; domain: string }) => {
-      try {
-        return await appRequest(`/api/project/${input.projectId}/domains`, { body: { domain: input.domain } })
-      } catch (error) {
-        const record = error instanceof ApiError && error.body?.requires_ownership_verification === true ? error.body.verification_record : undefined
-        if (!record) throw error
-        return { added: false, dns_record: record, next: `Add this record at the DNS provider of ${input.domain}, then call blink_domains_add again. DNS can take a few minutes.` }
-      }
+    description: 'Add a domain bought outside Blink to a project. Needs the Starter plan or higher. If it costs credits, the first call only gives the price. Then the answer is usually added: false with a TXT record that proves the domain is yours: have it added at the DNS provider, then call again. For a domain bought on Blink, use blink_domains_connect.',
+    inputSchema: z.object({ projectId: z.string(), domain: z.string(), ...creditInput }),
+    execute: async (input: { projectId: string; domain: string } & CreditInput) => {
+      const { projectId, domain } = { ...input, domain: nameOf(input.domain) }
+      // Adding it again is a check, never a second charge.
+      const there = (await loadDomains(projectId)).find((d) => d.domain === domain)
+      if (there) return { added: true, ...await checkDomain(projectId, there) }
+      const { credits } = await appRequest(`${domainsPath(projectId, 'cost')}?domain=${encodeURIComponent(domain)}`) as { credits?: number }
+      return priceFirst(`Adding ${domain}`, credits, input) ?? addWithProof(domainsPath(projectId), { domain }, domain, 'blink_domains_add')
     },
   },
   blink_domains_verify: {
-    description: 'Trigger DNS verification for a domain',
-    inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('From blink_domains_list') }),
-    execute: async (input: { projectId: string; domainId: string }) =>
-      appRequest(`/api/project/${input.projectId}/domains/${input.domainId}`, { method: 'POST', body: {} }),
+    description: 'Check the DNS and the certificate of a domain. serves: true means https://<domain> opens. Otherwise the answer has the DNS records it needs.',
+    inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...waitInput('it opens with its certificate') }),
+    execute: async (input: { projectId: string; domainId: string; waitSeconds?: number }) =>
+      checkDomain(input.projectId, await findDomain(input.projectId, input.domainId), input.waitSeconds),
+  },
+  blink_domains_set: {
+    description: "Change where a project's domain leads. main: true makes it the main address: its other half, with or without www, sends people here; false: both open the site. siteAtWww: true is for a DNS provider that takes no CNAME at the root: the site lives at www, the bare domain sends people there, and the answer has the new DNS records.",
+    inputSchema: z.object({ projectId: z.string(), domain: z.string().describe('The name or the id'), main: z.boolean().optional(), siteAtWww: z.boolean().optional() }),
+    execute: async (input: { projectId: string; domain: string; main?: boolean; siteAtWww?: boolean }) => {
+      if ((input.main === undefined) === (input.siteAtWww === undefined)) throw new Error('Say one thing to change: main or siteAtWww.')
+      const { id } = await findDomain(input.projectId, input.domain)
+      return appRequest(domainsPath(input.projectId, id), { method: 'PATCH', body: input.main === undefined ? { redirect_to_www: input.siteAtWww } : { main: input.main } })
+    },
   },
   blink_domains_search: {
     description: 'Search available domains to buy, with their prices',
     inputSchema: z.object({ query: z.string() }),
     execute: async ({ query }: { query: string }) =>
-      appRequest(`/api/domains/search?q=${encodeURIComponent(query)}`),
+      appRequest(at`/api/domains/search?q=${query}`),
   },
   blink_domains_remove: {
-    description: 'Remove a custom domain from a project',
-    inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('From blink_domains_list') }),
-    execute: async (input: { projectId: string; domainId: string }) =>
-      appRequest(`/api/project/${input.projectId}/domains/${input.domainId}`, { method: 'DELETE' }),
+    description: 'Remove a custom domain from a project. The site no longer opens there.',
+    inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...confirmInput }),
+    execute: async (input: { projectId: string; domainId: string; confirm?: boolean }) => {
+      const { id, domain } = await findDomain(input.projectId, input.domainId)
+      confirmed(`https://${domain} stops opening this site, and adding it again can cost credits.`, input)
+      await appRequest(domainsPath(input.projectId, id), { method: 'DELETE' })
+      return { removed: true, id, domain }
+    },
   },
   blink_domains_purchase: {
     description: "Get the address of the page on blink.new where a person buys a domain. This tool can't buy: a domain needs its owner's contact details and a card payment. Needs the Starter plan or higher.",
@@ -85,7 +126,7 @@ export const domainTools = {
     }),
     execute: async (input: { projectId: string; domain: string; moveFromOtherProject?: boolean }) => {
       const { projectId } = input
-      const mine = await appRequest(`/api/domains/my?checkConnectedToProjectId=${encodeURIComponent(projectId)}`) as MyDomains
+      const mine = await appRequest(at`/api/domains/my?checkConnectedToProjectId=${projectId}`) as MyDomains
       const { own, subdomain } = pickOwnDomain(mine, input.domain)
       // Blink takes the exact hostname off the project that has it; another subdomain of the domain is left alone.
       if (own.connected_to_other_project && (!subdomain || subdomain === 'www') && !input.moveFromOtherProject) {

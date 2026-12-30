@@ -1,9 +1,10 @@
 import { ApiError, appRequest } from './api.js'
+import { at } from '../shared/api-path.js'
 
 /** Whether the site at the live address was last sent with `blink deploy --prod`; undefined when Blink could not say. */
 async function sentFromTerminal(projectId: string): Promise<boolean | undefined> {
   try {
-    const list = await appRequest(`/api/project/${projectId}/deployments?limit=1`) as { latest_production?: { source: string } | null }
+    const list = await appRequest(at`/api/project/${projectId}/deployments?limit=1`) as { latest_production?: { source: string } | null }
     return list.latest_production?.source === 'cli'
   } catch (error) {
     // Only a server without this route (a 404 with no code) or a failing one can't say. No key, no network and a refusal
