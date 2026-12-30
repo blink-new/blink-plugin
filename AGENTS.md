@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (107)
+## MCP Tools (111)
 
-22 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+23 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,6 +59,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Database      | `blink_db_query`, `_schema`                                                                                                               |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
+| Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
 | Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`                                                                         |
 | Domains       | `blink_domains_list`, `_add`, `_verify`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`                                             |
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_schedules`, `_dlq`, `_create_queue`, `_list_queues`, `_delete_queue`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq_retry` |
@@ -140,7 +141,13 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **A bare 401 of blink.new** is asked about at `/api/v1/me` once (`appRequest`), so a paused key or a new network says so.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
-- Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
+- Builder versions (`blink_versions_*`) are not site deployments (`blink_deployments`, `blink_rollback`). Don't mix the words.
+
+## Files shared with the CLI
+
+`mcp/src/shared/` is `packages/cli/src/shared/` of `@blinkdotnew/cli`, letter for letter: which files a deploy uploads and which it never does, how it sends them, which deployment a rollback means. **Never edit them here.** Change them in the CLI's repo (blink-new/blink-sdk), release the CLI, then run `node mcp/scripts/sync-cli-files.mjs`. CI runs it with `--check` against the CLI on npm.
+
+**A tool that reads or writes a file on the computer asks `mcp/src/lib/project-folder.ts` where**, never `readFile(input.file)`: `folderToSend` for a folder, `fileToSend` for one file, `fileToWrite` for a file it saves. They keep to the project, also behind a link, and to files that aren't hidden, because a web page or a log line can talk an agent into a path. Reading a picture for an AI call goes by its bytes instead (`lib/media.ts`). The project is `BLINK_PROJECT_DIR`, else what the client has open (MCP roots), else where the server was started; never the home folder or one above it.
 
 ## Adding a New Tool
 
