@@ -13,11 +13,20 @@ metadata:
 blink rag search "How do I configure auth?" --collection docs
 blink rag search "How do I configure auth?" --collection docs --ai   # an answer, not passages
 
-# Upload a document
-blink rag upload ./guide.txt --collection docs
+# Make a collection, once
+blink rag create-collection docs
 
-# List collections
+# Upload a document: text, Markdown, HTML, JSON, CSV, PDF or Word
+blink rag upload ./guide.pdf --collection docs --wait      # returns when it can be found
+blink rag upload ./guide.pdf --collection docs --replace   # a new version: the old one goes once the new one is ready
+
+# What is there
 blink rag collections
+blink rag documents --collection docs                      # each with its state: pending, processing, ready or error
+
+# Ask the user first: what is deleted can't be brought back
+blink rag delete-document doc_xxx --yes
+blink rag delete-collection docs --yes
 ```
 
 ## MCP Tools

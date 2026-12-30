@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { appRequest } from '../lib/api.js'
 import { guideFor } from '../lib/guides.js'
 
 export const guideTools = {
@@ -9,5 +10,15 @@ export const guideTools = {
       ref: z.string().optional().describe('A longer part that a guide names, for example "data-spaces"'),
     }),
     execute: async ({ topic, ref }: { topic?: string; ref?: string }) => guideFor(topic, ref),
+  },
+  blink_submit_feedback: {
+    description: 'Report a Blink problem to the Blink team: an error you could not get past, a wrong or missing hint, a gap in the guides, or something that is missing. A person reads it. No passwords, no keys, no data of the app’s users.',
+    inputSchema: z.object({
+      message: z.string().min(10).max(2000).describe('What happened, what you tried, and what you expected'),
+      requestId: z.string().optional().describe('request_id of the error, if any'), errorCode: z.string().optional().describe('code of the error, if any'),
+      toolName: z.string().optional().describe('The tool that failed, if any'), projectId: z.string().optional(),
+    }),
+    execute: async ({ message, requestId, errorCode, toolName, projectId }: { message: string; requestId?: string; errorCode?: string; toolName?: string; projectId?: string }) =>
+      appRequest('/api/v1/feedback', { body: { message, ...(requestId && { request_id: requestId }), ...(errorCode && { error_code: errorCode }), ...(toolName && { tool_name: toolName }), ...(projectId && { project_id: projectId }) } }),
   },
 }

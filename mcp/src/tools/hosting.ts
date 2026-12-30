@@ -55,7 +55,7 @@ export const hostingTools = {
     },
   },
   blink_hosting_traffic: {
-    description: 'Visits of the live site this month against what the hosting plan includes',
+    description: 'Visits of the live site this month against what the hosting plan includes. Up to an hour behind blink_analytics',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) => {
       const [traffic, status] = await Promise.all([appRequest(path(projectId, 'hosting/traffic')), appRequest(path(projectId, 'hosting/status'))]) as [{ visits: number; month: string; visitsStatus?: string }, { hosting_tier: string; monthly_visits: number }]

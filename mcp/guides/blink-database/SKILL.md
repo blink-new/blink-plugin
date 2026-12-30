@@ -21,8 +21,9 @@ Both take `env: "staging"` for the staging database.
 # Create a table
 blink db query "CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, user_id TEXT, is_completed INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))"
 
-# Inspect schema
-blink db query "SELECT name FROM sqlite_master WHERE type='table'"
+# Every table with its columns, keys, indexes and who may read and write its rows
+blink db schema
+blink db schema todos --json
 
 # Run any SQL
 blink db query "SELECT * FROM todos LIMIT 10"
@@ -33,16 +34,37 @@ blink db exec schema.sql
 
 **Large files.** A file up to about 1 MB runs as one change: if a statement fails, nothing is saved. `blink db exec` sends a larger one in parts, and each part is one change. If one fails, the parts before it are saved, and the error gives the command to go on with (`--from-statement <n>`). Don't run the whole file again: that adds the saved rows twice.
 
-## Staging Database
+## Changing a table
 
-Try a schema change on a copy before the live database. Someone makes the copy on the console's Database page (`blink open database`). It needs the Business plan (from $40 a month), Pro or Max.
+These commands look before they change anything, and say what is in the way: rows a new type doesn't fit, a view that would break, a rule that goes by the column. A renamed table keeps its rule, which `ALTER TABLE` does not see to.
 
 ```bash
-blink db exec migration.sql --env staging
-blink db query "SELECT count(*) FROM todos" --env staging
+blink db table rename notes memos
+blink db column add notes done --type boolean --required --default false
+blink db column change orders total --type real --rename amount
+blink db index add orders user_id created_at        # the order counts
+blink db column delete notes draft --dry-run        # how many rows lose something
+blink db table delete old_logs --yes                # only after the user agreed to what goes
 ```
 
-**Without `--env staging`, every command changes the live database.**
+`--type` is `text`, `integer`, `real`, `boolean` or `time`. All take `--env staging`, `--dry-run` and `--json`. A table with more than 50,000 rows is not rewritten by them, because the app could not save anything meanwhile.
+
+## Staging Database
+
+Try a schema change on a second database before the live one. It needs the Business plan (from $40 a month), Pro or Max.
+
+```bash
+blink db staging create                        # your tables, no rows; fine to run again
+blink db exec migration.sql --env staging      # try the change
+blink db query "SELECT count(*) FROM todos" --env staging
+blink db staging diff                          # what staging has that live has not, as SQL; --json has upToDate
+blink db staging apply                         # make it live: shows it and asks; ask the user before you pass --yes
+blink db staging sync                          # after a change of the live tables: bring them into staging
+```
+
+`apply` adds tables, columns, indexes, views and triggers, all of them or none. It never carries rows, and never removes or retypes a column: such a change is listed under "Not in the script" (`unsupportedChanges`), and you write that SQL.
+
+**Without `--env staging`, `query` and `exec` change the live database.** To try with real rows, `blink db copy-to-staging` fills staging with them. They hold people's data, so ask the user first, and leave tables out with `--leave-empty customers,messages`.
 
 ## Automatic Case Conversion
 
@@ -166,9 +188,12 @@ blink security table posts --read default --write default          # takes the r
 blink db export --out backup.db              # the whole database as one SQLite file
 blink db restore --at 2h --yes               # the database as it was two hours ago
 blink db restore --undo --yes                # back to what the restore replaced
+blink db export --table orders               # one table as orders.csv; --format json for JSON
+blink db import orders.csv --check           # which column goes where, and which values don't fit
+blink db import orders.csv                   # add the rows to the table orders; nothing is ever replaced
 ```
 
-`restore` replaces the live rows: ask the user before you pass `--yes`.
+`restore` replaces the live rows: ask the user before you pass `--yes`. Files, settings and code too: `blink project export`.
 
 ## Several apps on one database
 

@@ -46,7 +46,7 @@ export const backendVersionTools = {
     },
   },
   blink_backend_set: {
-    description: "Turn the backend off or on again, or let only the CLI, MCP and API deploy it (so the Blink builder's copy never replaces it). Off stops its API, webhooks and jobs; code, variables and data stay. On starts the code that ran last.",
+    description: "Turn the backend off or on again, or let only the CLI, MCP and API deploy it (so the Blink builder's copy never replaces it). Off stops its API, webhooks and jobs; code, variables and data stay. On starts the code that ran last. Both can take a minute until they count everywhere.",
     inputSchema: z.object({ projectId: z.string(), enabled: z.boolean().optional(), cliDeploysOnly: z.boolean().optional(), ...confirmInput }),
     execute: async (input: { projectId: string; enabled?: boolean; cliDeploysOnly?: boolean; confirm?: boolean }) => {
       if (input.enabled === undefined && input.cliDeploysOnly === undefined) throw new Error('Say what to change: enabled or cliDeploysOnly.')

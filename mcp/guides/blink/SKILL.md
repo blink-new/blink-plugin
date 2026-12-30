@@ -50,7 +50,7 @@ Add `--json` to any command for output you can parse, and `--yes` where a script
 | `blnk_ak_...` workspace API key | CLI, MCP and `blink.new/api/v1` | manage every project in the workspace |
 | `blnk_tk_...`, `blnk_rk_...` | kept by the CLI | one project that started without an account, before and after its claim |
 
-`blink keys get publishable` prints the first, `blink keys get secret --reveal` the second. Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser, in a commit or in a chat.
+`blink keys get publishable` prints the first, `blink keys get secret --reveal` the second. A secret key is shown once; after that you get a token for 24 hours. `blink keys rotate secret` makes a new one to keep: ask the user first, because the old one ends 5 minutes later. Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser, in a commit or in a chat.
 
 ## When something fails
 
@@ -67,12 +67,16 @@ A card number, a sign-in at another service, a claim: some steps only a person c
 - **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
 - **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings.
 
+## Take a project along
+
+`blink project export` saves a whole project into one folder: the database, every stored file, the people who sign in, the settings, the website that is live, the backend's source and, for a project made in the app builder, its code. `export.json` in it says what is there and what is not. If it stops, run the same command again. No key and no value of a variable is in it; `blink env pull` gets those. The database holds people's data and password hashes, so don't commit the folder.
+
 ## Topics
 
 <!-- BEGIN TOPICS: written by scripts/sync-guides.ts from each guide's description -->
 - **ai**: AI gateway for any code. One address (https://core.blink.new/api/v1/ai) and one key for text, image, video, speech, transcription and embedding models, with the OpenAI, Anthropic and AI SDKs. Fallback models, presets, prices per call. Also AI phone calls, the blink CLI and MCP tools, and blink.ai inside Blink apps.
 - **auth**: Authentication with managed and headless modes. Social providers, email/password, email verification and sign-up settings, magic links, RBAC, and the security policy that decides which modules (db, ai, storage, realtime, rag) need a signed-in user. (`--ref`: expo)
-- **backend**: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max.
+- **backend**: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max. (`--ref`: alerts)
 - **builder**: The Blink app builder from a terminal. Send its agent a prompt, wait for the build, answer its questions, read or download the source it saved, and go back to a saved version. For apps made on blink.new, not for code you write yourself.
 - **connectors**: OAuth connector system for 38+ third-party services. Execute API calls to Google, Notion, Slack, Discord, GitHub, Stripe, Jira, HubSpot, Salesforce, LinkedIn, and more. (`--ref`: google-ads)
 - **database**: Database CRUD with automatic camelCase conversion. Create, list, update, delete, upsert, count, exists. Raw SQL via CLI. Boolean handling for SQLite. (`--ref`: data-spaces)
@@ -84,5 +88,5 @@ A card number, a sign-in at another service, a claim: some steps only a person c
 - **queue**: Background task queue and cron schedules. Enqueue tasks, named FIFO queues with parallelism, auto-retry. Needs a Blink backend, so the Business plan (from $40 a month), Pro or Max.
 - **rag**: Knowledge base with vector search, document upload, collections, and AI-powered Q&A with citations. Semantic search over uploaded documents.
 - **realtime**: WebSocket pub/sub messaging with channels, presence tracking, and message history. Real-time communication for chat, collaboration, and live updates.
-- **storage**: File upload with progress tracking and public URLs. Download, remove files. CLI for management. Extension auto-detection.
+- **storage**: File storage for an app. Upload with progress, public and private files, links, download, move, rename and delete, from the SDK and from the CLI.
 <!-- END TOPICS -->

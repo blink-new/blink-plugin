@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { ApiError, appRequest, openRequest } from '../lib/api.js'
+import { confirmed, confirmInput } from '../lib/confirm.js'
+import { imageForm } from '../lib/image.js'
 import { readSignups, saveSignup, type Signup } from '../lib/signups.js'
 import { at } from '../shared/api-path.js'
 
@@ -32,6 +34,31 @@ const claimedReply = (signup: Signup) => ({
   tell_the_user: `${signup.claimed_by ?? 'Somebody'} claimed the project. If that was not the user or somebody they know, stop working on it: whoever claimed it sees everything in it.`,
   note: 'This computer holds the new key. It opens this project only.',
 })
+
+interface ProjectChange { projectId: string; name?: string; description?: string; visibility?: string; badge?: boolean; slug?: string; iconFile?: string; workspaceAccess?: string }
+
+/** One request for each route a setting belongs to. What was made before a refusal is said with it: nothing is taken back. */
+async function updateProject({ projectId, badge, slug, iconFile, workspaceAccess, ...plain }: ProjectChange) {
+  const here = at`/api/projects/${projectId}`
+  const body = Object.fromEntries(Object.entries({ ...plain, hide_blink_badge: badge === undefined ? undefined : !badge }).filter(([, value]) => value !== undefined))
+  const formData = iconFile && iconFile !== 'none' ? await imageForm(iconFile, ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']) : undefined
+  const changes: Array<[string, () => Promise<any>]> = []
+  if (workspaceAccess !== undefined) changes.push(['workspaceAccess', () => appRequest(`${here}/workspace-access`, { method: 'PATCH', body: { workspace_access: workspaceAccess } })])
+  if (Object.keys(body).length) changes.push([Object.keys(body).join(', '), async () => { const reply = await appRequest(here, { method: 'PATCH', body }) as Record<string, unknown>; return Object.fromEntries(Object.keys(body).map((key) => [key, reply?.[key] ?? body[key]])) }])
+  if (slug !== undefined) changes.push(['slug', () => appRequest(`${here}/slug`, { method: 'POST', body: { slug } })])
+  if (iconFile !== undefined) changes.push(['icon', async () => ({ icon_url: ((await appRequest(`${here}/icon?type=web`, { method: formData ? 'POST' : 'DELETE', form: formData })) as { icon_url?: string }).icon_url ?? null })])
+  if (!changes.length) throw new Error('Name what to change. Nothing was changed.')
+  let changed: Record<string, unknown> = {}
+  const done: string[] = []
+  for (const [what, send] of changes) {
+    try { changed = { ...changed, ...(await send()) } } catch (error) {
+      if (done.length && error instanceof ApiError) error.message += `\nChanged already: ${done.join(', ')}.`
+      throw error
+    }
+    done.push(what)
+  }
+  return { id: projectId, ...changed }
+}
 
 export const projectTools = {
   blink_project_start: {
@@ -104,24 +131,32 @@ export const projectTools = {
       appRequest(at`/api/v1/projects/${projectId}`),
   },
   blink_project_update: {
-    description: 'Update project name or visibility (public/private)',
+    description: 'Change a project: name, description, who may open it, its address, icon, the "Made with Blink" badge, and what the members of its workspace may do in it. A new address (slug) costs 1 credit and the old one stops working. Several changes are made one after the other; if one is refused, the answer says which were made.',
     inputSchema: z.object({
       projectId: z.string(),
       name: z.string().optional(),
+      description: z.string().optional(),
       visibility: z.enum(['public', 'private']).optional(),
+      badge: z.boolean().optional().describe('false hides the "Made with Blink" badge (needs a paid plan)'),
+      slug: z.string().optional().describe('The address. Costs 1 credit'),
+      iconFile: z.string().optional().describe('Path of a PNG, JPEG, WebP or SVG in the project, or "none" to remove the icon'),
+      workspaceAccess: z.enum(['edit', 'view', 'restricted']).optional().describe('view and restricted need the Business plan. Needs a key with the permission admin'),
     }),
-    execute: async (input: { projectId: string; name?: string; visibility?: string }) => {
-      const body: Record<string, string> = {}
-      if (input.name) body.name = input.name
-      if (input.visibility) body.visibility = input.visibility
-      return appRequest(at`/api/projects/${input.projectId}`, { method: 'PATCH', body })
-    },
+    execute: updateProject,
+  },
+  blink_project_move: {
+    description: 'Move a project to another workspace. A person has to agree on one page: the answer carries the link.',
+    inputSchema: z.object({ projectId: z.string(), toWorkspaceId: z.string() }),
+    execute: async ({ projectId, toWorkspaceId }: { projectId: string; toWorkspaceId: string }) =>
+      appRequest(at`/api/projects/${projectId}/transfer`, { method: 'POST', body: { target_workspace_id: toWorkspaceId } }),
   },
   blink_project_delete: {
-    description: 'Delete a project (irreversible)',
-    inputSchema: z.object({ projectId: z.string() }),
-    execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(at`/api/projects/${projectId}`, { method: 'DELETE' }),
+    description: 'Delete a project: its site, backend and database stop working. withFiles deletes every file it stored too, for good (needs a key with the permission admin).',
+    inputSchema: z.object({ projectId: z.string(), withFiles: z.boolean().optional(), ...confirmInput }),
+    execute: async ({ projectId, withFiles, confirm }: { projectId: string; withFiles?: boolean; confirm?: boolean }) => {
+      confirmed(`This deletes the project ${projectId}. Its site, backend and database stop working.${withFiles ? ' Every file it stored is deleted for good.' : ''}`, { confirm })
+      return appRequest(at`/api/projects/${projectId}`, { method: 'DELETE', ...(withFiles && { body: { files: true } }) })
+    },
   },
   blink_project_keys: {
     description: 'Get the publishable API key for a project (blnk_pk_...). Required to initialize the Blink SDK in your app. Call this after blink_project_create.',

@@ -116,7 +116,7 @@ blink deploy <project_id> ./dist --prod
 ```bash
 blink domains add myapp.com
 # The DNS records are on the console's Domains page: blink open domains
-blink domains verify <domain_id>   # the id from `add` or `blink domains list`
+blink domains verify myapp.com --wait   # until it opens with its certificate
 ```
 
 → Details: `blink skills get domains`

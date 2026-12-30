@@ -24,13 +24,14 @@ Adding or buying a domain needs the Starter plan or higher.
 
 ```bash
 blink deploy --prod                   # 1. the site has to be live
-blink domains add myapp.com           # 2. prints the domain's id
-blink domains verify <domain_id>      # 4. after the DNS is set; takes the id, not the name
+blink domains cost myapp.com          # 2. what it costs in credits on this plan. Tell the user first
+blink domains add myapp.com           # 3. prints the DNS records
+blink domains verify myapp.com --wait # 5. until https://myapp.com opens with its certificate, up to an hour
 ```
 
 **First, proof.** Blink refuses the first `add` until a TXT record named `_blink-verify` shows the domain is yours. `blink domains add` prints that record, and `blink_domains_add` returns it in `dns_record`. Add it at the DNS provider, then `add` again.
 
-**Then, step 3: the DNS.** The exact records are on the console's Domains page: `blink open domains`. A subdomain, `www` included, is a CNAME to `cname.blink.new`. For a bare domain (`myapp.com`), use the records the page gives: many providers don't take a CNAME there.
+**Then, step 4: the DNS.** `blink domains records myapp.com` prints the exact records again at any time. Many providers take no CNAME at a bare domain (`myapp.com`): `blink domains use-www myapp.com on` lets the site live at `www.myapp.com`, sends people there from the bare domain, and prints the records for that.
 
 The certificate comes by itself once the DNS is right. That is usually minutes, and up to 48 hours.
 
@@ -53,8 +54,10 @@ If another project uses the domain, `connect` takes it off that project. It asks
 ## Manage domains
 
 ```bash
-blink domains list                    # ids and state
-blink domains remove <domain_id>      # takes the id, not the name
+blink domains list                    # state, certificate, and where each sends people
+blink domains main myapp.com          # www.myapp.com sends people here. Both have to be on the project and work
+blink domains main myapp.com --off    # both open the site
+blink domains remove myapp.com --yes
 ```
 
 ## Common Issues
@@ -62,6 +65,6 @@ blink domains remove <domain_id>      # takes the id, not the name
 | Issue | Fix |
 |-------|-----|
 | `add` asks for proof that the domain is yours | Add the `_blink-verify` TXT record it gives, then `add` again |
-| SSL pending | Wait for the DNS (up to 48h), then `blink domains verify <domain_id>` |
+| SSL pending | Wait for the DNS (up to 48h), then `blink domains verify myapp.com --wait` |
 | CNAME conflict | Remove the old A/AAAA records of the same name |
-| Domain not resolving | Compare `dig myapp.com` with the records on the Domains page |
+| Domain not resolving | Compare `dig myapp.com` with `blink domains records myapp.com` |
