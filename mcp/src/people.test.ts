@@ -69,7 +69,7 @@ describe('each change goes to its route', () => {
     ['blink_workspace_member_change', { userId: 'u1', change: 'remove', confirm: true }, { method: 'DELETE', path: `${W}/members/u1` }],
     ['blink_workspace_update', { name: 'New' }, { method: 'PATCH', path: W, body: { name: 'New' } }],
     ['blink_workspace_update', { logoFile: 'none' }, { method: 'DELETE', path: `${W}/logo` }],
-    ['blink_workspace_hand_over', { userId: 'u1', confirmName: 'Acme' }, { method: 'POST', path: `${W}/transfer-ownership`, body: { new_owner_id: 'u1', confirm_name: 'Acme' } }],
+    ['blink_workspace_hand_over', { userId: 'u1' }, { method: 'POST', path: `${W}/transfer-ownership`, body: { new_owner_id: 'u1' } }],
     ['blink_workspace_leave', { confirm: true }, { method: 'POST', path: `${W}/leave` }],
     ['blink_workspace_delete', { confirmName: 'Acme & Co' }, { method: 'DELETE', path: `${W}?confirm_name=Acme%20%26%20Co` }],
   ])('%s %j', async (name, input, expected) => {
