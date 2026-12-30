@@ -1,5 +1,6 @@
 import { zipSync } from 'fflate'
 import type { BuildFile } from './build-folder.js'
+import { at } from './api-path.js'
 
 /** A request to blink.new, with the caller's own key and errors. */
 export type SendToBlink = (path: string, opts: { method?: string; body?: unknown }) => Promise<any>
@@ -43,7 +44,7 @@ interface UploadSlot {
 
 async function requestUploadSlot(send: SendToBlink, projectId: string): Promise<UploadSlot> {
   try {
-    return await send(`/api/project/${projectId}/deploy/upload-url`, { method: 'POST', body: {} })
+    return await send(at`/api/project/${projectId}/deploy/upload-url`, { method: 'POST', body: {} })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     // A missing route answers a bare "HTTP 404"; a real one names what was not found.
@@ -105,7 +106,7 @@ const toInlineFiles = (files: BuildFile[]) => files.map(({ path, data }) => ({
 
 /** A small build goes in the request; a larger one is zipped and uploaded first, then referenced. */
 export async function sendBuild(send: SendToBlink, projectId: string, files: BuildFile[], label: DeployLabel): Promise<any> {
-  const deployPath = `/api/project/${projectId}/deploy`
+  const deployPath = at`/api/project/${projectId}/deploy`
   if (inlineBodySize(files) <= INLINE_BODY_LIMIT) return send(deployPath, { body: { files: toInlineFiles(files), ...label } })
   const uploadId = await uploadBuildArchive(send, projectId, files)
   return send(deployPath, { body: { upload_id: uploadId, ...label } })
