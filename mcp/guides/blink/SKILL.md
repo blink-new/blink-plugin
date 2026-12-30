@@ -3,7 +3,7 @@ name: blink
 description: Start here for any Blink Cloud task (blink.new). How to connect with the CLI, the MCP server or the SDK, which key goes where, what to do when a call fails or needs a person, and which guide covers database, auth, storage, AI, backend, queue, deploy or domains. Use when a project uses @blinkdotnew/sdk, the blink CLI, a blnk_ key or core.blink.new.
 metadata:
   short: "Connect, keys, errors, claims (start here)"
-  commands: "init claim link unlink status open use login logout whoami project workspace keys credits usage feedback skills agent"
+  commands: "init claim link unlink status open use login logout whoami project workspace account keys api-keys credits usage feedback support skills agent"
 ---
 
 # Blink Cloud
@@ -26,7 +26,8 @@ Every topic at the end of this page has a guide. Three ways to the same text:
 
 ```bash
 blink status                                    # which project and which sign-in this folder uses
-blink login                                     # signs the CLI in; in CI set BLINK_API_KEY instead
+blink login                                     # a link and a code for your person, from any machine; in CI set BLINK_API_KEY
+blink workspace switch <id or name>             # a login belongs to one workspace; this goes to another one
 blink init --name "Acme" --template web --yes   # new project, a starter app and .env (web, mobile or api)
 blink link <project_id>                         # or: this folder belongs to a project you have
 ```
@@ -50,7 +51,18 @@ Add `--json` to any command for output you can parse, and `--yes` where a script
 | `blnk_ak_...` workspace API key | CLI, MCP and `blink.new/api/v1` | manage every project in the workspace |
 | `blnk_tk_...`, `blnk_rk_...` | kept by the CLI | one project that started without an account, before and after its claim |
 
-`blink keys get publishable` prints the first, `blink keys get secret --reveal` the second. A secret key is shown once; after that you get a token for 24 hours. `blink keys rotate secret` makes a new one to keep: ask the user first, because the old one ends 5 minutes later. Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser, in a commit or in a chat.
+`blink keys get publishable` prints the first, `blink keys get secret --reveal` the second. A secret key is shown once, and never to a workspace key made without the permission `admin`. Otherwise you get a token for 24 hours (`blnk_wt_`), which is not for a server that keeps running. `blink keys rotate secret` makes a new one to keep: ask the user first, because the old one ends 5 minutes later. Never put `blnk_sk_` or `blnk_ak_` in code that ships to a browser, in a commit or in a chat.
+
+**A key for CI, a server or another agent:** make one for each, so one can end without the others.
+
+```bash
+blink api-keys create "CI" --expires 90d                        # prints the key once, alone on stdout
+blink api-keys create "Chat app" --limit 20 --per month          # at most $20 of AI a month
+blink api-keys list                                              # what each may do, what it spent, what stops it
+blink api-keys pause "CI"                                        # resume, update and delete take a name or an id too
+```
+
+A new key does everyday work. It can't buy (`--allow buy`), manage keys, people and access (`--allow admin`) or use the connected Gmail, Slack and GitHub accounts (`--allow accounts`) unless the user wants that. Making and changing keys needs `admin` on the key you use: without it you get a link for the user. Somebody else has a key? `blink api-keys delete <key> --with-made --yes` ends it and every key made with it.
 
 ## When something fails
 
@@ -58,12 +70,21 @@ Add `--json` to any command for output you can parse, and `--yes` where a script
 2. Not enough? Fetch the `docs` address in the error. All codes: https://blink.new/docs/errors.md
 3. Retry only if the error says `retryable`. If it keeps failing, tell the user the `request_id`, or send it with `blink feedback "what happened" --request-id <id>`.
 4. A fix that costs money, changes the plan or weakens security is the user's decision. Ask first.
+5. Still stuck, or a question no guide answers? Ask Blink support, and read the answer a few minutes later:
+
+```bash
+blink support open --subject "Publish fails" --message "blink deploy answers 502 since 9:00. I tried it twice."
+blink support get stk_a1b2c3d4            # "answered": true once there is one; "reply" writes again, "list" shows them all
+```
+
+Support answers a key with general help only, never with facts about the account: whoever holds a key may not be the person it belongs to. For the plan, a charge or a refund, show the user `needs_person.url` from the ticket. They go on there, signed in. Never send a password or a key.
 
 ## When a step needs a person
 
-A card number, a sign-in at another service, a claim: some steps only a person can do. The answer then carries one link:
+A card number, a sign-in, a claim: some steps only a person can do. The answer then carries one link:
 
 - **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. The CLI then exits with code 9. Once the user is done, run the same command again, or run it with `--wait`, which waits for them and goes on by itself. Show the link first: while a command waits, you can't. Don't look for a way around it.
+- **`blink login`** gives `needs_person.user_code` too: show the user the link and the code together. They type it on the page.
 - **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
 - **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings.
 
@@ -81,10 +102,11 @@ A card number, a sign-in at another service, a claim: some steps only a person c
 - **connectors**: OAuth connector system for 38+ third-party services. Execute API calls to Google, Notion, Slack, Discord, GitHub, Stripe, Jira, HubSpot, Salesforce, LinkedIn, and more. (`--ref`: google-ads)
 - **database**: Database CRUD with automatic camelCase conversion. Create, list, update, delete, upsert, count, exists. Raw SQL via CLI. Boolean handling for SQLite. (`--ref`: data-spaces)
 - **deploy**: Build and deploy Blink apps to production. Preview vs production deploys, past deploys and going back to one, static site hosting.
-- **domains**: Custom domain management. Add a domain bought elsewhere, connect one bought on Blink, DNS setup, SSL verification, domain search, and where a person buys a domain.
+- **domains**: Custom domain management. Add a domain bought elsewhere, connect one bought on Blink, buy, renew or move one with the card on file, DNS records, SSL verification, and domain search.
 - **full-stack**: End-to-end guide for building and shipping a Blink app. Project setup, SDK init, auth, database, backend, deploy, and custom domains. The order of the steps, and the guide for each.
 - **github**: GitHub through the Blink GitHub App. Clone repos, push code, open pull requests, create issues, check CI and call the GitHub REST API, with no personal access token.
 - **notifications**: Send emails (HTML/text, attachments, cc/bcc), SMS messages, and manage phone numbers for AI calling. Platform-provided — no API keys needed.
+- **people**: The people of an app, a project and a workspace. Find, add, block, sign out, delete and export an app's users; invite people to a workspace or to one project, change their role, remove them, and use the invite link.
 - **queue**: Background task queue and cron schedules. Enqueue tasks, named FIFO queues with parallelism, auto-retry. Needs a Blink backend, so the Business plan (from $40 a month), Pro or Max.
 - **rag**: Knowledge base with vector search, document upload, collections, and AI-powered Q&A with citations. Semantic search over uploaded documents.
 - **realtime**: WebSocket pub/sub messaging with channels, presence tracking, and message history. Real-time communication for chat, collaboration, and live updates.

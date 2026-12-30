@@ -27,11 +27,22 @@ blink connector exec slack /conversations.list GET
 | `blink_connector_linked` | List all OAuth providers currently connected for a project |
 | `blink_connector_status` | Check connection status for a specific provider |
 
-## Prerequisites
+## Connect an account
 
-**A person connects an account in the browser**, on the project's Connectors page: `https://developers.blink.new/project/<project id>/connectors` (`blink open connectors`). They sign in at the service, come back to that page, and switch the connector on for each project that may use it. After that the CLI, MCP and SDK can make API calls.
+```bash
+blink connector connect gmail            # One link that opens exactly this sign-in
+blink connector accounts                 # Every account with its ID, and what is on for this project
+blink connector on gmail                 # Let this project's code use it
+blink connector off gmail                # Refuse its calls again; the account stays connected
+blink connector default gmail ada@acme.com   # The account a call gets that names none
+blink connector disconnect gmail ada@acme.com --yes   # Ends it for every project of the workspace
+```
 
-The page leaves out what a backend can't call: GitHub, Linear, Jira, Zoom, Asana, Calendly, Typeform, Mailchimp, Pipedrive, Attio and Etsy. Connect those at `https://blink.new/settings?tab=connectors`, then switch them on in the Blink app builder: open the project at `https://blink.new`, then **Dashboard > Connectors**.
+`connect` works for every service, also for GitHub, Linear and Jira. **Only a person can sign in at the service.** As an agent you get exit code 9 and the link in `error.needs_person.url`: show the whole link to the user, and run the same command again when they say it is done. The link opens a page of Blink that names the service, the project and the key that asked; its button goes on to the service. It then says which account came. `--besides ada@acme.com` asks for one more account.
+
+**Tell the user whose account it is before you switch one on.** On means that the project's code acts as that person, with everything they allowed, for everybody who uses the app. So check who is asking in every route that calls a connector. Switching, connecting and disconnecting take the permission `admin` of an API key; without it you get a link that asks for it.
+
+**Calling a service takes the permission `accounts` of an API key.** Without it a call answers `KEY_PERMISSION_NEEDED` and does nothing: show the user `needs_person.url`, and add `--wait` to go on by itself once they allowed it. Listing what is connected needs nothing.
 
 ## SDK Usage
 
@@ -75,7 +86,7 @@ sent.account_id // the account that answered (SDK 3.0.9 and 2.12.13 on; not part
 - **CLI:** `--account <id>`. **MCP:** `accountId`. **HTTP (`/v1/connectors/<provider>/execute`):** `account_id` at the top level of the body, not inside `params`.
 - An account that isn't connected fails. Blink never uses another one instead.
 - With two or more connected, always name one before a write, or a message can leave from the wrong account.
-- The IDs: `blink connector status --json`, MCP's `blink_connector_linked`, or the project's Connectors page, `https://developers.blink.new/project/<project id>/connectors`.
+- The IDs: `blink connector accounts`, MCP's `blink_connector_linked`, or the project's Connectors page, `https://developers.blink.new/project/<project id>/connectors`.
 
 ## Available Providers
 
@@ -141,12 +152,12 @@ LinkedIn and X (Twitter) also have commands of their own: `blink linkedin --help
 
 | Code | Meaning |
 |------|---------|
-| `CONNECTOR_NOT_CONNECTED` | User hasn't authorized this provider |
+| `CONNECTOR_NOT_CONNECTED` | Nobody has connected an account: `blink connector connect <service>` |
 | `CONNECTOR_ACCOUNT_NOT_FOUND` | The call named an `account_id` nobody connected. Use the ID of a connected account |
 | `CONNECTOR_ACCOUNT_CONFLICT` | The call named two different accounts. Pass `account_id` once |
 | `CONNECTOR_ACCOUNT_MISPLACED` | On `/v1`, `account_id` stood inside `params`. Move it to the top level of the body |
 | `CONNECTOR_ACCOUNT_WRONG_ROUTE` | The named account works, but not on this older route. Call `/v1/connectors/{provider}/execute`, as the hint says |
-| `CONNECTOR_DISABLED` | Switched off for this project. A person switches it on at `https://developers.blink.new/project/<project id>/connectors`. GitHub, Linear, Jira and the others that page leaves out: see Prerequisites |
+| `CONNECTOR_DISABLED` | Switched off for this project: `blink connector on <service>`, after you told the user whose account it opens |
 | `MISSING_SCOPE` | Reconnect with additional permissions |
 | `*_API_ERROR` | Upstream API error (e.g. `SLACK_API_ERROR`) |
 
