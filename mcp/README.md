@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (92)
+## Tools (95)
 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
@@ -159,9 +159,12 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_queue_dlq_retry` — Send a dead task again
 
 ### Storage
-- `blink_storage_list` — List files
+- `blink_storage_list` — List a folder, or every file below it
+- `blink_storage_upload` — Upload a file or text; says who can read it
+- `blink_storage_download` — Save a stored file on this computer
 - `blink_storage_url` — Get a link to a file: permanent for a public one, 15 minutes for a private one
-- `blink_storage_delete` — Delete a file
+- `blink_storage_move` — Move, rename, make public or private; a file or a whole folder
+- `blink_storage_delete` — Delete files or a whole folder, after a yes
 
 ### Realtime
 - `blink_realtime_publish` — Publish an event to a channel

@@ -27,6 +27,8 @@ function getToken(path: string): string {
 interface RequestOpts {
   method?: string
   body?: unknown
+  /** A file with its fields, instead of `body`. */
+  form?: FormData
 }
 
 // Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step.
@@ -67,7 +69,7 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
   const token = authToken ?? getToken(path)
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
-  let body: string | undefined
+  let body: string | FormData | undefined = opts.form
   if (opts.body) {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(opts.body)
@@ -191,7 +193,8 @@ async function forgetSecretKey(dataSpaceId: string, refused: string): Promise<vo
 async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
   const res = await appRequest(`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
-    body: { type: 'secret' },
+    // Never the permanent key, which Blink shows once and which would be lost here.
+    body: { type: 'secret', temporary: true },
   }) as any
   const key = res?.key
   if (!key || typeof key !== 'string') {
@@ -218,6 +221,12 @@ export async function projectResourcesRequest(
     await forgetSecretKey(dataSpaceId, key)
     return send(await getSecretKey(dataSpaceId))
   }
+}
+
+/** Blink's own API gets the project's credential. A signed link to the storage provider needs none, so it gets none. */
+export async function projectCredentialHeader(projectId: string, url: string): Promise<Record<string, string>> {
+  if (new URL(url).origin !== new URL(API_URL).origin) return {}
+  return { Authorization: `Bearer ${await getSecretKey(await resolveDataSpaceId(projectId))}` }
 }
 
 export function getProjectId(): string {
