@@ -21,6 +21,7 @@ import { phoneTools } from './phone.js'
 import { versionTools } from './versions.js'
 import { deployTools } from './deploy.js'
 import { accountTools } from './account.js'
+import { supportTools } from './support.js'
 import { apiKeyTools } from './api-keys.js'
 import { planTools } from './plan.js'
 import { ownedDomainTools } from './owned-domains.js'
@@ -53,6 +54,7 @@ export const allTools = {
   ...versionTools,
   ...deployTools,
   ...accountTools,
+  ...supportTools,
   ...apiKeyTools,
   ...planTools,
   ...ownedDomainTools,

@@ -3,7 +3,7 @@ name: blink-notifications
 description: Send emails (HTML/text, attachments, cc/bcc), SMS messages, and manage phone numbers for AI calling. Platform-provided — no API keys needed.
 metadata:
   short: "Email, SMS, phone numbers"
-  commands: "notify sms phone"
+  commands: "notify sms phone email"
 ---
 
 ## Getting Started
@@ -78,6 +78,29 @@ await blink.notifications.email({
 | `attachments` | array | No | File attachments (url + filename) |
 
 *Either `html` or `text` required (both recommended for deliverability)
+
+### From your own domain
+
+Emails come from `noreply@<8 letters>.blink-email.com` until the project has an email domain. That needs the Business plan (from $40 a month), Pro or Max, and can cost credits once. Tell the user the price first: the command says it and does nothing without `--yes`.
+
+```bash
+blink email domains add example.com --from hello@example.com --name "Acme"   # the price, then the DNS records
+blink email domains records example.com                                      # which records were found
+blink email domains verify example.com --wait                                # until it is verified
+blink email senders add support@example.com --name "Acme support"
+blink email senders set support@example.com --default                        # sign-in emails come from it too
+blink email test --to you@example.com                                        # three an hour
+blink email look set --brand-name "Acme" --logo ./logo.png --on              # how sign-in emails look
+```
+
+### Did it arrive?
+
+```bash
+blink email sent --problems                                  # what did not arrive in the last 30 days, and why
+blink email sent --problems --fields status,reason --json    # without addresses
+```
+
+The addresses belong to the app's users. Ask only for the fields you need, and don't copy them anywhere.
 
 ## SMS
 
