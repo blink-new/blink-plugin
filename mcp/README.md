@@ -215,7 +215,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_domains_verify` — Check its DNS and certificate, or wait until it opens
 - `blink_domains_set_dns` — Get its DNS records added: one link where a person signs in at the DNS provider, or the records
 - `blink_domains_set` — Make it the main address, or let the site live at www
-- `blink_domains_search` — Search domains to buy
+- `blink_domains_search` — Search domains to buy: a whole name first, then the same word under other endings
 - `blink_domains_remove` — Remove a domain
 - `blink_domains_purchase` — Buy a domain with the card on file. The price comes first (Starter plan or higher)
 - `blink_domains_connect` — Connect a domain bought on Blink, by name
