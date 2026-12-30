@@ -1,6 +1,6 @@
-import { realpathSync, statSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findBuildDirs, isInside } from '../shared/build-folder.js'
 
@@ -61,4 +61,28 @@ export async function folderToSend(asked?: string): Promise<{ folder: string; pr
   if (!project) throw new Error(`${named} is outside the project (${projects.join(', ')}), so nothing was sent. Only a folder inside it can be deployed.`)
   if (relative(project, folder).split(sep).some(NEVER)) throw new Error(`${named} is no build output, so nothing was sent. Name the folder your build made.`)
   return { folder, project }
+}
+
+/** A file a tool was asked to send. The same limits as for a folder. */
+export async function fileToSend(asked: string): Promise<string> {
+  const projects = await projectFolders()
+  if (!projects.length) throw new Error(NO_PROJECT)
+  const named = projects.map((project) => resolve(project, asked)).find((path) => statSync(path, { throwIfNoEntry: false })?.isFile())
+  if (!named) throw new Error(`File not found: ${asked}. Paths count from ${projects.join(' or ')}.`)
+  const file = realpathSync(named)
+  const project = projects.find((p) => isInside(p, file))
+  if (!project || relative(project, file).split(sep).some(NEVER)) throw new Error(`${named} is not a file of the project that may be sent (${projects.join(', ')}), so nothing was sent.`)
+  return file
+}
+
+/** Where a tool may save a file: a new one, inside the project. Never over one that is there. */
+export async function placeToSave(asked: string): Promise<string> {
+  const projects = await projectFolders()
+  if (!projects.length) throw new Error(NO_PROJECT)
+  const wanted = resolve(projects[0], asked)
+  const folder = real(dirname(wanted))
+  if (!folder || !projects.some((project) => isInside(project, folder))) throw new Error(`${wanted} is not in a folder of the project (${projects.join(', ')}), so nothing was saved.`)
+  const file = join(folder, basename(wanted))
+  if (existsSync(file)) throw new Error(`${file} is there already, and nothing was changed. Name another file.`)
+  return file
 }
