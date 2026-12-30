@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { ApiError, appRequest } from '../lib/api.js'
+import { ApiError, appRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { connectorAccountTools } from './connector-accounts.js'
 import { githubLinkTools } from './github-link.js'
@@ -117,6 +118,24 @@ async function saveTableRule({ projectId: id, table, ...rule }: z.infer<typeof t
 }
 
 /** Sign-in, who may read and write what, connected accounts, GitHub. */
+interface PolicyPlan { changes: Array<{ path: string; from: unknown; to: unknown }>; opens: string | null; version: string; data_space_id: string }
+
+/** The name of what was shown: every change, what opens, and the rules it looked at. A second call saves that or nothing. */
+const nameOf = (plan: PolicyPlan) => createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 16)
+
+/** Looks first, always: the save is only for a plan that came from here and still holds. */
+async function applyPolicy({ projectId: id, policy, plan: agreed }: { projectId: string; policy: Record<string, unknown>; plan?: string }) {
+  const plan = await appRequest(`${securityPath(id)}/plan`, { body: { policy } }) as PolicyPlan
+  const { changes, opens, version, data_space_id: space } = plan
+  if (!changes.length) return { saved: false, changes, next: 'The project has these rules already. Nothing was changed.' }
+  if (agreed === undefined) {
+    return { saved: false, changes, people_without_an_account_then_reach: opens, plan: nameOf(plan), next: 'Nothing was changed yet. Show the user the changes and what opens. If they agree, call this tool again with the same policy and this plan.' }
+  }
+  if (agreed !== nameOf(plan)) throw new ToolRefusal('POLICY_STALE', 'This plan is not what the policy would change now. Nothing was changed.', 'Call the tool again without plan, and show the user the changes it names.')
+  const saved = await appRequest(`${securityPath(id)}?${new URLSearchParams({ data_space: space })}`, { method: 'PUT', body: { policy, version } }) as { version: string }
+  return { saved: true, changes, people_without_an_account_then_reach: opens, version: saved.version }
+}
+
 export const connectionTools = {
   ...connectorAccountTools,
   ...githubLinkTools,
@@ -162,6 +181,15 @@ export const connectionTools = {
     description: 'Set who can read and write one database table from the app. A side you leave out keeps its rule. The backend always reads and writes everything. A new table without a rule follows the rule for all others (blink_security_get). read public and write public_insert open it to people without an account, so ask the user first.',
     inputSchema: tableInput,
     execute: saveTableRule,
+  },
+  blink_security_apply: {
+    description: "Save a project's whole security policy at once. Take `policy` from blink_security_get, change it and send all of it: a table's rule that is not in it is taken away, and an unknown field is refused by its name. The first call changes nothing: it shows every change, what people without an account could then reach, and a `plan`. Ask the user, then call it again with the same policy and that plan. For one table or one module use blink_security_table or blink_security_set.",
+    inputSchema: z.object({
+      projectId,
+      policy: z.record(z.string(), z.unknown()).describe('The whole policy: version, defaults and modules'),
+      plan: z.string().optional().describe('From the first answer, once the user agreed. Saves exactly what it showed, or nothing'),
+    }),
+    execute: applyPolicy,
   },
   blink_security_rls: {
     description: "Set the rule for tables without one of their own. owner: each person reads and writes only their own rows. none: signed-in people read and write every row.",

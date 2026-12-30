@@ -80,7 +80,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (239)
+## Tools (240)
 
 ### Guides
 
@@ -368,6 +368,7 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
+- `blink_security_apply` — Save the whole policy at once, after showing what it changes
 - `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace, with a saved login to it
 - `blink_workspace_switch` — Work in another workspace from now on
