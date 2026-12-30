@@ -83,6 +83,7 @@ describe('workspaces', () => {
   it('switch really switches, for the tools and for the CLI, and forgets the project keys of the workspace before', async () => {
     save(AND_B)
     replies['POST /api/project/shop/api-keys/reveal'] = () => Response.json({ key: 'blnk_wt_1' })
+    keys.blnk_wt_1 = 'wsp_a'
     replies['GET /api/projects/shop/data-space'] = () => Response.json({ dataSpaceId: 'shop' })
     const core = { BLINK_APIS_URL: blink.url.origin }
     const [, switched, , who] = await calls([['blink_storage_list', { projectId: 'shop' }], ['blink_workspace_switch', { workspace: 'two' }], ['blink_storage_list', { projectId: 'shop' }], ['blink_whoami', {}]], core)
