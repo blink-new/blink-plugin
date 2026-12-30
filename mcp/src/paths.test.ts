@@ -49,8 +49,11 @@ describe('no id leads a tool to another address', () => {
       // What it asks before, or beside, the address this text is in.
       const others = new Set(usual.filter((request) => !decodeURIComponent(request).includes(value)))
       if (others.size === new Set(usual).size) continue
+      // An empty text in a field that can be left out is the same as leaving it out.
+      const { [field]: _, ...rest } = input
+      const without = new Set(shape[field].isOptional() ? await requestsOf(tool, rest) : [])
       for (const wrong of WRONG) {
-        const strange = (await requestsOf(tool, { ...input, [field]: wrong })).filter((request) => !others.has(request))
+        const strange = (await requestsOf(tool, { ...input, [field]: wrong })).filter((request) => !others.has(request) && !(wrong === '' && without.has(request)))
         // A name a person chose may hold a slash and the like; then it stays one encoded part of the same address.
         const same = usual.map((request) => request.replace(encodeURIComponent(value), encodeURIComponent(wrong)))
         expect({ field, wrong, strange: strange.filter((request) => !(field === 'name' && /[^.\s]/.test(wrong.replace(/%2e/g, '.')) && same.includes(request))) }).toEqual({ field, wrong, strange: [] })
