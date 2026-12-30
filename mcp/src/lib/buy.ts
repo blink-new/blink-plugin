@@ -19,7 +19,7 @@ function priceOf(quote: Priced) {
 
 /** Asked for again after a person paid for it on the page: what is there, and nothing is charged. */
 function alreadyThere(error: unknown) {
-  const purchase = error instanceof ApiError && error.code === 'ALREADY_ADDED' ? (error.details as { purchase?: Purchase } | undefined)?.purchase : undefined
+  const purchase = error instanceof ApiError && error.code === 'ALREADY_ADDED' ? (error.body?.details as { purchase?: Purchase } | undefined)?.purchase : undefined
   if (!purchase) throw error
   return { bought: false, already: true, purchaseId: purchase.id, charged_before_usd: purchase.total_usd, ...purchase.result, next: 'It was paid before and is there. Nothing was charged now, so tell the user that it is done. Only when they want the same amount once more: call this tool again with again: true.' }
 }
