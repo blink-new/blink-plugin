@@ -55,6 +55,16 @@ describe('API keys', () => {
     expect(keys[3]).toMatchObject({ id: 'wak_mk', kind: 'management' })
   }, 20_000)
 
+  it('the log goes page by page, and reads a key that has ended by its id', async () => {
+    const entry = { id: 'wke_1', at: '2026-12-30T20:00:00Z', action: 'domain.buy', did: 'Buy a domain', allowed: false, about: ['acme.com'], price_usd: 12.99 }
+    for (const id of ['wak_ci', 'wak_gone']) replies[`GET /api/workspace/api-keys/${id}/log`] = () => Response.json({ name: 'CI', key_prefix: 'blnk_ak_aaaa...', entries: [entry], next: 'wke_1' })
+    expect(await call('blink_api_key_log', { key: 'ci' })).toEqual({ id: 'wak_ci', name: 'CI', key_prefix: 'blnk_ak_aaaa...', entries: [entry], next_cursor: 'wke_1' })
+    expect(seen.at(-1)!.path).toBe('/api/workspace/api-keys/wak_ci/log?limit=20')
+    seen.length = 0
+    expect((await call('blink_api_key_log', { key: 'wak_gone', limit: 5, cursor: 'wke_2' })).id).toBe('wak_gone')
+    expect(seen.map((one) => one.path)).toEqual(['/api/workspace/api-keys/wak_gone/log?limit=5&after=wke_2'])
+  }, 20_000)
+
   it('a new key is in a private file and never in the answer', async () => {
     const made = await call('blink_api_key_create', { name: 'CI', limitUsd: 20, models: ['openai/*'], permissions: ['buy'] })
     expect(JSON.stringify(made)).not.toContain('blnk_ak_secret')

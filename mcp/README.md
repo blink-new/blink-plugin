@@ -80,7 +80,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (239)
+## Tools (240)
 
 ### Guides
 
@@ -106,6 +106,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_support_reply` — Write again on a ticket
 ### API keys
 - `blink_api_key_list` — What each key may do, its limits, what it spent, and what stops it
+- `blink_api_key_log` — What a key did with its permissions, and what it was refused
 - `blink_api_key_create` — Make a key, with limits; it is saved in a private file, never shown
 - `blink_api_key_update` — Rename, limit, pause or resume a key
 - `blink_api_key_delete` — End a key, and the ones it made if you say so
