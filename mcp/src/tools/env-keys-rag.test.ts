@@ -144,7 +144,7 @@ describe('project keys', () => {
 
   it('a key that encrypts data in the backend stays, and nothing here can say that losing the data is fine', async () => {
     replies[`POST ${KEYS}/rotate`] = { status: 409, body: { error: 'This key encrypts data in the project’s backend.', code: 'KEY_ENCRYPTS_DATA', hint: 'First read the data out and store it again.' } }
-    await expect(call('blink_project_keys_rotate', { type: 'secret', show: true, acceptDataLoss: true, confirm: true })).rejects.toMatchObject({ code: 'KEY_ENCRYPTS_DATA', hint: expect.stringContaining('read the data out') })
+    await expect(call('blink_project_keys_rotate', { type: 'secret', show: true, acceptDataLoss: true, confirm: true })).rejects.toMatchObject({ code: 'KEY_ENCRYPTS_DATA', body: { hint: expect.stringContaining('read the data out') } })
     expect(changes().map((s) => s.body)).toEqual([{ type: 'secret' }])
   })
 
