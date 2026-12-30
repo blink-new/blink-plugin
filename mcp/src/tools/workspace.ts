@@ -34,29 +34,23 @@ export const workspaceTools = {
       appRequest(`/api/project/${projectId}/security`),
   },
   blink_security_set: {
-    description: 'Set require_auth for a specific module (db, ai, storage, realtime, rag)',
+    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table.',
     inputSchema: z.object({
       projectId: z.string(),
-      module: z.string().describe('db, ai, storage, realtime, rag'),
-      requireAuth: z.boolean(),
+      module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
+      requireAuth: z.boolean().optional(),
+      dailyAiCredits: z.number().int().positive().optional(),
     }),
-    execute: async (input: { projectId: string; module: string; requireAuth: boolean }) => {
-      // The security PUT endpoint requires the full policy object (version + defaults + modules).
-      // Fetch current policy, merge the module change, then PUT the complete valid policy.
-      const current = await appRequest(`/api/project/${input.projectId}/security`) as any
-      const base = current?.policy ?? { version: 1, defaults: { require_auth: true }, modules: {} }
-      const merged = {
-        ...base,
-        version: 1,
-        defaults: base.defaults ?? { require_auth: true },
-        modules: {
-          ...base.modules,
-          [input.module]: { ...(base.modules?.[input.module] ?? {}), require_auth: input.requireAuth },
-        },
-      }
+    execute: async (input: { projectId: string; module?: string; requireAuth?: boolean; dailyAiCredits?: number }) => {
+      if (!input.module !== (input.requireAuth === undefined)) throw new Error('module and requireAuth go together. Nothing was changed.')
+      if (!input.module && !input.dailyAiCredits) throw new Error('Name what to change. Nothing was changed.')
+      // PATCH leaves everything it does not name as it is stored. The policy a GET shows can differ from the stored one, so it never goes back whole.
       return appRequest(`/api/project/${input.projectId}/security`, {
-        method: 'PUT',
-        body: { policy: merged },
+        method: 'PATCH',
+        body: {
+          ...(input.module && { module: input.module, require_auth: input.requireAuth }),
+          ...(input.dailyAiCredits && { ai_daily_credits_per_user: input.dailyAiCredits }),
+        },
       })
     },
   },
