@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { z } from 'zod'
-import { appRequest } from '../lib/api.js'
+import { appAnswer, appRequest, fileNameIn } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { addWithProof } from '../lib/dns-proof.js'
 import { fileToWrite } from '../lib/project-folder.js'
@@ -38,8 +38,9 @@ export const backendVersionTools = {
     inputSchema: z.object({ projectId: z.string(), deployId: deployId.optional().describe('Default: the newest'), file: z.string().optional().describe('Where to save it, inside the project') }),
     execute: async (input: { projectId: string; deployId?: string; file?: string }) => {
       const named = input.file && await fileToWrite(input.file)
-      const { bytes, name } = await appRequest(`${deploys(input.projectId)}/download${input.deployId ? `?deployId=${encodeURIComponent(input.deployId)}` : ''}`, { file: true }) as { bytes: Buffer; name?: string }
-      const file = named || await fileToWrite(name ?? 'backend.zip')
+      const res = await appAnswer(`${deploys(input.projectId)}/download${input.deployId ? `?deployId=${encodeURIComponent(input.deployId)}` : ''}`)
+      const bytes = Buffer.from(await res.arrayBuffer())
+      const file = named || await fileToWrite(fileNameIn(res) ?? 'backend.zip')
       writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
       return { file, bytes: bytes.length }
     },

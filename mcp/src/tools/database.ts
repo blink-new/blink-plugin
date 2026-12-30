@@ -8,7 +8,7 @@ import { at } from '../shared/api-path.js'
 const MAX_BODY_BYTES = 1024 * 1024
 
 type DatabaseEnv = 'production' | 'staging'
-const env = z.enum(['production', 'staging']).optional().describe('staging uses the staging database, a separate copy made on the Database page of the console. Default: production, the live database')
+const env = z.enum(['production', 'staging']).optional().describe('staging uses the staging database, a second one made with blink_db_staging. Default: production, the live database')
 
 function dbRequest(projectId: string, sql: string, env?: DatabaseEnv) {
   if (Buffer.byteLength(JSON.stringify({ sql })) > MAX_BODY_BYTES) {
