@@ -29,6 +29,7 @@ import { projectDataTools } from './project-data.js'
 import { connectionTools } from './connections.js'
 import { shipTools } from './ship.js'
 import { aiGatewayTools } from './ai-gateway.js'
+import { aiWorkspaceTools } from './ai-workspace.js'
 
 export const allTools = {
   ...guideTools,
@@ -61,4 +62,5 @@ export const allTools = {
   ...connectionTools,
   ...shipTools,
   ...aiGatewayTools,
+  ...aiWorkspaceTools,
 }

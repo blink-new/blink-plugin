@@ -11,15 +11,17 @@ import { paid } from './ai.js'
 
 type Reply = Record<string, any>
 type Query = Record<string, string | number | boolean | undefined>
-const given = (body: Reply): Reply => Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined))
-const withQuery = (path: string, query: Query = {}): string => {
+export const given = (body: Reply): Reply => Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined))
+export const withQuery = (path: string, query: Query = {}): string => {
   const params = new URLSearchParams(Object.entries(query).flatMap(([name, value]) => (value === undefined || value === '' ? [] : [[name, String(value)]])))
   return params.size ? `${path}?${params}` : path
 }
 const core = (path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }) => resourcesRequest(`/api/v1/ai${path}`, opts) as Promise<Reply>
 /** The console's own routes. The key belongs to one workspace, so none is named. */
-const gateway = (path: string, opts?: { method?: string; body?: unknown }) => appRequest(`/api/ai-gateway${path}`, opts) as Promise<Reply>
-const at = (id: string) => encodeURIComponent(id)
+export const gateway = (path: string, opts?: { method?: string; body?: unknown }) => appRequest(`/api/ai-gateway${path}`, opts) as Promise<Reply>
+export const at = (id: string) => encodeURIComponent(id)
+/** Everybody's calls instead of those of the person the key belongs to. */
+export const everyoneInput = { everyone: z.boolean().optional().describe('true: the whole workspace’s, for an owner or admin whose key has the admin permission') }
 
 // ── Finding a model ──────────────────────────────────────────────────────────
 
@@ -124,15 +126,15 @@ function moment(value: string | undefined): string | undefined {
 const filterInput = {
   since: z.string().optional().describe('24h, 7d, 2w or a date'), until: z.string().optional(),
   model: z.string().optional(), provider: z.string().optional(), type: kindInput.optional(), status: z.enum(['ok', 'failed', 'aborted', 'refused']).optional(),
-  keyId: z.string().optional(), projectId: z.string().optional(), app: z.string().optional(), session: z.string().optional(), tags: z.record(z.string(), z.string()).optional().describe('{ "team": "search" }'),
+  keyId: z.string().optional(), projectId: z.string().optional(), app: z.string().optional(), session: z.string().optional(), tags: z.record(z.string(), z.string()).optional().describe('{ "team": "search" }'), ...everyoneInput,
 }
-interface Filters { since?: string; until?: string; model?: string; provider?: string; type?: keyof typeof KINDS; status?: string; keyId?: string; projectId?: string; app?: string; session?: string; tags?: Record<string, string> }
+interface Filters { since?: string; until?: string; model?: string; provider?: string; type?: keyof typeof KINDS; status?: string; keyId?: string; projectId?: string; app?: string; session?: string; tags?: Record<string, string>; everyone?: boolean }
 const tagged = (tags: Filters['tags']) => Object.fromEntries(Object.entries(tags ?? {}).map(([name, value]) => [`tag:${name}`, value]))
-const listQuery = (f: Filters): Query => ({ from: moment(f.since), to: moment(f.until), model: f.model, provider: f.provider, type: f.type && KINDS[f.type], status: f.status, key_id: f.keyId, project_id: f.projectId, app: f.app, session: f.session, ...tagged(f.tags) })
+const listQuery = (f: Filters): Query => ({ from: moment(f.since), to: moment(f.until), model: f.model, provider: f.provider, type: f.type && KINDS[f.type], status: f.status, key_id: f.keyId, project_id: f.projectId, app: f.app, session: f.session, everyone: f.everyone, ...tagged(f.tags) })
 
 const BY: Record<string, string> = { model: 'model', provider: 'provider', key: 'api_key_id', project: 'project', app: 'app', person: 'user', type: 'api_type', status: 'status', preset: 'preset', session: 'session_id', end_user: 'external_user', error: 'error_code' }
 const spendInput = z.object({
-  by: z.array(z.string()).max(2).optional().describe(`What to split by: ${Object.keys(BY).join(', ')} or tag:<name>. Default model`),
+  by: z.array(z.string()).max(2).optional().describe(`What to split by: ${Object.keys(BY).join(', ')} or tag:<name>, label:<name>. Default model`),
   per: z.enum(['hour', 'day', 'week', 'month']).optional().describe('A row for each. Days are UTC'),
   metrics: z.array(z.string()).optional().describe('Default total_usage (dollars), request_count, tokens_total, failed_rate. Others: p95_latency, avg_throughput, cache_savings, units, …'),
   ...filterInput, limit: z.number().int().max(1000).optional().describe('Rows. Default 100'),
@@ -144,11 +146,11 @@ async function spend(input: z.infer<typeof spendInput>) {
     metrics, dimensions: (input.by ?? ['model']).map((one) => BY[one] ?? one), granularity: input.per, limit: input.limit ?? 100, order_by: input.per ? undefined : { field: metrics[0], direction: 'desc' },
     filters: Object.entries(fields).flatMap(([field, value]) => (value ? [{ field, operator: 'eq', value }] : [])), time_range: { start: moment(input.since ?? '30d'), end: moment(input.until) ?? new Date().toISOString() },
   })
-  const { answers: [answer] } = await gateway('/analytics', { body: { queries: [query] } })
+  const { answers: [answer] } = await gateway('/analytics', { body: given({ queries: [query], everyone: input.everyone }) })
   if (answer.error) throw new ToolRefusal('BAD_QUESTION', answer.error, 'Change by, metrics or the time, and ask again.')
   // Ids say nothing to a person, so each row has the name beside it.
   const rows = (answer.rows as Reply[]).map((one) => Object.fromEntries(Object.entries(one).map(([name, value]) => [name, answer.labels?.[name]?.[value] ?? value])))
-  return { rows, truncated: answer.truncated, of: 'the calls of the person this key belongs to' }
+  return { rows, truncated: answer.truncated, of: input.everyone ? 'the whole workspace’s calls' : 'the calls of the person this key belongs to' }
 }
 
 // ── Batches ──────────────────────────────────────────────────────────────────
@@ -187,7 +189,21 @@ async function startBatch(input: z.infer<typeof batchInput>) {
 const withoutResults = ({ results: _results, ...batch }: Reply) => batch
 
 const answerIn = (one: Reply) => one.response?.body?.choices?.[0]?.message?.content ?? one.error ?? one.response?.body?.error ?? one.response?.body ?? one
-async function batchResults({ id, saveTo, overwrite, cursor }: { id: string; saveTo?: string; overwrite?: boolean; cursor?: string }) {
+/** Somebody else's come as one file, by a link that opens for five minutes. */
+async function theirResults(id: string, saveTo: string | undefined, overwrite: boolean | undefined) {
+  const place = placeFor(saveTo, overwrite)
+  const { url } = await gateway(withQuery(`/batches/${at(id)}/results`, { everyone: true }))
+  const res = await fetch(url)
+  if (!res.ok) throw new ToolRefusal('RESULTS_UNREADABLE', `The answers could not be read (HTTP ${res.status}).`, 'Call this tool again.')
+  const text = await res.text()
+  const lines = text.split('\n').filter((line) => line.trim())
+  if (place) return { file: save(place, text), answers: lines.length }
+  const shown = lines.slice(0, 50).map((line) => JSON.parse(line) as Reply)
+  return { answers: shown.map((one) => ({ custom_id: one.custom_id, answer: answerIn(one) })), found: lines.length, ...(lines.length > 50 && { next: 'Pass saveTo to get all of them.' }) }
+}
+
+async function batchResults({ id, saveTo, overwrite, cursor, everyone }: { id: string; saveTo?: string; overwrite?: boolean; cursor?: string; everyone?: boolean }) {
+  if (everyone) return theirResults(id, saveTo, overwrite)
   const page = (from?: string) => core(withQuery(`/batches/${at(id)}/results`, { cursor: from, limit: saveTo ? 500 : 50 }))
   if (!saveTo) { const { data, next_cursor } = await page(cursor); return { answers: data.map((one: Reply) => ({ custom_id: one.custom_id, answer: answerIn(one) })), next_cursor } }
   const place = placeFor(saveTo, overwrite) as string
@@ -255,11 +271,12 @@ export const aiGatewayTools = {
     },
   },
   blink_ai_history: {
-    description: 'AI model calls that were made, newest first, or everything about one by its id: tokens, cost, every provider tried. Not phone calls. Shows the calls of the person this key belongs to.',
-    inputSchema: z.object({ id: z.string().optional().describe('One call, such as gen-1766840400123-…'), content: z.boolean().optional().describe('With id: what was said, if the workspace keeps prompts and this key made the call'), ...filterInput, limit: z.number().int().max(200).optional().describe('Default 20'), cursor: z.string().optional() }),
+    description: 'AI model calls that were made, newest first, or everything about one by its id: tokens, cost, every provider tried. Not phone calls. Shows the calls of the person this key belongs to, unless everyone is true.',
+    inputSchema: z.object({ id: z.string().optional().describe('One call, such as gen-1766840400123-…'), content: z.boolean().optional().describe('With id: what was said, if the workspace keeps prompts and this key made the call (or with everyone)'), ...filterInput, limit: z.number().int().max(200).optional().describe('Default 20'), cursor: z.string().optional() }),
     execute: async (input: Filters & { id?: string; content?: boolean; limit?: number; cursor?: string }) => {
       if (!input.id) return gateway(withQuery('/generations', { ...listQuery(input), limit: input.limit ?? 20, cursor: input.cursor }))
-      const [{ data }, content] = await Promise.all([gateway(`/generations/${at(input.id)}`), input.content ? core(withQuery('/generation/content', { id: input.id })) : undefined])
+      const said = () => (input.everyone ? gateway(withQuery('/content', { id: input.id })) : core(withQuery('/generation/content', { id: input.id })))
+      const [{ data }, content] = await Promise.all([gateway(withQuery(`/generations/${at(input.id)}`, { everyone: input.everyone })), input.content ? said() : undefined])
       return { ...data, ...(content && { content: content.data }) }
     },
   },
@@ -273,34 +290,37 @@ export const aiGatewayTools = {
     description: 'Charts saved in the console: list them, save one, rename or share it, delete it',
     inputSchema: z.object({
       action: z.enum(['list', 'save', 'update', 'delete']).optional().describe('Default list'), id: z.string().optional().describe('For update and delete'), name: z.string().optional(), shared: z.boolean().optional().describe('Everyone in the workspace sees it'),
-      metric: z.string().optional().describe('Default total_usage'), by: z.string().optional().describe('Default model'), per: z.enum(['hour', 'day', 'week', 'month']).optional(), days: z.number().int().optional().describe('Default 30'), ...confirmInput,
+      metric: z.string().optional().describe('Default total_usage'), by: z.string().optional().describe('Default model'), per: z.enum(['hour', 'day', 'week', 'month']).optional(), days: z.number().int().optional().describe('Default 30'), ...everyoneInput, ...confirmInput,
     }),
-    execute: async (input: { action?: string; id?: string; name?: string; shared?: boolean; metric?: string; by?: string; per?: string; days?: number; confirm?: boolean }) => {
+    execute: async (input: { action?: string; id?: string; name?: string; shared?: boolean; metric?: string; by?: string; per?: string; days?: number; everyone?: boolean; confirm?: boolean }) => {
       if (!input.action || input.action === 'list') return gateway('/charts')
       const metric = input.metric ?? 'total_usage', by = input.by ?? 'model'
       if (input.action === 'save') return gateway('/charts', { body: { name: input.name, shared: !!input.shared, config: { metric, by: BY[by] ?? by, then: null, per: input.per ?? null, shape: 'bars', top: 10, rank: metric, filters: [], range: `${input.days ?? 30}d` } } })
       if (!input.id) throw new ToolRefusal('NO_CHART', 'Which chart?', 'Pass its id from the list.')
-      if (input.action === 'update') return gateway(`/charts/${at(input.id)}`, { method: 'PATCH', body: given({ name: input.name, shared: input.shared }) })
+      if (input.action === 'update') return gateway(`/charts/${at(input.id)}`, { method: 'PATCH', body: given({ name: input.name, shared: input.shared, everyone: input.everyone }) })
       confirmed('This deletes the chart, for everyone it is shared with.', input)
-      return gateway(`/charts/${at(input.id)}`, { method: 'DELETE' })
+      return gateway(withQuery(`/charts/${at(input.id)}`, { everyone: input.everyone }), { method: 'DELETE' })
     },
   },
   blink_ai_batch_create: { description: 'Send up to 1,000 text requests as one batch: answered within 24 hours, at the model’s lower batch price', inputSchema: batchInput, execute: startBatch },
   blink_ai_batches: {
     description: 'How far a batch is and what it cost, by its id, or all your batches',
-    inputSchema: z.object({ id: z.string().optional(), after: z.string().optional().describe('Go on after this id'), limit: z.number().int().max(100).optional() }),
-    execute: async (input: { id?: string; after?: string; limit?: number }) => (input.id ? withoutResults(await core(`/batches/${at(input.id)}`)) : core(withQuery('/batches', { after: input.after, limit: input.limit }))),
+    inputSchema: z.object({ id: z.string().optional(), after: z.string().optional().describe('Go on after this id'), limit: z.number().int().max(100).optional(), ...everyoneInput }),
+    execute: async ({ id, ...page }: { id?: string; after?: string; limit?: number; everyone?: boolean }) => {
+      if (page.everyone) return gateway(withQuery(id ? `/batches/${at(id)}` : '/batches', page))
+      return id ? withoutResults(await core(`/batches/${at(id)}`)) : core(withQuery('/batches', page))
+    },
   },
   blink_ai_batch_results: {
     description: 'The answers of a batch: 50 at a time, or all of them into a .jsonl file with saveTo',
-    inputSchema: z.object({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Full path of a .jsonl file'), overwrite: z.boolean().optional() }),
+    inputSchema: z.object({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Full path of a .jsonl file'), overwrite: z.boolean().optional(), ...everyoneInput }),
     execute: batchResults,
   },
-  blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.object({ id: z.string() }), execute: async ({ id }: { id: string }) => withoutResults(await core(`/batches/${at(id)}/cancel`, { method: 'POST' })) },
+  blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.object({ id: z.string(), ...everyoneInput }), execute: async ({ id, everyone }: { id: string; everyone?: boolean }) => (everyone ? gateway(`/batches/${at(id)}/cancel`, { method: 'POST', body: { everyone } }) : withoutResults(await core(`/batches/${at(id)}/cancel`, { method: 'POST' }))) },
   blink_ai_batch_delete: {
     description: 'Delete a batch that has ended, with its answers',
-    inputSchema: z.object({ id: z.string(), ...confirmInput }),
-    execute: async (input: { id: string; confirm?: boolean }) => { confirmed(`This deletes batch ${input.id} and its answers. What it cost stays in the numbers.`, input); return gateway(`/batches/${at(input.id)}`, { method: 'DELETE' }) },
+    inputSchema: z.object({ id: z.string(), ...everyoneInput, ...confirmInput }),
+    execute: async (input: { id: string; everyone?: boolean; confirm?: boolean }) => { confirmed(`This deletes batch ${input.id} and its answers. What it cost stays in the numbers.`, input); return gateway(withQuery(`/batches/${at(input.id)}`, { everyone: input.everyone }), { method: 'DELETE' }) },
   },
   blink_ai_presets: {
     description: 'Presets: a model, its options and a system prompt under one name. All of them, or one with what it holds and its versions.',

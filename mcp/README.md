@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (117)
+## Tools (122)
 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
@@ -211,6 +211,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_ai_preset_restore` — Bring one back, or an older version
 - `blink_ai_preset_delete` — Delete one
 - `blink_ai_balance` — Dollars and credits left for AI, and this key's limit
+- `blink_ai_rules` — What every AI call is held to: models, providers, budget
+- `blink_ai_rules_set` — Change those rules
+- `blink_ai_labels` — Questions a model answers about your calls
+- `blink_ai_exports` — Send calls to Langfuse, Datadog, PostHog, a webhook and others
+- `blink_ai_apps` — Apps that run AI at your cost: spending, limit, end
 - `blink_ai_call` — Make an AI phone call
 - `blink_ai_call_status` — Check a phone call
 

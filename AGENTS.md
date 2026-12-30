@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (117)
+## MCP Tools (122)
 
-22 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+23 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -64,6 +64,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `_members`, `_invite`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
 | AI models     | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_video_status`, `_speech`, `_transcribe`, `_call`, `_call_status`          |
 | AI gateway    | `blink_ai_models`, `_embed`, `_rerank`, `_decide`, `_extract`, `_realtime_secret`, `_request`, `_history`, `_sessions`, `_spend`, `_charts`, `_batch_create`, `_batches`, `_batch_results`, `_batch_cancel`, `_batch_delete`, `_presets`, `_preset_save`, `_preset_restore`, `_preset_delete`, `_balance` |
+| AI, whole workspace | `blink_ai_rules`, `_rules_set`, `_labels`, `_exports`, `_apps`. Changes need a key with the `admin` permission |
 | Storage       | `blink_storage_list`, `_url`, `_delete`                                                                                                   |
 | Realtime      | `blink_realtime_publish`                                                                                                                  |
 | RAG           | `blink_rag_search`, `_collections`                                                                                                        |
