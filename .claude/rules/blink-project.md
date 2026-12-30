@@ -1,33 +1,6 @@
----
-description: Rules for building apps on Blink infrastructure. Apply when using @blinkdotnew/sdk, blink CLI, or Blink MCP tools.
-alwaysApply: true
-globs: "**/*.{ts,tsx,js,jsx}"
----
+When you work on something that uses Blink Cloud (@blinkdotnew/sdk, the blink CLI, a `.blink` folder or Blink's MCP tools):
 
-When building on Blink infrastructure:
-
-- Initialize the SDK with both `projectId` and `publishableKey`:
-  ```typescript
-  import { createClient } from '@blinkdotnew/sdk'
-  const blink = createClient({
-    projectId: import.meta.env.VITE_BLINK_PROJECT_ID || 'your-project-id',
-    publishableKey: import.meta.env.VITE_BLINK_PUBLISHABLE_KEY || 'blnk_pk_xxx',
-    auth: { mode: 'managed' },
-  })
-  ```
-
-- Use `blink.db.<tableName>` for database CRUD — never raw SQL from client code. The SDK auto-converts camelCase JS to snake_case SQL.
-
-- Use `blink.auth` for authentication. Enable providers first: `blink auth-config set --provider google --enabled true`
-
-- Backend must be a Hono server in `backend/index.ts` that exports default. Deploy with `blink backend deploy`.
-
-- Build before deploying frontend: `npm run build && blink deploy ./dist --prod`
-
-- Store secrets via `blink env set KEY value` — never hardcode API keys.
-
-- SQLite booleans are integers: use `1`/`0`, not `true`/`false`. Filter with `{ isActive: 1 }`.
-
-- All database IDs should be strings, generated with a prefix pattern like `usr_${generateId()}`.
-
-- Queue tasks are delivered to `POST /api/queue` on the backend. Name tasks clearly: `send-welcome-email`, `process-image`.
+- Look at the project first. Then load the guide of each topic you touch before you write code or run a command: `blink skills get <topic>` (`npx -y @blinkdotnew/cli@latest skills get <topic>` when it isn't installed), or the MCP tool `blink_guide`. Start with the topic `blink`. The guides match the version you use; what you remember may be out of date.
+- When a call fails, do what the error's `hint` says. When an answer has a link for a person, give it to the user and wait.
+- Ask the user before you go live, spend money or delete data.
+- A project's secret key and a workspace's API key never go into browser code, git or a chat.

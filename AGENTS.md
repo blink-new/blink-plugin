@@ -18,9 +18,9 @@ mcp/                          MCP server npm package (@blinkdotnew/mcp)
   src/lib/login.ts            The key `blink login` saved
   src/tools/                  Tool definitions, one file per category; index.ts is the list of all
   src/*.test.ts               bun test; docs.test.ts keeps every count and tool name in the docs true
-skills/                       15 SKILL.md files for agent domain knowledge (`blink` routes to the rest)
+skills/                       1 SKILL.md file: when to use Blink, and how to load a guide (see Skills)
 mcp/guides/                   The guides of the blink CLI, copied from npm. Never edit them here (see Guides)
-scripts/                      sync-guides.mjs, lint-skills.mjs, sync-skill-blocks.mjs (see Skills)
+scripts/                      sync-guides.mjs (see Guides)
 agents/                       4 agent personas (Claude Code subagents, also works in Cursor)
 rules/                        Persistent coding rules (.mdc for Cursor)
 .claude/rules/                Same rules as .md for Claude Code
@@ -44,21 +44,22 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (126)
+## MCP Tools (177)
 
-27 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+34 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Guides        | `blink_guide`                                                                                                                             |
 | Account       | `blink_needs_person_status`                                                                                                         |
-| Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
-| Env           | `blink_env_list`, `_set`, `_delete`                                                                                                       |
+| Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
+| Env           | `blink_env_list`, `_set`, `_reveal`, `_import`, `_export`, `_delete`                                                                                                       |
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`, `_requests`, `_deploys`, `_redeploy`, `_download`, `_set`, `_domain` |
 | Watching      | `blink_logs`, `blink_analytics` |
-| Database      | `blink_db_query`, `_schema`                                                                                                               |
+| Database      | `blink_db_query`, `_schema`, `_table_change`, `_export`, `_restore`, `_kept`, `_import_csv`, `_staging`, `_staging_apply`, `_staging_copy_rows`, `_staging_delete` |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
+| Connections   | `blink_auth_brand`, `blink_auth_credentials_set`, `_remove`, `blink_security_table`, `_rls` |
 | Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
 | Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`, `_plan`, `_traffic`, `_set` |
 | Domains       | `blink_domains_list`, `_add`, `_set_dns`, `_verify`, `_set`, `_remove`, `_search`, `_purchase`, `_connect`, `_my` |
@@ -68,47 +69,27 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | AI Gateway    | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_speech`, `_transcribe`, `_call`, `_call_status`                         |
 | Storage       | `blink_storage_list`, `_upload`, `_download`, `_url`, `_move`, `_delete`                                                                  |
 | Realtime      | `blink_realtime_publish`, `_presence`, `_messages` |
-| RAG           | `blink_rag_search`, `_collections`                                                                                                        |
+| RAG           | `blink_rag_search`, `_collections`, `_collection_create`, `_collection_delete`, `_documents`, `_upload`, `_document_delete`                                                                                                        |
+| AI models     | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_video_status`, `_speech`, `_transcribe`, `_call`, `_call_status`          |
+| AI gateway    | `blink_ai_models`, `_embed`, `_rerank`, `_decide`, `_extract`, `_realtime_secret`, `_request`, `_history`, `_sessions`, `_spend`, `_charts`, `_batch_create`, `_batches`, `_batch_results`, `_batch_cancel`, `_batch_delete`, `_presets`, `_preset_save`, `_preset_restore`, `_preset_delete`, `_balance` |
 | Notifications | `blink_notify_email`, `blink_sms_send`                                                                                                    |
 | Connectors    | `blink_connector_exec`, `_linked`, `_status`                                                                                              |
-| Web           | `blink_web_search`, `_fetch`                                                                                                              |
-| Phone         | `blink_phone_list`, `_buy`, `_release`                                                                                                    |
+| Web           | `blink_web_search`, `_fetch`, `_scrape`                                                                                                              |
+| Phone         | `blink_phone_list`, `_search`, `_buy`, `_label`, `_release`                                                                                                    |
 | Versions      | `blink_versions_list`, `_save`, `_restore`                                                                                                |
 
 ## Guides
 
-The text that teaches an agent Blink Cloud has one source: `packages/cli/guides` in [blink-sdk](https://github.com/blink-new/blink-sdk), published inside `@blinkdotnew/cli`. `mcp/guides` is a copy of the version in `mcp/guides/source.json`, so an agent with only the MCP server reads what `blink skills get` prints.
+The text that teaches an agent Blink Cloud has one source: `packages/cli/guides` in [blink-sdk](https://github.com/blink-new/blink-sdk), published inside `@blinkdotnew/cli`. `mcp/guides` is a copy of the version in `mcp/guides/source.json`, so an agent with only the MCP server reads what `blink skills get` prints. `skills/blink` comes from the same package.
 
 - **To change a guide, change it in blink-sdk.** `.github/workflows/guides.yml` brings a new CLI release here as a PR (daily, or run it by hand) and fails a PR that edits the copy. `publish-mcp.yml` refuses to publish while the copy is behind the published CLI, so release the CLI first.
 - An agent finds them four ways: the tool `blink_guide`, the server's `instructions`, the resources `skill://<name>/SKILL.md`, and the MCP skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension): `skills/list`, `skills/get`), in `mcp/src/lib/skills-extension.ts`. The SDK has no helper for the extension yet.
 - The remote server on blink.new does the same in auto-engineer, `src/lib/mcp-oauth/guides.ts`. Change both together.
 - `guides.test.ts` fails when a guide names a tool this server doesn't have.
 
-## Skills (15)
+## Skills (1)
 
-| Skill              | Covers                                                       |
-| ------------------ | ------------------------------------------------------------ |
-| `blink`            | Signpost: connect (CLI/SDK/MCP), keys, error recovery, which skill to load |
-| `blink-full-stack` | End-to-end: create → auth → DB → backend → deploy → domain  |
-| `blink-database`   | SQL CRUD, schema, migrations, SDK methods                    |
-| `blink-auth`       | Managed + headless modes, providers, BYOC, email sign-up settings, security policy |
-| `blink-backend`    | Hono server, CF Workers, env vars, deployment                |
-| `blink-storage`    | Upload/download, CDN URLs, SDK methods                       |
-| `blink-queue`      | Background tasks, cron, DLQ, named queues                    |
-| `blink-deploy`     | Build pipeline, preview vs production, going back            |
-| `blink-domains`    | Custom domains, DNS, SSL, purchase                           |
-| `blink-ai`         | AI gateway — one address and key, OpenAI and Anthropic SDKs  |
-| `blink-realtime`   | WebSocket pub/sub, channels, events                          |
-| `blink-rag`        | Knowledge base, semantic search, document upload             |
-| `blink-notifications` | Email, SMS, phone numbers                                 |
-| `blink-connectors` | OAuth integrations (40+ providers), exec calls               |
-| `blink-github`     | GitHub clone, push, PR, issues via Blink GitHub App          |
-
-### Generated blocks — never edit by hand
-
-Text between `<!-- BEGIN GENERATED: … -->` and `<!-- END GENERATED: … -->` (each skill's Troubleshooting, the `blink` skill's index) is rendered by auto-engineer from its error registries and served at `https://blink.new/.well-known/agent-skills/<name>/SKILL.md`. `node scripts/sync-skill-blocks.mjs` copies those blocks here; the `Skills` workflow fails a PR when they differ (`--check`) and opens a sync PR daily. So after auto-engineer changes an error registry or a skill description, `check` is red on main and on `skills/` PRs until that sync PR merges (run the workflow by hand to get it sooner; close and reopen the bot PR to run its own check). Edit everything outside the markers here — auto-engineer copies this repo's skills to blink.new (`sync-agent-skills.yml`) and re-renders the blocks.
-
-`node scripts/lint-skills.mjs` checks each SKILL.md against the Agent Skills spec (name = folder, description ≤1024 chars, <500 lines).
+`skills/blink/SKILL.md` says when to use Blink and how to load a guide, and nothing else, so an installed copy can't go stale. It is the page `blink agent setup` installs, copied from the CLI by `scripts/sync-guides.mjs` with the guides. Never edit it here. The agents and the rule in this repository follow the same idea: how to work, and which guide to load, but no command, option or SDK call of a topic.
 
 ## Agents (4)
 
@@ -121,7 +102,7 @@ Text between `<!-- BEGIN GENERATED: … -->` and `<!-- END GENERATED: … -->` (
 
 ## Rules (1)
 
-`blink-project.mdc` — Persistent coding rules for SDK init, database patterns, backend conventions, secret management. Same content in `.claude/rules/blink-project.md` for Claude Code.
+`blink-project.mdc` — Load the guide before you write Blink code, and the few rules that always hold. Same content in `.claude/rules/blink-project.md` for Claude Code.
 
 ## Auth
 
@@ -150,6 +131,10 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 `mcp/src/shared/` is `packages/cli/src/shared/` of `@blinkdotnew/cli`, letter for letter: which files a deploy uploads and which it never does, how it sends them, which deployment a rollback means. **Never edit them here.** Change them in the CLI's repo (blink-new/blink-sdk), release the CLI, then run `node mcp/scripts/sync-cli-files.mjs`. CI runs it with `--check` against the CLI on npm.
 
 **A tool that reads or writes a file on the computer asks `mcp/src/lib/project-folder.ts` where**, never `readFile(input.file)`: `folderToSend` for a folder, `fileToSend` for one file, `fileToWrite` for a file it saves. They keep to the project, also behind a link, and to files that aren't hidden, because a web page or a log line can talk an agent into a path. Reading a picture for an AI call goes by its bytes instead (`lib/media.ts`). The project is `BLINK_PROJECT_DIR`, else what the client has open (MCP roots), else where the server was started; never the home folder or one above it.
+
+## Files of the user's computer
+
+`mcp/src/lib/media.ts` is the one way in and out. **`readMedia` goes by the bytes and takes pictures, recordings, videos and PDFs only**, so an agent that was talked into naming a key file sends nothing. `placeFor` runs before a call that costs money: it refuses an ending that isn't media or data, and a file that is there. A result that is a file never goes into the answer: a path, or a link.
 
 ## Adding a New Tool
 

@@ -79,9 +79,10 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (126)
+## Tools (177)
 
 ### Guides
+
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
 
 ### Your account
@@ -91,15 +92,28 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
 - `blink_project_list` — List all projects
-- `blink_project_create` — Create a project, with its own data or in a data space
+- `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
+- `blink_project_export` — The whole project in one folder: database, files, people, settings, live site and code
 - `blink_project_keys` — Get the publishable key for the SDK
+- `blink_project_keys_list` — Both keys, masked, with when each was made
+- `blink_project_keys_rotate` — Replace the publishable or the secret key, after a yes
+- `blink_project_webhook_secret` — The secret that signs an agent's webhooks: into a file, or a new one
 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
-- `blink_db_schema` — List the tables and how they were created
+- `blink_db_schema` — Tables with columns, keys, indexes and who may read and write the rows
+- `blink_db_table_change` — Rename or delete a table, change its columns and indexes, with the console's checks
+- `blink_db_export` — The whole database as a SQLite file, now or as it was, or one table as CSV or JSON
+- `blink_db_restore` — Back to an earlier moment, a file, or before the last restore: shows what changes, then waits for a yes
+- `blink_db_kept` — What restores replaced: list, or delete one
+- `blink_db_import_csv` — Add the rows of a CSV file to a table, checked first
+- `blink_db_staging` — A second database to try changes on: create, status, what differs from live, sync
+- `blink_db_staging_apply` — Make the changes in staging live
+- `blink_db_staging_copy_rows` — Fill staging with the live rows
+- `blink_db_staging_delete` — Delete the staging database
 
 ### Data spaces
 A data space holds a database, users, files and a backend. Apps in one workspace can share one.
@@ -112,13 +126,19 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_data_space_delete` — Delete one that no app uses
 
 ### Environment variables
-- `blink_env_list` — List variables
-- `blink_env_set` — Set a variable
-- `blink_env_delete` — Delete a variable
+- `blink_env_list` — List the names
+- `blink_env_set` — Set a variable, also from a file
+- `blink_env_reveal` — Show one value, when you ask for it
+- `blink_env_import` — Save every variable of a `.env` file
+- `blink_env_export` — Write them into a `.env` file; the values stay out of the conversation
+- `blink_env_delete` — Delete a variable, after a yes
 
 ### Auth configuration
 - `blink_auth_get_config` — Get sign-in settings
-- `blink_auth_set_config` — Change mode, turn providers on or off
+- `blink_auth_set_config` — Change providers, mode, sign-ups, email verification
+- `blink_auth_brand` — Your name, logo and color on the sign-in page and in its emails
+- `blink_auth_credentials_set` — Sign people in with your own Google, GitHub, Microsoft or Apple app
+- `blink_auth_credentials_remove` — Go back to Blink's app for a provider
 
 ### Backend
 - `blink_backend_deploy` — Deploy a Hono server. Needs the Business plan (from $40 a month), Pro or Max
@@ -211,6 +231,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 ### Knowledge base (RAG)
 - `blink_rag_search` — Search, or ask with an AI answer
 - `blink_rag_collections` — List collections
+- `blink_rag_collection_create` — Make a collection
+- `blink_rag_collection_delete` — Delete a collection with its documents, after a yes
+- `blink_rag_documents` — List documents and whether each can be found yet
+- `blink_rag_upload` — Add a file or text, wait until it can be found, replace the version before
+- `blink_rag_document_delete` — Delete a document, after a yes
 
 ### Email and SMS
 - `blink_notify_email` — Send an email
@@ -218,23 +243,50 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Phone numbers
 - `blink_phone_list` — List numbers
-- `blink_phone_buy` — Buy a number (from 25 credits a month, paid plan)
+- `blink_phone_search` — Numbers that can be bought, with their price
+- `blink_phone_buy` — Buy a number: one you choose, or the first there is (from 25 credits a month, paid plan)
+- `blink_phone_label` — Name a number
 - `blink_phone_release` — Release a number
 
 ### AI gateway
-- `blink_ai_text` — Text from a prompt
-- `blink_ai_image` — Make an image
-- `blink_ai_video` — Make a video
-- `blink_ai_speech` — Text to speech
-- `blink_ai_transcribe` — Speech to text
-- `blink_ai_call` — Make an AI phone call
-- `blink_ai_image_edit` — Edit an image
+- `blink_ai_models` — Find a model by kind, price and abilities, or read everything about one
+- `blink_ai_text` — Ask any text model: files, a conversation, tools, or JSON by your schema
+- `blink_ai_image` — Make images, saved to a file or as a link
+- `blink_ai_image_edit` — Change images: links or files on your computer
+- `blink_ai_video` — Make a video from a prompt, pictures or another video
 - `blink_ai_animate` — Turn an image into a video
-- `blink_ai_call_status` — Check a call
+- `blink_ai_video_status` — How far a video is, or the videos of the last days
+- `blink_ai_speech` — Text to speech, music and sound effects
+- `blink_ai_transcribe` — Speech to text or subtitles, from a link or a file
+- `blink_ai_embed` — Turn texts into vectors
+- `blink_ai_rerank` — Sort documents by how well they answer a question
+- `blink_ai_decide` — Yes-or-no and pick-one questions, answered with a probability
+- `blink_ai_extract` — Named values out of a text, picture or PDF
+- `blink_ai_realtime_secret` — A secret for one live voice session in a browser
+- `blink_ai_request` — Any other request to the gateway
+- `blink_ai_history` — Model calls that were made, or everything about one
+- `blink_ai_sessions` — Calls grouped by session
+- `blink_ai_spend` — What calls cost by model, key, project, person, tag or day
+- `blink_ai_charts` — Saved charts: list, save, share, delete
+- `blink_ai_batch_create` — Up to 1,000 requests at the lower batch price
+- `blink_ai_batches` — How far batches are
+- `blink_ai_batch_results` — The answers of a batch
+- `blink_ai_batch_cancel` — Stop a batch
+- `blink_ai_batch_delete` — Delete a batch that has ended
+- `blink_ai_presets` — Presets, or one with its versions
+- `blink_ai_preset_save` — Make or change a preset
+- `blink_ai_preset_restore` — Bring one back, or an older version
+- `blink_ai_preset_delete` — Delete one
+- `blink_ai_balance` — Dollars and credits left for AI, and this key's limit
+- `blink_ai_call` — Make an AI phone call
+- `blink_ai_call_status` — Check a phone call
+
+Files are read from your computer only when they are pictures, recordings, videos or PDFs, and nothing is overwritten unless you say so.
 
 ### Web
 - `blink_web_search` — Search the web
 - `blink_web_fetch` — Fetch a page as text
+- `blink_web_scrape` — Read a page as plain text, or get fields out of it
 
 ### Connectors
 - `blink_connector_exec` — Call a connected service
@@ -250,13 +302,15 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_workspace_list` — List workspaces
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
-- `blink_security_set` — Say whether a module needs sign-in
-- `blink_cors_set` — Set allowed websites
+- `blink_security_set` — Say whether a module needs sign-in, and what one person may spend on AI a day
+- `blink_security_table` — Who can read and write one table
+- `blink_security_rls` — The rule for tables without one
+- `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace
 - `blink_workspace_switch` — Switch workspace
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
-- `blink_cors_get` — Get allowed websites
+- `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
 
 ## Supported Stacks
