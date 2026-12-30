@@ -54,7 +54,7 @@ describe('a file a tool writes', () => {
   })
   it('is no hidden one, and a .env file only for variables', async () => {
     for (const asked of ['.git/hooks/pre-commit', '.vscode/tasks.json', '.claude/settings.json', '.env.local', 'node_modules/a/index.js']) await expect(fileToWrite(asked)).rejects.toMatchObject({ code: 'HIDDEN_FILE' })
-    expect(await fileToWrite('.env.local', { env: true })).toBe(path.join(project, '.env.local'))
+    expect(await fileToWrite('.env.local', { env: true, replace: true })).toBe(path.join(project, '.env.local'))
     await expect(fileToWrite('.vscode/.env', { env: true })).rejects.toMatchObject({ code: 'HIDDEN_FILE' })
   })
 })

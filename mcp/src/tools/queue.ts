@@ -3,7 +3,7 @@ import { appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { PRO_PLANS } from '../lib/plans.js'
 import { askUntil, waitInput } from '../lib/wait-until.js'
-import { at } from '../shared/api-path.js'
+import { at, FreeName } from '../shared/api-path.js'
 
 function queuePath(pid: string, path: string) {
   return at`/api/project/${pid}/queue/` + path
