@@ -63,7 +63,7 @@ const sent = await blink.connectors.execute('slack', {
   http_method: 'POST',
   params: { account_id: 'T0123ABCD', channel: 'C1234', text: 'Hello from Blink!' }
 })
-sent.account_id // the account that answered
+sent.account_id // the account that answered (SDK 3.0.9 and 2.12.13 on; not part of its JSON)
 ```
 
 - **SDK: put `account_id` inside `params`.** Every version sends it from there, on reads and writes. Beside `params` works from `@blinkdotnew/sdk` 3.0.9 and 2.12.13 on; an older one drops it and ANOTHER account answers.
