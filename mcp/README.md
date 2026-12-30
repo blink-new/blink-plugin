@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (138)
+## Tools (149)
 
 ### Guides
 
@@ -92,15 +92,18 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
 - `blink_project_list` — List all projects
-- `blink_project_create` — Create a project, with its own data or in a data space
+- `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name or visibility
 - `blink_project_delete` — Delete a project
 - `blink_project_keys` — Get the publishable key for the SDK
+- `blink_project_keys_list` — Both keys, masked, with when each was made
+- `blink_project_keys_rotate` — Replace the publishable or the secret key, after a yes
+- `blink_project_webhook_secret` — The secret that signs an agent's webhooks: into a file, or a new one
 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
-- `blink_db_schema` — List the tables and how they were created
+- `blink_db_schema` — Tables with columns, keys, indexes and who may read and write the rows
 - `blink_db_export` — The whole database as a SQLite file, now or as it was, or one table as CSV or JSON
 - `blink_db_restore` — Back to an earlier moment, a file, or before the last restore: shows what changes, then waits for a yes
 - `blink_db_kept` — What restores replaced: list, or delete one
@@ -121,9 +124,12 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_data_space_delete` — Delete one that no app uses
 
 ### Environment variables
-- `blink_env_list` — List variables
-- `blink_env_set` — Set a variable
-- `blink_env_delete` — Delete a variable
+- `blink_env_list` — List the names
+- `blink_env_set` — Set a variable, also from a file
+- `blink_env_reveal` — Show one value, when you ask for it
+- `blink_env_import` — Save every variable of a `.env` file
+- `blink_env_export` — Write them into a `.env` file; the values stay out of the conversation
+- `blink_env_delete` — Delete a variable, after a yes
 
 ### Auth configuration
 - `blink_auth_get_config` — Get sign-in settings
@@ -222,6 +228,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 ### Knowledge base (RAG)
 - `blink_rag_search` — Search, or ask with an AI answer
 - `blink_rag_collections` — List collections
+- `blink_rag_collection_create` — Make a collection
+- `blink_rag_collection_delete` — Delete a collection with its documents, after a yes
+- `blink_rag_documents` — List documents and whether each can be found yet
+- `blink_rag_upload` — Add a file or text, wait until it can be found, replace the version before
+- `blink_rag_document_delete` — Delete a document, after a yes
 
 ### Email and SMS
 - `blink_notify_email` — Send an email
