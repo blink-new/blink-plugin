@@ -66,7 +66,7 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
   }
 }
 
-async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<Response> {
   const token = authToken ?? getToken(path)
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
   let body: string | FormData | undefined = opts.form
@@ -83,9 +83,12 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
     const text = await res.text()
     throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
   }
-  const ct = res.headers.get('content-type') ?? ''
-  if (ct.includes('application/json')) return res.json()
-  return res.text()
+  return res
+}
+
+async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+  const res = await send(baseUrl, path, opts, authToken)
+  return (res.headers.get('content-type') ?? '').includes('application/json') ? res.json() : res.text()
 }
 
 function describeFailure(status: number, text: string): string {
@@ -105,6 +108,9 @@ function describeFailure(status: number, text: string): string {
 export function appRequest(path: string, opts: RequestOpts = {}) {
   return request(APP_URL, path, opts)
 }
+
+/** The answer itself, for a route that sends a file with facts about it in its headers. */
+export const appAnswer = (path: string, opts: RequestOpts = {}): Promise<Response> => send(APP_URL, path, opts)
 
 /** For the calls that need no key: starting a project without an account, and handing it over. Returns the reply as it is. */
 export async function openRequest(path: string, body: Record<string, unknown> | URLSearchParams): Promise<{ status: number; reply: any }> {
