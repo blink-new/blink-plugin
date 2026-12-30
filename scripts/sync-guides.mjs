@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Copies the guides for coding agents out of the published @blinkdotnew/cli into mcp/guides, so the MCP server gives the same
- * text as `blink skills get`. Their one source is packages/cli/guides in blink-sdk; nobody edits the copy.
+ * text as `blink skills get`, and the one page that is installed into skills/blink. Their one source is packages/cli/guides in blink-sdk; nobody edits the copy.
  *   node scripts/sync-guides.mjs                    from npm, latest
  *   node scripts/sync-guides.mjs --check            exit 1 if the copy differs from the CLI version it names
  *   node scripts/sync-guides.mjs --check --latest   ... or from the newest CLI on npm
@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = fileURLToPath(new URL('../mcp/guides/', import.meta.url))
 const SOURCE = join(HERE, 'source.json')
+const SKILL = fileURLToPath(new URL('../skills/blink/SKILL.md', import.meta.url))
 const args = process.argv.slice(2)
 const check = args.includes('--check')
 
@@ -33,14 +34,15 @@ const tmp = mkdtempSync(join(tmpdir(), 'blink-guides-'))
 try {
   const from = args.includes('--from') ? args[args.indexOf('--from') + 1] : unpack(check && !args.includes('--latest') ? JSON.parse(readFileSync(SOURCE, 'utf8')).version : 'latest', tmp)
   const { version } = JSON.parse(readFileSync(join(from, 'package.json'), 'utf8'))
-  const guides = join(from, 'guides')
+  const guides = join(from, 'guides'), skill = join(from, 'skill/SKILL.md')
   if (!filesIn(guides).length) {
     console.log(`@blinkdotnew/cli@${version} has no guides yet; nothing to compare with.`)
   } else if (check) {
-    if (!sameFiles(guides, HERE)) { console.error(`mcp/guides differs from @blinkdotnew/cli@${version}. Change the guide in blink-sdk packages/cli/guides, then run: node scripts/sync-guides.mjs`); process.exitCode = 1 } else console.log(`mcp/guides is the copy of @blinkdotnew/cli@${version}`)
+    if (!sameFiles(guides, HERE) || readFileSync(skill, 'utf8') !== readFileSync(SKILL, 'utf8')) { console.error(`mcp/guides or skills/blink differs from @blinkdotnew/cli@${version}. Change it in blink-sdk packages/cli, then run: node scripts/sync-guides.mjs`); process.exitCode = 1 } else console.log(`mcp/guides is the copy of @blinkdotnew/cli@${version}`)
   } else {
     for (const name of readdirSync(HERE)) rmSync(join(HERE, name), { recursive: true })
     cpSync(guides, HERE, { recursive: true })
+    cpSync(skill, SKILL)
     writeFileSync(SOURCE, `${JSON.stringify({ package: '@blinkdotnew/cli', version }, null, 2)}\n`)
     console.log(`${filesIn(HERE).length} files from @blinkdotnew/cli@${version}`)
   }
