@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (97)
+## Tools (107)
 
 ### Guides
 
@@ -200,8 +200,19 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Connectors
 - `blink_connector_exec` — Call a connected service
-- `blink_connector_linked` — List connected accounts
+- `blink_connector_connect` — One link that connects an account, and which one came
+- `blink_connector_accounts` — Every connected account, on or off for this project
+- `blink_connector_switch` — Let the project use a service, or not; choose the default account
+- `blink_connector_disconnect` — End an account for the whole workspace
+- `blink_connector_linked` — List the accounts that are on
 - `blink_connector_status` — Check one provider
+
+### GitHub (only for apps made in the Blink app builder)
+- `blink_github_link` — Link a project to a repository, or show the link
+- `blink_github_branch` — List branches, switch to one, make one
+- `blink_github_sync` — Push or pull
+- `blink_github_auto_push` — Whether every new version is pushed by itself
+- `blink_github_unlink` — Take the link away
 
 ### Versions (only for apps made in the Blink app builder)
 - `blink_versions_list` — List versions saved in the app builder (not site deployments)
@@ -213,6 +224,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
 - `blink_security_set` — Say whether a module needs sign-in, and what one person may spend on AI a day
+- `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
 - `blink_cors_set` — Set allowed websites
