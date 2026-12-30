@@ -29,6 +29,26 @@ blink github clone owner/repo --account blink-new
 blink github token --account my-employer-org
 ```
 
+## A project of the Blink app builder and its repository
+
+Only for apps made in the Blink app builder. A site you build on your own computer needs none of this: use git as always.
+
+```bash
+blink github link                              # Show the repository this project is linked to
+blink github link acme/shop --branch main      # Every new version is pushed there from now on
+blink github link acme/new-shop --create       # Make the repository first (private)
+blink github push                              # Send the project's files now
+blink github pull                              # Get GitHub's files into the project
+blink github branches
+blink github switch develop
+blink github auto-push off
+blink github unlink --yes                      # The repository stays as it is
+```
+
+When Blink can't reach the repository yet, `link` answers with one link for a person (exit code 9). It opens a page of Blink that names the repository and goes on to GitHub.
+
+**What an API key needs:** the permission `admin` for `link`, `unlink`, `switch` and `auto-push`, because every new version follows them, and `accounts` for `push` and `pull`. Without it you get a link that asks for it, also with exit code 9; `--wait` waits and goes on. If both sides changed, `push` and `pull` stop and name the two ways on. `--force` overwrites one side, so ask the user first.
+
 ## REST API (connector exec)
 
 ```bash
@@ -69,7 +89,7 @@ Use the `blink_connector_exec` tool with `provider: "github"`:
 
 ## Prerequisites
 
-Connect GitHub once at **blink.new/settings?tab=connectors**.
+Connect GitHub once: `blink connector connect github`. It prints one link; a person opens it, goes on to GitHub and installs the Blink app there.
 
 The workspace links a GitHub App installation — not a personal OAuth token.
 This means:

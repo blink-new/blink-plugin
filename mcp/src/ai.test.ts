@@ -124,10 +124,10 @@ describe('calling models', () => {
   it('transcribes a link as before, and a file with what it was asked for', async () => {
     writeFileSync(file('talk.mp3'), 'ID3 sound')
     on['POST /transcribe'] = () => ({ text: 'Hi' })
-    on['POST /audio/transcriptions'] = () => new Response('1\nHi\n', { headers: { 'content-type': 'text/plain' } })
+    on['POST /audio/transcriptions'] = () => new Response('1\nHi\n', { headers: { 'content-type': 'text/plain', 'x-cost': '0.002', 'x-paid-with': 'ai_balance' } })
     await call('blink_ai_transcribe', { url: 'https://files/a.mp3' })
     expect(sent[0].body).toEqual({ audio_url: 'https://files/a.mp3' })
-    expect(await call('blink_ai_transcribe', { file: file('talk.mp3'), subtitles: 'srt' })).toEqual({ text: '1\nHi\n' })
+    expect(await call('blink_ai_transcribe', { file: file('talk.mp3'), subtitles: 'srt' })).toEqual({ text: '1\nHi\n', cost_usd: 0.002, paid_with: 'ai_balance' })
     expect(sent[1].body).toEqual({ file: 'file:talk.mp3', response_format: 'srt' })
     await expect(call('blink_ai_transcribe', {})).rejects.toThrow('one of them')
   })
@@ -194,6 +194,70 @@ describe('numbers, batches and presets', () => {
   })
 })
 
+describe('for the whole workspace', () => {
+  it('asks for everybody’s only when told to, and says whose they are', async () => {
+    on['GET /app/generations'] = on['GET /app/sessions'] = on['GET /app/batches'] = on['GET /app/content'] = () => ({ data: [] })
+    on['GET /app/generations/gen-1'] = () => ({ data: { id: 'gen-1' } })
+    on['POST /app/analytics'] = () => ({ answers: [{ rows: [], truncated: false, labels: {} }] })
+    on['GET /batches'] = () => ({ data: [] })
+    for (const name of ['blink_ai_history', 'blink_ai_sessions', 'blink_ai_batches'] as const) { await call(name); await call(name, { everyone: true }) }
+    expect(sent.map((one) => one.path.includes('everyone=true'))).toEqual([false, true, false, true, false, true])
+    expect((await call('blink_ai_spend')).of).toContain('person')
+    expect((await call('blink_ai_spend', { everyone: true })).of).toContain('whole workspace')
+    expect(sent.slice(-2).map((one) => one.body.everyone)).toEqual([undefined, true])
+    await call('blink_ai_history', { id: 'gen-1', content: true, everyone: true })
+    expect(sent.slice(-2).map((one) => one.path)).toEqual(['/app/generations/gen-1?everyone=true', '/app/content?id=gen-1'])
+  })
+
+  it('changes only the rules that are named, and asks before kept prompts go', async () => {
+    on['PATCH /app/rules'] = ({ body }) => ({ data: body })
+    await call('blink_ai_rules_set', { monthlyBudgetUsd: 200, allowedModels: [] })
+    await call('blink_ai_rules_set', { monthlyBudgetUsd: null })
+    expect(sent.map((one) => one.body)).toEqual([{ monthly_budget_usd: 200, allowed_models: [] }, { monthly_budget_usd: null }])
+    await expect(call('blink_ai_rules_set', { keepPrompts: false })).rejects.toThrow('Nothing was changed')
+    await expect(call('blink_ai_rules_set')).rejects.toThrow('is missing')
+    expect(sent).toHaveLength(2)
+  })
+
+  it('changes labels on top of the version it read', async () => {
+    on['GET /app/labels'] = () => ({ data: { version: 4 } })
+    on['PATCH /app/labels'] = ({ body }) => ({ data: body })
+    await call('blink_ai_labels', { action: 'set', share: 0.1 })
+    expect(sent[1].body).toEqual({ share: 0.1, version: 4 })
+  })
+
+  it('adds, pauses and tests an export, and says that a signing secret comes once', async () => {
+    on['POST /app/exports'] = () => ({ data: { id: 'aex_1' }, signing_secret: 'whsec_1' })
+    on['PATCH /app/exports/aex_1'] = () => ({ data: {} })
+    on['POST /app/exports/test'] = () => ({ ok: false, error: '401' })
+    expect((await call('blink_ai_exports', { action: 'add', tool: 'webhook', settings: { url: 'https://example.com/x' } })).next).toContain('this once')
+    await call('blink_ai_exports', { action: 'update', id: 'aex_1', enabled: false })
+    writeFileSync(file('langfuse.key'), 'sk-lf-1\n')
+    await call('blink_ai_exports', { action: 'update', id: 'aex_1', secretFile: file('langfuse.key') })
+    expect(sent.at(-1)?.body).toEqual({ secret: 'sk-lf-1' })
+    await expect(call('blink_ai_exports', { action: 'update', id: 'aex_1', secretFile: '/etc/hosts' })).rejects.toThrow('outside the project')
+    expect(await call('blink_ai_exports', { action: 'test', id: 'aex_1' })).toEqual({ ok: false, error: '401' })
+    expect(sent.map((one) => one.body)).toEqual([{ kind: 'webhook', settings: { url: 'https://example.com/x' } }, { enabled: false }, { secret: 'sk-lf-1' }, { id: 'aex_1' }])
+  })
+
+  it('limits an app in dollars', async () => {
+    on['PATCH /app/apps/wak_a'] = ({ body }) => body
+    expect(await call('blink_ai_apps', { action: 'limit', id: 'wak_a', limitUsd: 20 })).toEqual({ limit_usd: 20 })
+    await expect(call('blink_ai_apps', { action: 'limit', id: 'wak_a' })).rejects.toThrow('The limit is missing')
+  })
+
+  it('reads somebody else’s batch from its link', async () => {
+    on['GET /app/batches/batch_9/results'] = () => ({ url: 'https://files/batch_9' })
+    on['GET files/batch_9'] = () => new Response('{"custom_id":"1","error":{"message":"Too long"}}\n')
+    expect(await call('blink_ai_batch_results', { id: 'batch_9', everyone: true })).toEqual({ answers: [{ custom_id: '1', answer: { message: 'Too long' } }], found: 1 })
+  })
+
+  it.each([['blink_ai_labels', { action: 'delete' }], ['blink_ai_exports', { action: 'delete', id: 'aex_1' }], ['blink_ai_apps', { action: 'end', id: 'wak_a' }]] as const)('%s takes nothing away before a yes', async (name, input) => {
+    await expect(call(name, input)).rejects.toThrow('Nothing was changed')
+    expect(sent).toEqual([])
+  })
+})
+
 describe('reading a page', () => {
   it('leaves out markup and scripts', () => {
     expect(readable('<html><script>evil()</script><h1>Shoes</h1><p>Red&nbsp;&amp; blue</p><!-- x --></html>')).toBe('Shoes\nRed & blue')
@@ -209,6 +273,8 @@ describe('reading a page', () => {
 it.each([
   ['blink_ai_request', { method: 'POST', path: '/../../projects/p' }], ['blink_ai_models', { id: 'a/..' }], ['blink_ai_models', { id: 'a/b/c' }], ['blink_ai_video_status', { id: '..' }], ['blink_ai_charts', { action: 'delete', id: '..', confirm: true }],
   ['blink_ai_batch_results', { id: '..' }], ['blink_ai_preset_delete', { name: '..', confirm: true }],
+  ['blink_ai_history', { id: '..', everyone: true }], ['blink_ai_batches', { id: '..', everyone: true }], ['blink_ai_batch_cancel', { id: '..', everyone: true }], ['blink_ai_batch_results', { id: '..', everyone: true }],
+  ['blink_ai_exports', { action: 'delete', id: '..', confirm: true }], ['blink_ai_exports', { action: 'update', id: '../rules', enabled: false }], ['blink_ai_apps', { action: 'end', id: '..', confirm: true }], ['blink_ai_apps', { action: 'limit', id: '..', limitUsd: 5 }],
 ] as const)('%s %j sends nothing: it leads elsewhere', async (name, input) => {
   await expect(call(name, input)).rejects.toThrow()
   expect(sent).toEqual([])

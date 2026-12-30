@@ -2,7 +2,6 @@
 name: blink-auth
 description: Authentication with managed and headless modes. Social providers, email/password, email verification and sign-up settings, magic links, RBAC, and the security policy that decides which modules (db, ai, storage, realtime, rag) need a signed-in user.
 metadata:
-  short: "Sign-in, users, roles, who may read what"
   commands: "auth-config security cors"
 ---
 
@@ -67,13 +66,13 @@ What one signed-in person may spend on AI a day: `blink security set --daily-ai-
 
 Who may read and change the rows of a table is a rule of its own: `blink skills get database`.
 
-**Web addresses:** `blink cors set --origins https://example.com https://admin.example.com` names the addresses whose requests Blink accepts without a key. It replaces the list, so name them all, and it can take five minutes. Blink's sign-in page also sends people back, signed in, to these addresses: a site of the user's that is hosted elsewhere must be on the list, and nobody else's.
+**Web addresses:** `blink cors set --origins https://example.com https://admin.example.com` names the addresses whose requests Blink accepts without a key. It replaces the list, so name them all, and it can take five minutes. Blink's sign-in page also sends people back, signed in, to these addresses: a site of the user's that is hosted elsewhere must be on the list, and nobody else's. A new address takes the permission `admin` of an API key, as opening a module does (below).
 
 **That list is no lock.** A request that carries the project's publishable key or a signed-in person's token is accepted from any address, and your app sends one of the two. What protects data is who may read and change it: the rules above. When the user wants "only my site may call this", set the list and tell them so.
 
 MCP: `blink_security_get`, `blink_security_set`, `blink_cors_get`, `blink_cors_set`.
 
-Making ai, agent, rag, queue, sandbox or data public bills every anonymous call to the user's credits, so the command refuses it (`NEEDS_APPROVAL`). The owner allows it in the console: `blink open settings`. Don't look for another way.
+**Opening a module to people without an account, and raising `--daily-ai-credits`, takes the permission `admin` of an API key.** Without it you get exit code 9 and one link (`error.needs_person.url`): tell the user what would be open and to whom, show the link, and run the command again when they have allowed it. For ai, agent, rag, queue, sandbox and data every call of a stranger is billed to the user's credits, so say that too. The rule of one table takes no permission, so nobody stops you there: open a table to strangers only when the user wants that.
 
 ## Two Auth Modes
 

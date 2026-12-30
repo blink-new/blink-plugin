@@ -19,7 +19,7 @@ export const planTools = {
     description: `Buy a first plan, a bigger one, or the same one by the year, with the card on file. ${TWICE} The new price is charged now and a new period starts today; \`then\` in the price is what it costs each time after that. Credits that were not used come along. The first time, or when the bank asks, the answer is a link where a person pays.`,
     inputSchema: z.object({
       plan: z.string().describe('starter, pro, max or business, or an id from blink_plan such as max-1200'),
-      credits: z.number().int().positive().optional().describe('max and business: the size, by its credits. The smallest when left out'),
+      credits: z.number().int().positive().optional().describe('max and business: the size, by its credits. The size the workspace has, or the next one up, when left out'),
       interval: z.enum(['month', 'year']).optional().describe('How it is paid. As today when left out'),
       ...purchaseInput,
     }),

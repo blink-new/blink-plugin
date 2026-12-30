@@ -40,6 +40,17 @@ export async function answeredBy<T>(code: string, run: () => Promise<T>): Promis
   }
 }
 
+/** For a step that is over once the person did it: `after` says what is true then, instead of "call this tool again". */
+export async function personDoes(run: () => Promise<unknown>, after: string): Promise<unknown> {
+  try {
+    return await run()
+  } catch (error) {
+    const asked = needsPersonResult(error)
+    if (!asked) throw error
+    return { ...asked, next: `Show the user the link now. blink_needs_person_status with id "${asked.needs_person.id}" says when they have done it. ${after}` }
+  }
+}
+
 const MOST_SECONDS = 50
 const POLL_MS = 3_000
 
