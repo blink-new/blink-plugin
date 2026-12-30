@@ -1,19 +1,19 @@
 # Blink MCP Server
 
-Serverless cloud infrastructure for agentic coding — by [Blink.new](https://blink.new).
+**The agentic cloud.** Your agent writes the app. [Blink Cloud](https://developers.blink.new) runs it.
 
-Blink gives your AI coding agent direct access to production-grade cloud infrastructure — SQL databases, user authentication, file storage, serverless backends, task queues, custom domains, and hosting — without requiring you to configure infrastructure or deal with DevOps.
+This server gives your AI coding agent direct access to production-grade cloud infrastructure — SQL databases, user authentication, file storage, serverless backends, task queues, custom domains, and hosting — without requiring you to configure infrastructure or deal with DevOps.
 
-[Website](https://blink.new) · [Documentation](https://blink.new/docs) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
+[Website](https://developers.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
 
 ## Why Blink
 
 | | AWS / GCP | Vercel | Supabase | **Blink** |
 |---|---|---|---|---|
-| Database | RDS/Spanner setup | ❌ | ✅ Postgres | ✅ SQLite (libSQL) |
+| Database | RDS/Spanner setup | ❌ | ✅ Postgres | ✅ SQLite |
 | Auth | Cognito/IAM config | ❌ | ✅ | ✅ Zero-config |
 | Storage | S3 + IAM policies | ❌ | ✅ | ✅ |
-| Backend | Lambda/Cloud Functions | Serverless only | Edge Functions | ✅ Hono on CF Workers |
+| Backend | Lambda/Cloud Functions | Serverless only | Edge Functions | ✅ Hono |
 | Task Queue | SQS/Cloud Tasks | ❌ | ❌ | ✅ Built-in |
 | Hosting | CloudFront + S3 | ✅ Frontend only | ❌ | ✅ Full-stack |
 | Domains | Route53 config | ✅ | ❌ | ✅ Purchase + connect |
@@ -70,10 +70,10 @@ Same config in `.mcp.json` at your project root.
 
 ## Sign in
 
-Sign up at [blink.new](https://blink.new), then do one of these:
+Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
-- **Set a key**: create one in [Settings → API Keys](https://blink.new/settings?tab=api-keys) (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
+- **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
 ## Tools (90)
 
@@ -87,7 +87,7 @@ Sign up at [blink.new](https://blink.new), then do one of these:
 - `blink_project_delete` — Delete a project
 - `blink_project_keys` — Get the publishable key for the SDK
 
-### Database (SQLite / libSQL)
+### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
 - `blink_db_schema` — List the tables and how they were created
 
@@ -110,7 +110,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_auth_get_config` — Get sign-in settings
 - `blink_auth_set_config` — Change mode, turn providers on or off
 
-### Backend (Cloudflare Workers)
+### Backend
 - `blink_backend_deploy` — Deploy a Hono server (Pro plan or higher)
 - `blink_backend_status` — Check the deployment
 - `blink_backend_logs` — Read request logs
@@ -189,8 +189,8 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_connector_linked` — List connected accounts
 - `blink_connector_status` — Check one provider
 
-### Builder versions
-- `blink_versions_list` — List versions saved in the Blink builder (not site deployments)
+### Versions (only for apps made in the Blink app builder)
+- `blink_versions_list` — List versions saved in the app builder (not site deployments)
 - `blink_versions_save` — Save a version
 - `blink_versions_restore` — Put the builder's files back to a version
 
@@ -221,12 +221,12 @@ Blink works with any frontend framework that outputs static files:
 - **Expo React Native** (with Blink backend)
 - **Plain HTML/CSS/JS**
 
-Backend is TypeScript/JavaScript only (Hono on Cloudflare Workers).
+Backend is TypeScript/JavaScript only (Hono).
 
 ## Links
 
-- [blink.new](https://blink.new) — Sign up and build
-- [Documentation](https://blink.new/docs)
+- [Blink Cloud](https://developers.blink.new) — Sign up and open the console
+- [Documentation](https://blink.new/docs/cloud)
 - [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) — Terminal companion
 - [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) — Client-side SDK
 
