@@ -1,21 +1,23 @@
-# Blink Plugin for Cursor, Claude Code, and Codex
+# Blink Cloud for Cursor, Claude Code, and Codex
 
-Build and host full-stack apps with managed database, auth, storage, backend, queue, and custom domains — all from your editor.
+**The agentic cloud.** Your agent writes the app. Blink Cloud runs it.
 
-By [Blink.new](https://blink.new) · [Documentation](https://blink.new/docs) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) · [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
+This plugin teaches your coding agent to use Blink Cloud and gives it the tools: a database, sign-in, files, a backend, jobs, custom domains and hosting for any codebase, without leaving your editor.
+
+[Blink Cloud](https://developers.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) · [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
 
 ## What You Get
 
 | Capability | What It Does |
 |------------|-------------|
-| **Database** | SQLite (libSQL) per project — create tables, query, migrate |
+| **Database** | SQLite per project — create tables, query, migrate |
 | **Auth** | Google, GitHub, Apple, Microsoft, email/password — toggle on with one command |
-| **Storage** | S3-backed file uploads with CDN URLs |
-| **Backend** | Hono server on Cloudflare Workers — serverless, globally distributed |
+| **Storage** | File uploads, private or public |
+| **Backend** | Your own API in TypeScript, written with Hono — no server to run |
 | **Hosting** | Static site hosting with SSL on `*.blinkpowered.com` |
 | **Queue** | Background tasks + cron scheduling — built-in job processing |
 | **Domains** | Search, purchase, and connect custom domains |
-| **AI Gateway** | Multi-model AI access (OpenAI, Anthropic, Google, Fal, ElevenLabs) |
+| **AI Gateway** | More than 500 models behind one key, with the OpenAI and Anthropic SDKs |
 | **Realtime** | WebSocket pub/sub for live updates |
 | **RAG** | Knowledge base with semantic search |
 | **Connectors** | 38 OAuth integrations (Notion, Slack, Discord, Google, etc.) |
@@ -25,10 +27,10 @@ By [Blink.new](https://blink.new) · [Documentation](https://blink.new/docs) · 
 
 ### 1. Get Your API Key
 
-Sign up at [blink.new](https://blink.new), then do one of these:
+Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
 
 - Run `npx @blinkdotnew/cli@latest login`. The MCP server uses the login the CLI saves, so you can leave `BLINK_API_KEY` out of the config below.
-- Create a key in [Settings → API Keys](https://blink.new/settings?tab=api-keys) and put it in `BLINK_API_KEY`. It wins over a saved login.
+- Create a key on the [API keys](https://developers.blink.new/api-keys) page and put it in `BLINK_API_KEY`. It wins over a saved login.
 
 ### 2. Add to Your Editor
 
@@ -121,7 +123,7 @@ Persistent coding rules that ensure correct Blink SDK usage, database patterns, 
 | Agents | list, status, secrets CRUD |
 | Phone | list numbers, buy, release |
 | Functions | list, get, delete, logs |
-| Versions | list, save, restore the builder's files |
+| Versions | list, save, restore (only for apps made in the Blink app builder) |
 
 ## Companion CLI
 
@@ -138,8 +140,8 @@ See [@blinkdotnew/cli on npm](https://www.npmjs.com/package/@blinkdotnew/cli).
 
 ## Links
 
-- [blink.new](https://blink.new) — Sign up and build
-- [Documentation](https://blink.new/docs)
+- [Blink Cloud](https://developers.blink.new) — Sign up and open the console
+- [Documentation](https://blink.new/docs/cloud)
 - [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
 - [CLI Package](https://www.npmjs.com/package/@blinkdotnew/cli)
 - [SDK Package](https://www.npmjs.com/package/@blinkdotnew/sdk)
