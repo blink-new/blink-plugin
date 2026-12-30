@@ -72,7 +72,9 @@ it('what deletes, ends or takes away asks first, a new tool too', async () => {
   // These can be put back by the tool that undoes them.
   const undone = ['blink_queue_cancel', 'blink_ai_batch_cancel', 'blink_ai_preset_restore', 'blink_data_space_disconnect']
   const names = Object.keys(allTools).filter((name) => /_(delete|remove|release|deactivate|restore|disconnect|purge|cancel|leave|revoke)(_|$)/.test(name))
-  const silent = names.filter((name) => !('confirm' in (allTools as unknown as Record<string, { inputSchema: { shape: object } }>)[name]!.inputSchema.shape))
+  // `confirmName`: its exact name has to be given, which says more than a yes.
+  const asks = (name: string) => ['confirm', 'confirmName'].some((field) => field in (allTools as unknown as Record<string, { inputSchema: { shape: object } }>)[name]!.inputSchema.shape)
+  const silent = names.filter((name) => !asks(name))
   expect(silent.filter((name) => !undone.includes(name))).toEqual([])
   await expect(call('blink_project_delete', { projectId: APP })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
   expect(sent).toEqual([])
