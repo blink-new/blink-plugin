@@ -65,7 +65,7 @@ describe('no id leads a tool to another address', () => {
         const strange = (await requestsOf(tool, { ...input, [field]: wrong })).filter((request) => !others.has(request) && !(wrong === '' && without.has(request)))
         // A name a person chose may hold a slash and the like; then it stays one encoded part of the same address.
         const same = usual.map((request) => request.replace(encodeURIComponent(value), encodeURIComponent(wrong)))
-        expect({ field, wrong, strange: strange.filter((request) => !(field === 'name' && /[^.\s]/.test(wrong.replace(/%2e/g, '.')) && same.includes(request))) }).toEqual({ field, wrong, strange: [] })
+        expect({ field, wrong, strange: strange.filter((request) => !(['name', 'table'].includes(field) && /[^.\s]/.test(wrong.replace(/%2e/g, '.')) && same.includes(request))) }).toEqual({ field, wrong, strange: [] })
       }
     }
   })
