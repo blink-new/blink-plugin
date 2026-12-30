@@ -237,7 +237,7 @@ describe('for the whole workspace', () => {
     expect(sent.at(-1)?.body).toEqual({ secret: 'sk-lf-1' })
     await expect(call('blink_ai_exports', { action: 'update', id: 'aex_1', secretFile: '/etc/hosts' })).rejects.toThrow('outside the project')
     expect(await call('blink_ai_exports', { action: 'test', id: 'aex_1' })).toEqual({ ok: false, error: '401' })
-    expect(sent.map((one) => one.body)).toEqual([{ kind: 'webhook', settings: { url: 'https://example.com/x' } }, { enabled: false }, { id: 'aex_1' }])
+    expect(sent.map((one) => one.body)).toEqual([{ kind: 'webhook', settings: { url: 'https://example.com/x' } }, { enabled: false }, { secret: 'sk-lf-1' }, { id: 'aex_1' }])
   })
 
   it('limits an app in dollars', async () => {
