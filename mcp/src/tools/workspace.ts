@@ -13,7 +13,7 @@ const USAGE = { project: 'by-project', model: 'by-model', day: 'daily', person: 
 interface UsageInput { period?: string; by?: keyof typeof USAGE; since?: string; until?: string; limit?: number; offset?: number; everyone?: boolean }
 async function usage({ period, by, since, until, limit, offset, everyone }: UsageInput) {
   // The list of people has no smaller scope.
-  const scope = everyone || by === 'person' ? { scope: 'workspace' } : {}
+  const scope: Record<string, string> = everyone || by === 'person' ? { scope: 'workspace' } : {}
   if (!by) return appRequest(at`/api/usage/summary?${new URLSearchParams({ period: period ?? 'month', ...scope })}`)
   const page = by === 'call' ? { limit: limit ?? 50, offset } : {}
   const query = Object.entries({ start_date: moment(since ?? '30d'), end_date: moment(until), ...page, ...scope }).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))
