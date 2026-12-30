@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ApiError, appRequest, ToolRefusal } from '../lib/api.js'
+import { appRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { savePrivately } from '../lib/local-file.js'
 import { fileToWrite } from '../lib/project-folder.js'
@@ -35,11 +35,7 @@ interface RotateInput extends WhereTo { projectId: string; type: 'publishable' |
 async function rotate(input: RotateInput) {
   const where = input.type === 'secret' ? await decided(input) : input
   confirmed(ENDS[input.type], input)
-  const reply = await appRequest(`${keysOf(input.projectId)}/rotate`, { body: { type: input.type } }).catch((error: unknown) => {
-    // Blink's servers from before they took a workspace key here fail without a code, and before they change anything.
-    if (!(error instanceof ApiError) || error.status !== 500 || error.code) throw error
-    throw new ToolRefusal('NOT_AVAILABLE_YET', `Replacing a ${input.type} key with a workspace key isn't available yet.`, `The user can replace it in the console: https://developers.blink.new/project/${encodeURIComponent(input.projectId)}/keys. blink_project_keys_list says when each key was made.`)
-  }) as { key: string; id: string }
+  const reply = await appRequest(`${keysOf(input.projectId)}/rotate`, { body: { type: input.type } }) as { key: string; id: string }
   if (input.type === 'publishable') return { type: input.type, id: reply.id, key: reply.key, next: 'Put it into the app’s .env, build and deploy again.' }
   return { type: input.type, id: reply.id, ...await handedOver(reply.key, where), note: 'Blink can’t show this key again.' }
 }

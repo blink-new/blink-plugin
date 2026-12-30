@@ -138,19 +138,13 @@ async function settings({ blink, projectId, out }: Work): Promise<Part> {
   return { status: 'done', count: saved.filter(Boolean).length }
 }
 
-/** Blink's servers from before they gave this list to a key answer a bare 401, though the key has just read the settings. */
-function notForKeysYet(error: unknown): never {
-  if (statusOf(error) === 401 && !codeOf(error)) throw new Error("Blink's server doesn't give this list to a key yet. Leave out people, or run this again after Blink's next update")
-  throw error
-}
-
 /** One person a line, so a list of any length is read and written page by page. */
 async function people({ blink, projectId, out, state, save }: Work): Promise<Part> {
   const file = path.join(out, 'people.jsonl')
   if (!state.people) { state.people = { cursor: '', count: 0 }; write(file, '') }
   for (let more = true; more;) {
     const before: { cursor: string; count: number } = state.people
-    const page: { people?: unknown[]; next_cursor?: string | null } = await blink.json(at`/api/projects/${projectId}/users?${new URLSearchParams({ who: 'app', sort: 'joined', limit: '100', fields: 'email,name,photo_url,status', ...(before.cursor && { cursor: before.cursor }) })}`).catch(notForKeysYet)
+    const page: { people?: unknown[]; next_cursor?: string | null } = await blink.json(at`/api/projects/${projectId}/users?${new URLSearchParams({ who: 'app', sort: 'joined', limit: '100', fields: 'email,name,photo_url,status', ...(before.cursor && { cursor: before.cursor }) })}`)
     if (!Array.isArray(page.people)) throw new Error('Blink did not send the list of people')
     if (page.next_cursor && page.next_cursor === before.cursor) throw new Error('Blink sent the same page of people twice')
     appendFileSync(file, page.people.map((one) => `${JSON.stringify(withoutSecrets(one))}\n`).join(''))

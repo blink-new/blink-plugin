@@ -132,11 +132,6 @@ describe('project keys', () => {
     expect(answer.not_saved).toContain('EEXIST')
   })
 
-  it('says so when Blink’s servers don’t take a workspace key for this yet, and where the user can do it', async () => {
-    replies[`POST ${KEYS}/rotate`] = { status: 500, body: { error: 'Internal server error' } }
-    await expect(call('blink_project_keys_rotate', { type: 'publishable', confirm: true })).rejects.toMatchObject({ code: 'NOT_AVAILABLE_YET', hint: expect.stringContaining(`/project/${APP}/keys`) })
-  })
-
   it('shows the publishable key, which is public', async () => {
     expect(await call('blink_project_keys_rotate', { type: 'publishable', confirm: true })).toMatchObject({ key: 'blnk_pk_new' })
     expect(changes().map((s) => s.body)).toEqual([{ type: 'publishable' }])
