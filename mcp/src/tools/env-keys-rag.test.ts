@@ -64,6 +64,9 @@ describe('environment variables', () => {
   })
 
   it('exports into a file for this user alone, answers with names, and replaces a file only when told to', async () => {
+    const loose = file('OLD=1')
+    await call('blink_env_export', { saveTo: loose, replace: true })
+    expect(statSync(loose).mode & 0o777).toBe(0o600)
     const saveTo = file(), answer = await call('blink_env_export', { saveTo })
     expect(answer).toMatchObject({ saved_to: saveTo, names: ['STRIPE_KEY', 'PEM'] })
     expect(JSON.stringify(answer)).not.toMatch(/sk_live_1|BEGIN/)
@@ -143,7 +146,9 @@ describe('project keys', () => {
     expect(await call('blink_project_webhook_secret', { show: true })).toEqual({ value: 'whsec_1' })
     expect(changes()).toEqual([])
     const saveTo = file()
-    expect(await call('blink_project_webhook_secret', { saveTo, renew: true })).toEqual({ saved_to: saveTo, renewed: true })
+    await expect(call('blink_project_webhook_secret', { saveTo, renew: true })).rejects.toThrow('24 more hours')
+    expect(changes()).toEqual([])
+    expect(await call('blink_project_webhook_secret', { saveTo, renew: true, confirm: true })).toEqual({ saved_to: saveTo, renewed: true })
     expect(readFileSync(saveTo, 'utf-8')).toBe('whsec_2\n')
   })
 })
@@ -185,7 +190,13 @@ describe('knowledge base', () => {
 
   it('the same text again is no second document', async () => {
     replies[`POST ${RAG}/documents`] = { status: 409, body: { error: 'Duplicate', existing_id: 'doc_old' } }
+    replies[`GET ${RAG}/documents/doc_old`] = { body: { id: 'doc_old', filename: 'guide.md', status: 'ready' } }
     expect(await call('blink_rag_upload', { collection: 'docs', content: 'Hello', name: 'guide.md' })).toEqual({ id: 'doc_old', filename: 'guide.md', status: 'ready', unchanged: true })
+    // It is there and could not be read: the version that can be found stays.
+    sent = []
+    replies[`GET ${RAG}/documents/doc_old`] = { body: { id: 'doc_old', filename: 'guide.md', status: 'error' } }
+    expect(await call('blink_rag_upload', { collection: 'docs', content: 'Hello', name: 'guide.md', replace: true })).toMatchObject({ status: 'error', unchanged: true })
+    expect(changes()).toHaveLength(1)
   })
 
   it('lists documents of one collection page by page', async () => {

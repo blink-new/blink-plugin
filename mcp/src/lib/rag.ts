@@ -40,11 +40,11 @@ export async function documentFrom({ file, content, name }: UploadInput): Promis
 }
 
 /** The same text is no second document: `unchanged`, with the one that holds it. */
-export async function upload(projectId: string, collectionId: string, document: object): Promise<{ id: string; status: string; unchanged?: true }> {
+export async function upload(projectId: string, collectionId: string, document: object): Promise<{ id: string; unchanged?: true }> {
   try { return await ask(projectId, 'documents', { body: { collection_id: collectionId, ...document } }) } catch (error) {
     const there = error instanceof ApiError && error.status === 409 ? error.body?.existing_id : undefined
     if (typeof there !== 'string') throw error
-    return { id: there, status: 'ready', unchanged: true }
+    return { id: there, unchanged: true }
   }
 }
 

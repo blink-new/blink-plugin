@@ -11,9 +11,9 @@ const SECONDS = 45
 
 async function add({ projectId, collection, replace, ...input }: UploadInput & { projectId: string; collection: string; replace?: boolean }) {
   const document = await documentFrom(input), { id: into } = await findCollection(projectId, collection)
-  const made = await upload(projectId, into, document), doc = made.unchanged ? null : await waitUntilRead(projectId, made.id, SECONDS)
-  const status = doc?.status ?? 'ready', about = { id: made.id, filename: document.filename, status, ...(made.unchanged && { unchanged: true }) }
-  if (status === 'error') return { ...about, reason: doc?.error_message, note: 'Blink could not read it, so no search finds it. Earlier versions stay.' }
+  const made = await upload(projectId, into, document), doc = await waitUntilRead(projectId, made.id, SECONDS)
+  const { status } = doc, about = { id: made.id, filename: document.filename, status, ...(made.unchanged && { unchanged: true }) }
+  if (status === 'error') return { ...about, reason: doc.error_message, note: 'Blink could not read it, so no search finds it. Earlier versions stay.' }
   if (status !== 'ready') return { ...about, next: `Blink is still reading it. Look again with blink_rag_documents.${replace ? ' Earlier versions stay until you call this tool again with the same input.' : ''}` }
   return { ...about, ...(replace && { earlier_versions_deleted: await deleteOthers(projectId, into, document.filename, made.id) }) }
 }
