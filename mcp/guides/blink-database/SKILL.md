@@ -132,17 +132,33 @@ const todos = await blink.db.table<Todo>('todos').list()
 | `offset` | number | `0` |
 | `select` | array | `['id', 'title']` |
 
-## Auth & RLS
+## Who can read and change rows
 
-REST CRUD is JWT-protected by default — initialize with auth for user-scoped data. RLS enforces per-user access server-side.
+An app talks to the database directly, so a rule on each table keeps one person's rows from another. Blink checks it on the server, on every request. **In a new project people must sign in, and each reads and changes only the rows with their own ID in `user_id`.** For that you do nothing, but the table needs the column.
 
-```typescript
-const blink = createClient({
-  projectId: process.env.NEXT_PUBLIC_BLINK_PROJECT_ID,
-  publishableKey: process.env.NEXT_PUBLIC_BLINK_PUBLISHABLE_KEY,
-  auth: { mode: 'managed' },
-})
+```bash
+blink security get --json                                          # the rules now
+blink security table posts --read public --write owner             # everybody reads, the author changes
+blink security table list_items --read signed_in --write signed_in # one list for everybody with an account
+blink security table messages --read deny --write public_insert    # a contact form
+blink security table posts --read default --write default          # takes the rule away
 ```
+
+| Rule | Read | Write |
+|---|---|---|
+| `owner` | only their own rows | they add rows, which get their ID, and change only their own |
+| `signed_in` | everybody signed in reads every row | everybody signed in adds, changes and deletes every row |
+| `public` | anyone, without signing in | (not for writing) |
+| `public_insert` | (not for reading) | anyone adds a row, nobody changes one |
+| `membership` | the rows of their own group | the same; `blink security table --help` has its options |
+| `deny` | nobody but your server | nobody but your server |
+
+- Name only the tables you mean: every other rule stays. A change is in force within a minute or so, at the latest after five.
+- `owner` looks at one column in the whole project, `user_id`. `blink security rls owner --owner-field author_id` changes it for every table, so give a new table a `user_id` instead.
+- Code with the secret key is your server: no rule stops it. Filter by the caller yourself.
+- MCP: `blink_security_get`, `blink_security_set`.
+
+**Check a rule** as a stranger and as two people before you say it holds: a client with only the publishable key must be refused (`DB_SIGN_IN_REQUIRED`) or read only what is public, and Bo must not change Ana's row. `blink skills get auth` says how to make test people.
 
 ## Backups
 
@@ -156,7 +172,7 @@ blink db restore --undo --yes                # back to what the restore replaced
 
 ## Several apps on one database
 
-Apps in one workspace can share a **data space**: database, users, files and backend. Read `blink skills get database --ref data-spaces` before you touch the tables of an app that shares one.
+Apps in one workspace can share a **data space**: database, users, files and backend. To make a second app on the data of this one, or before you touch the tables of an app that shares them: `blink skills get database --ref data-spaces`.
 
 ## Async Operations Warning
 

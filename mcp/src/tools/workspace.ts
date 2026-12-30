@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 /** `balance` is missing on a server that does not send it yet, and for a token that belongs to no workspace. */
 interface CreditsReply {
@@ -31,7 +32,7 @@ export const workspaceTools = {
     description: 'Get per-module security policy (require auth for db, ai, storage, etc.)',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/security`),
+      appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
     description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table.',
@@ -45,7 +46,7 @@ export const workspaceTools = {
       if (!input.module !== (input.requireAuth === undefined)) throw new Error('module and requireAuth go together. Nothing was changed.')
       if (!input.module && !input.dailyAiCredits) throw new Error('Name what to change. Nothing was changed.')
       // PATCH leaves everything it does not name as it is stored. The policy a GET shows can differ from the stored one, so it never goes back whole.
-      return appRequest(`/api/project/${input.projectId}/security`, {
+      return appRequest(at`/api/project/${input.projectId}/security`, {
         method: 'PATCH',
         body: {
           ...(input.module && { module: input.module, require_auth: input.requireAuth }),
@@ -61,7 +62,7 @@ export const workspaceTools = {
       origins: z.array(z.string()).describe('Every address to keep, with https and without a path. An empty list removes them all'),
     }),
     execute: async (input: { projectId: string; origins: string[] }) =>
-      appRequest(`/api/project/${input.projectId}/cors`, {
+      appRequest(at`/api/project/${input.projectId}/cors`, {
         method: 'PUT',
         body: { custom_origins: input.origins },
       }),
@@ -82,7 +83,7 @@ export const workspaceTools = {
     description: 'List members of a workspace',
     inputSchema: z.object({ workspaceId: z.string() }),
     execute: async ({ workspaceId }: { workspaceId: string }) =>
-      appRequest(`/api/workspaces/${workspaceId}/members`),
+      appRequest(at`/api/workspaces/${workspaceId}/members`),
   },
   blink_workspace_invite: {
     description: 'Invite a user to a workspace',
@@ -92,18 +93,18 @@ export const workspaceTools = {
       role: z.string().describe('admin, member, or viewer'),
     }),
     execute: async (input: { workspaceId: string; email: string; role: string }) =>
-      appRequest(`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
+      appRequest(at`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
   },
   blink_cors_get: {
     description: 'List the web addresses whose requests Blink accepts without a key. An empty list lets nobody else in, and the list is no lock',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/cors`),
+      appRequest(at`/api/project/${projectId}/cors`),
   },
   blink_usage: {
     description: 'Get usage summary for a billing period',
     inputSchema: z.object({ period: z.string().optional().default('month').describe('e.g. month, week') }),
     execute: async ({ period }: { period?: string }) =>
-      appRequest(`/api/usage/summary?period=${period ?? 'month'}`),
+      appRequest(at`/api/usage/summary?period=${period ?? 'month'}`),
   },
 }

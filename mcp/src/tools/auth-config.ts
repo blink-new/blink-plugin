@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 export const authConfigTools = {
   blink_auth_get_config: {
     description: "Get the sign-in settings: providers (true, false, or the project's own credentials), mode, sign-ups, email verification, brand",
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/projects/${projectId}/auth`),
+      appRequest(at`/api/projects/${projectId}/auth`),
   },
   blink_auth_set_config: {
     description: 'Change the sign-in settings: a provider, the mode, sign-ups, email verification. What you leave out stays as it is.',
@@ -31,7 +32,7 @@ export const authConfigTools = {
         ...(Object.keys(email).length && { email }),
       }
       if (!Object.keys(change).length) throw new Error('Name what to change. Nothing was changed.')
-      return appRequest(`/api/projects/${input.projectId}/auth`, { method: 'PUT', body: change })
+      return appRequest(at`/api/projects/${input.projectId}/auth`, { method: 'PUT', body: change })
     },
   },
 }

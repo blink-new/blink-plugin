@@ -1,5 +1,6 @@
 import { storedLogin } from './login.js'
 import { signupFor } from './signups.js'
+import { at, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
 
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
@@ -65,6 +66,7 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
 }
 
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+  mustLeadThere(path)
   const token = authToken ?? getToken(path)
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
   let body: string | undefined
@@ -72,11 +74,9 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(opts.body)
   }
-  const res = await fetch(`${baseUrl}${path}`, {
-    method: opts.method ?? (body ? 'POST' : 'GET'),
-    headers,
-    body,
-  })
+  const method = opts.method ?? (body ? 'POST' : 'GET')
+  const res = await fetch(`${baseUrl}${path}`, { method, headers, body, redirect: redirectFor(method) })
+  if (method !== 'GET') mustNotMove(res)
   if (!res.ok) {
     const text = await res.text()
     throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
@@ -116,7 +116,7 @@ export async function openRequest(path: string, body: Record<string, unknown> | 
 /** Whether a person is done with what `needs_person` asked for. Sends no key: the key may be the very thing that is paused. */
 export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' | 'expired'> {
   // A lost connection or a busy server is no answer, so the caller goes on waiting.
-  const res = await fetch(`${APP_URL}/api/v1/needs-person/${encodeURIComponent(id)}`, { headers: { 'x-blink-client': 'blink-mcp' } }).catch(() => null)
+  const res = await fetch(APP_URL + at`/api/v1/needs-person/${id}`, { headers: { 'x-blink-client': 'blink-mcp' } }).catch(() => null)
   if (!res || res.status >= 500 || res.status === 429) return 'waiting'
   const status = jsonObject(await res.text())?.status
   return status === 'done' || status === 'waiting' ? status : 'expired'
@@ -154,7 +154,7 @@ export const forgetDataSpace = (projectId: string): void => { dataSpaceCache.del
 
 async function lookupDataSpace(projectId: string): Promise<string> {
   try {
-    const res = await appRequest(`/api/projects/${encodeURIComponent(projectId)}/data-space?only=id`) as any
+    const res = await appRequest(at`/api/projects/${projectId}/data-space?only=id`) as any
     const id = res?.dataSpaceId
     if (!id || typeof id !== 'string') throw new Error(`Blink did not say which data space ${projectId} uses.`)
     return id
@@ -189,7 +189,7 @@ async function forgetSecretKey(dataSpaceId: string, refused: string): Promise<vo
 }
 
 async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
-  const res = await appRequest(`/api/project/${dataSpaceId}/api-keys/reveal`, {
+  const res = await appRequest(at`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
     body: { type: 'secret' },
   }) as any

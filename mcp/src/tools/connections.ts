@@ -2,10 +2,11 @@ import { z } from 'zod'
 import { readFile } from 'node:fs/promises'
 import { ApiError, appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { at } from '../shared/api-path.js'
 
 const projectId = z.string().describe('Project ID')
-const authPath = (id: string) => `/api/projects/${id}/auth`
-const securityPath = (id: string) => `/api/project/${id}/security`
+const authPath = (id: string) => at`/api/projects/${id}/auth`
+const securityPath = (id: string) => at`/api/project/${id}/security`
 
 /** Only the fields somebody named: what is left out stays as it is. */
 const named = <T extends Record<string, unknown>>(fields: T) => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined))
