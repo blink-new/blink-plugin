@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (140)
+## Tools (148)
 
 ### Guides
 
@@ -101,6 +101,14 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
 - `blink_db_schema` — List the tables and how they were created
+- `blink_db_export` — The whole database as a SQLite file, now or as it was, or one table as CSV or JSON
+- `blink_db_restore` — Back to an earlier moment, a file, or before the last restore: shows what changes, then waits for a yes
+- `blink_db_kept` — What restores replaced: list, or delete one
+- `blink_db_import_csv` — Add the rows of a CSV file to a table, checked first
+- `blink_db_staging` — A second database to try changes on: create, status, what differs from live, sync
+- `blink_db_staging_apply` — Make the changes in staging live
+- `blink_db_staging_copy_rows` — Fill staging with the live rows
+- `blink_db_staging_delete` — Delete the staging database
 
 ### Data spaces
 A data space holds a database, users, files and a backend. Apps in one workspace can share one.
