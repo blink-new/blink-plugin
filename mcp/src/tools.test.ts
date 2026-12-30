@@ -394,7 +394,7 @@ describe('who may read and write', () => {
 
   it('a whole policy is looked at first, and saved only as it was shown', async () => {
     const policy = { version: 1, defaults: { require_auth: true }, modules: { db: { tables: { posts: { read: 'public' } } } } }
-    const plan = { changes: [{ path: 'modules.db.tables.posts.read', from: null, to: 'public' }], opens: 'the table "posts"', version: 'v1', data_space_id: 'space-1' }
+    const plan = { changes: [{ path: 'modules.db.tables.posts.read', from: null, to: 'public' }, { path: 'modules.ai.daily_credits_per_user', from: 20, to: null, means: 'the usual limit: 1,000 credits per person a day' }], opens: 'the table "posts"', version: 'v1', data_space_id: 'space-1' }
     replies[`POST ${PATH}/plan`] = { body: plan }
     const saves = () => changes().filter(({ method }) => method === 'PUT')
 
@@ -406,7 +406,8 @@ describe('who may read and write', () => {
     await expect(call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).rejects.toThrow('Nothing was changed')
     expect(saves()).toEqual([])
 
-    replies[`POST ${PATH}/plan`] = { body: plan }
+    // The same changes in another order are the same plan.
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, changes: [...plan.changes].reverse() } }
     replies[`PUT ${PATH}`] = { body: { success: true, version: 'v3' } }
     expect(await call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).toMatchObject({ saved: true, version: 'v3' })
     expect(saves()).toMatchObject([{ path: `${PATH}?data_space=space-1`, body: { policy, version: 'v1' } }])

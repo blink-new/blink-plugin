@@ -118,10 +118,14 @@ async function saveTableRule({ projectId: id, table, ...rule }: z.infer<typeof t
 }
 
 /** Sign-in, who may read and write what, connected accounts, GitHub. */
-interface PolicyPlan { changes: Array<{ path: string; from: unknown; to: unknown }>; opens: string | null; version: string; data_space_id: string }
+interface PolicyPlan { changes: Array<{ path: string; from: unknown; to: unknown; means?: string }>; opens: string | null; version: string; data_space_id: string }
 
 /** The name of what was shown: every change, what opens, and the rules it looked at. A second call saves that or nothing. */
-const nameOf = (plan: PolicyPlan) => createHash('sha256').update(JSON.stringify(plan)).digest('hex').slice(0, 16)
+function nameOf({ changes, opens, version, data_space_id }: PolicyPlan): string {
+  // The server may name the same changes in another order the next time.
+  const all = changes.map(({ path, from, to }) => JSON.stringify([path, from, to])).sort()
+  return createHash('sha256').update(JSON.stringify([all, opens, version, data_space_id])).digest('hex').slice(0, 16)
+}
 
 /** Looks first, always: the save is only for a plan that came from here and still holds. */
 async function applyPolicy({ projectId: id, policy, plan: agreed }: { projectId: string; policy: Record<string, unknown>; plan?: string }) {
