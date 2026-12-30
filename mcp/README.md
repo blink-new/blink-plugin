@@ -377,7 +377,7 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_invite_link` — The link that lets people join: show, set, renew, off
 - `blink_workspace_member_change` — Change a role, or remove a member
 - `blink_workspace_update` — Rename the workspace, change its address or logo
-- `blink_workspace_hand_over` — Make another member the owner
+- `blink_workspace_hand_over` — Make another member the owner; you agree on one page
 - `blink_workspace_leave` — Leave the workspace
 - `blink_workspace_delete` — Delete the workspace
 - `blink_cors_get` — List the websites that need no key
