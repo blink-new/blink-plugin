@@ -55,7 +55,7 @@ describe('which key is used', () => {
     const message = await ask().then(() => '', (e: Error) => e.message)
     expect(message).toContain('npx @blinkdotnew/cli@latest login')
     expect(message).toContain('BLINK_API_KEY')
-    expect(message).toContain('https://blink.new/settings?tab=api-keys')
+    expect(message).toContain('https://developers.blink.new/api-keys')
     expect(auths).toEqual([])
   })
 })

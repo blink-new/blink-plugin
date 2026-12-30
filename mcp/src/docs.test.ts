@@ -46,3 +46,9 @@ it('every npx command of the CLI names a version: without one npx runs whatever 
   expect(stdout.toString()).toBe('')
   expect(exitCode).toBe(1) // 1 is "searched, nothing found"
 })
+
+it('there is one address for API keys', () => {
+  const { stdout, exitCode } = Bun.spawnSync(['git', 'grep', '-nE', 'settings\\?tab=api-keys', '--', '.', ':!*.test.ts'], { cwd: root })
+  expect(stdout.toString()).toBe('')
+  expect(exitCode).toBe(1)
+})

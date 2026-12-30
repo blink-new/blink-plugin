@@ -32,6 +32,7 @@ it('starts without a key, works with the project key, and switches to the new on
   expect((await script(`t.blink_project_list.execute()`)).thrown).toContain('blink_project_start')
   const started = await script(`t.blink_project_start.execute({ name: 'Todo' })`)
   expect(started).toMatchObject({ projectId: ID, publishableKey: 'blnk_pk_1', claim: { url: 'https://blink.new/activate/link#clk_1', project_ends_at: '2099-01-01' } })
+  expect((await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`, { TZ: 'America/Los_Angeles' })).claim.tell_the_user).toMatch(/deletes the project on Dec 31, 2098, 4:00\sPM PST if/)
   expect(JSON.stringify(started)).not.toMatch(/blnk_ak_|clm_/) // the agent's transcript carries no secret
   expect(statSync(join(home, '.config/blink/signups.json')).mode & 0o777).toBe(0o600)
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`)

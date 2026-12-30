@@ -7,10 +7,13 @@ const CLAIM_GRANT = 'urn:workos:agent-auth:grant-type:claim'
 const failed = (status: number, reply: any): Error =>
   new Error(`${reply.error ?? `HTTP ${status}`}${reply.code ? `\n${JSON.stringify({ code: reply.code, docs: reply.docs, retryable: reply.retryable ?? false })}` : ''}`)
 
+/** For the person, on their own clock and with its zone. `project_ends_at` keeps the exact moment for the agent. */
+const localTime = (iso: string) => new Date(iso).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+
 /** The link a person opens, and what the agent should say with it. */
 const claimLink = (signup: Signup) => ({
   url: signup.claim_link, project_ends_at: signup.expires_at,
-  tell_the_user: `Open ${signup.claim_link}, sign in and claim the project, with or without me working on. Blink deletes the project on ${signup.expires_at} if nobody claims it. Whoever opens the link first can take the project, so keep it to yourself.`,
+  tell_the_user: `Open ${signup.claim_link}, sign in and claim the project, with or without me working on. Blink deletes the project on ${localTime(signup.expires_at)} if nobody claims it. Whoever opens the link first can take the project, so keep it to yourself.`,
 })
 
 /** Another link; the one before stops working. */

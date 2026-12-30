@@ -150,7 +150,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Storage
 - `blink_storage_list` — List files
-- `blink_storage_url` — Get a file's public URL
+- `blink_storage_url` — Get a link to a file: permanent for a public one, 15 minutes for a private one
 - `blink_storage_delete` — Delete a file
 
 ### Realtime
