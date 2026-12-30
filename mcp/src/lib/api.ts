@@ -28,6 +28,7 @@ function getToken(path: string): string {
 interface RequestOpts {
   method?: string
   body?: unknown
+  headers?: Record<string, string>
   /** Files to upload, instead of a JSON body. */
   form?: FormData
 }
@@ -67,10 +68,19 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
   }
 }
 
+/** core's AI routes answer as OpenAI does, `{ error: { message, code } }`. The code goes where Blink's own errors have it. */
+function envelopeOf(text: string): Record<string, unknown> | undefined {
+  const parsed = jsonObject(text)
+  const inner = parsed?.error
+  if (!inner || typeof inner !== 'object') return parsed
+  const { code, message } = inner as Record<string, unknown>
+  return { ...parsed, ...(typeof code === 'string' && { code }), ...(typeof message === 'string' && { error: message, message }) }
+}
+
 async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<Response> {
   mustLeadThere(path)
   const token = authToken ?? getToken(path)
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, ...opts.headers }
   let body: string | FormData | undefined = opts.form
   if (opts.body) {
     headers['Content-Type'] = 'application/json'
@@ -81,7 +91,8 @@ async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authT
   if (method !== 'GET') mustNotMove(res)
   if (!res.ok) {
     const text = await res.text()
-    throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
+    const envelope = envelopeOf(text)
+    throw new ApiError(res.status, describeFailure(res.status, envelope ? JSON.stringify(envelope) : text), envelope)
   }
   return res
 }
@@ -91,9 +102,17 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
   return (res.headers.get('content-type') ?? '').includes('application/json') ? res.json() : res.text()
 }
 
+/** What to say when this server has no such route: blink.new answers with a page or nothing, core.blink.new with these words. The CLI's shared/api-path.ts has the same: take it from there once a published CLI holds it. */
+function missingRoute(status: number, text: string): string | undefined {
+  const reply = jsonObject(text)
+  if ((status !== 404 && status !== 405) || (reply && reply.error !== 'Route not found')) return undefined
+  return `HTTP ${status}: Blink's server doesn't offer this yet, so this was not done. Try again after its next update.`
+}
+
 function describeFailure(status: number, text: string): string {
-  // A page instead of JSON: this server has no such route, so a tool is newer than Blink or an address is wrong.
-  let msg = (status === 404 || status === 405) && !jsonObject(text) ? `HTTP ${status}: Blink's server does not offer this yet, so this was not done. Tell the user, and try again after its next update.` : `HTTP ${status}`
+  const missing = missingRoute(status, text)
+  if (missing) return missing
+  let msg = `HTTP ${status}`
   try {
     const parsed = JSON.parse(text)
     const err = parsed.error ?? parsed.message
@@ -132,6 +151,9 @@ export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' 
   const status = jsonObject(await res.text())?.status
   return status === 'done' || status === 'waiting' ? status : 'expired'
 }
+
+/** The answer itself, for a file or a header. */
+export const resourcesFetch = (path: string, opts: RequestOpts = {}): Promise<Response> => send(API_URL, path, opts)
 
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {
   return request(API_URL, path, opts)

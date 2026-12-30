@@ -48,11 +48,25 @@ describe('projects', () => {
     expect(sent).toMatchObject([{ method: 'POST', path: '/api/v1/projects', body: { name: 'Acme Web' } }])
   })
 
+  it('create passes on what the project is to be, in the words of the route', async () => {
+    await call('blink_project_create', { name: 'Acme', mobile: true, region: 'eu', visibility: 'private', description: 'Orders' })
+    expect(sent[0].body).toEqual({ name: 'Acme', tech_stack: 'expo-react-native', region: 'eu', visibility: 'private', description: 'Orders' })
+  })
+
   it('create never falls back to the old route, which charges a credit and renames', async () => {
     replies['POST /api/v1/projects'] = { status: 405, body: '' }
     await expect(call('blink_project_create', { name: 'Acme Web' })).rejects.toThrow('Nothing was created')
     expect(sent).toHaveLength(1)
   })
+})
+
+it('a route this server does not have is told from a thing it did not find', async () => {
+  const mocked = globalThis.fetch
+  for (const [status, body, said] of [[404, '<!DOCTYPE html>', "HTTP 404: Blink's server doesn't offer this yet"], [405, '', 'HTTP 405'], [404, '{"error":"Route not found"}', "doesn't offer this yet"], [404, '{"error":"Project not found"}', 'Project not found']] as const) {
+    globalThis.fetch = (async () => new Response(body, { status })) as unknown as typeof fetch
+    await expect(call('blink_env_list', { projectId: APP })).rejects.toThrow(said)
+  }
+  globalThis.fetch = mocked
 })
 
 describe('data spaces', () => {
@@ -193,9 +207,17 @@ describe('database', () => {
     await call('blink_db_query', { projectId: APP, sql: 'SELECT 1' })
     await call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'production' })
     await call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'staging' })
-    await call('blink_db_schema', { projectId: APP, env: 'staging' })
-    expect(sent.map((s) => s.path)).toEqual([SQL, SQL, `${SQL}?env=staging`, `${SQL}?env=staging`])
+    expect(sent.map((s) => s.path)).toEqual([SQL, SQL, `${SQL}?env=staging`])
     await expect(call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'stage' })).rejects.toThrow()
+  })
+
+  it('reads the schema, of one table when named, and says which tables there are when it is not one of them', async () => {
+    const users = { name: 'users', columns: [{ name: 'id' }], indexes: [], access: 'read: the owner; write: the owner' }, view = { name: 'active', columns: [] }
+    replies[`GET /api/v1/projects/${APP}/databases/schema`] = { body: { details: true, schema: { tables: [users, { name: 'orders', columns: [] }], views: [view] } } }
+    expect((await call('blink_db_schema', { projectId: APP })).tables.map((t: any) => t.name)).toEqual(['users', 'orders', 'active'])
+    expect(await call('blink_db_schema', { projectId: APP, table: 'Users', env: 'staging' })).toEqual({ tables: [users] })
+    expect(sent.map((s) => s.path.split('?')[1])).toEqual(['details=1', 'details=1&env=staging'])
+    await expect(call('blink_db_schema', { projectId: APP, table: 'user' })).rejects.toMatchObject({ code: 'TABLE_NOT_FOUND', hint: 'Tables: users, orders, active' })
   })
 
   it('sends SQL over the limit to the CLI, which sends a file in parts', async () => {
