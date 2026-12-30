@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { confirmed, confirmInput } from '../lib/confirm.js'
 import { at } from '../shared/api-path.js'
 
 export const versionTools = {
@@ -17,8 +18,10 @@ export const versionTools = {
   },
   blink_versions_restore: {
     description: "Put the Blink builder's files back to a saved version. It never changes the live site. To put an earlier deployment of the site live again, use blink_rollback.",
-    inputSchema: z.object({ projectId: z.string(), versionId: z.string() }),
-    execute: async (input: { projectId: string; versionId: string }) =>
-      appRequest('/api/versions/restore', { body: { projectId: input.projectId, identifier: input.versionId } }),
+    inputSchema: z.object({ projectId: z.string(), versionId: z.string(), ...confirmInput }),
+    execute: async (input: { projectId: string; versionId: string; confirm?: boolean }) => {
+      confirmed(`This puts the files of ${input.projectId} back to version ${input.versionId}. What was changed since and not saved as a version is lost.`, input)
+      return appRequest('/api/versions/restore', { body: { projectId: input.projectId, identifier: input.versionId } })
+    },
   },
 }

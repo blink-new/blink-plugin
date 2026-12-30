@@ -1,6 +1,6 @@
 ---
 name: blink-storage
-description: File upload with progress tracking and public URLs. Download, remove files. CLI for management. Extension auto-detection.
+description: File storage for an app. Upload with progress, public and private files, links, download, move, rename and delete, from the SDK and from the CLI.
 metadata:
   short: "File uploads"
   commands: "storage"
@@ -16,17 +16,28 @@ metadata:
 
 ## Getting Started
 
+Your `blink login` or `BLINK_API_KEY` is enough; no other key. Say with every upload who can read the file:
+
 ```bash
-# Upload a file
-export BLINK_PROJECT_KEY=$(blink keys get secret --reveal)   # storage takes the project's secret key
-blink storage upload ./photo.jpg --path uploads/   # a folder; Blink names the file
-
-# List files
-blink storage list
-
-# List files in a path
-blink storage list uploads/
+blink storage upload ./logo.png --public --path images/        # anyone who has its link, which stays the same
+blink storage upload ./contract.pdf --private --path contracts/ --json   # save data.path; ask for a link each time you show it
+blink storage url _private/contracts/<stored-name>.pdf         # a link that works for 15 minutes
 ```
+
+`--path` is a folder; Blink names the file. An upload that says neither is public today and private from March 1, 2027 on.
+
+```bash
+blink storage list images/                                     # one folder
+blink storage list images/ --recursive                         # everything below it; --limit and --page for a long list
+blink storage download images/<stored-name>.png ./logo.png
+blink storage move images/<stored-name>.png archive/           # a path that ends in / is a folder
+blink storage rename images/<stored-name>.png logo.png         # a public file becomes logo-<random>.png
+blink storage make-private images/<stored-name>.png            # moves it under _private/; make-public goes back
+blink storage delete images/<stored-name>.png                  # asks first; --yes in a script
+blink storage delete images/2024/ --recursive                  # a whole folder: says how many files that is
+```
+
+A public file's link is its path. Moving, renaming or making it private ends that link, so change what your app has saved. Deleted files can't be brought back: ask the user before you pass `--yes`.
 
 ## Auth Requirements
 
@@ -50,7 +61,7 @@ const { publicUrl } = await blink.storage.upload(
 
 SDK auto-detects file type from content and corrects the extension. Uploads are **add-only** — duplicate paths return `409`. Use timestamps or random IDs for uniqueness.
 
-A file is **private** by default: `publicUrl` then works for 15 minutes, so save `path` and ask for a new link with `download(path)`. Pass `{ public: true }` for what every visitor sees (avatars, logos): that `publicUrl` is permanent. Files uploaded with the CLI are public.
+A file is **private** by default: `publicUrl` then works for 15 minutes, so save `path` and ask for a new link with `download(path)`. Pass `{ public: true }` for what every visitor sees (avatars, logos): that `publicUrl` is permanent. From the CLI, say `--public` or `--private`.
 
 ## Download
 

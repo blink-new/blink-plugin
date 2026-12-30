@@ -121,7 +121,7 @@ async function embed(input: z.infer<typeof embedInput>) {
 
 const HOUR = 3_600_000
 const SPANS: Record<string, number> = { h: HOUR, d: 24 * HOUR, w: 168 * HOUR }
-function moment(value: string | undefined): string | undefined {
+export function moment(value: string | undefined): string | undefined {
   if (!value) return undefined
   const span = /^(\d+)([hdw])$/.exec(value)
   const time = span ? Date.now() - Number(span[1]) * SPANS[span[2]] : Date.parse(value)
