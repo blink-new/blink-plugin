@@ -172,7 +172,7 @@ export const queueTools = {
     inputSchema: z.object({ projectId: z.string(), name: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; name: string; confirm?: boolean }) => {
       confirmed(`This deletes the queue "${input.name}" with the tasks that wait in it.`, input)
-      return appRequest(queuePath(input.projectId, at`queues/${input.name}`), { method: 'DELETE' })
+      return appRequest(queuePath(input.projectId, at`queues/${new FreeName(input.name)}`), { method: 'DELETE' })
     },
   },
   blink_queue_schedule_pause: {
@@ -192,7 +192,7 @@ export const queueTools = {
     inputSchema: z.object({ projectId: z.string(), name: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; name: string; confirm?: boolean }) => {
       confirmed(`This deletes the schedule "${input.name}" and its payload. To stop it for a while, pause it.`, input)
-      return appRequest(queuePath(input.projectId, at`schedules/${input.name}`), { method: 'DELETE' })
+      return appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}`), { method: 'DELETE' })
     },
   },
   blink_queue_dlq_retry: {
