@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (97)
+## Tools (101)
 
 ### Guides
 
@@ -129,9 +129,17 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_backend_status` — Check the deployment
 - `blink_backend_logs` — Read request logs
 
+### Deploys
+- `blink_deploy` — Send a built folder of your project to a preview or the live address
+- `blink_deployments` — List past deployments, or read one with its whole error
+- `blink_rollback` — Put an earlier production deployment live again, without a build
+- `blink_promote` — Make the newest preview live, without a build
+
+`blink_deploy` sends files only from inside your project: the folder your editor has open, else the folder the server was started in. If your client starts it somewhere else, set `BLINK_PROJECT_DIR` to the project's folder in `env`. It never uploads `.env` files, other dotfiles, `.git` or `node_modules`.
+
 ### Hosting
 - `blink_hosting_status` — Check hosting state and address
-- `blink_hosting_activate` — Publish the Blink builder's version (Starter plan or higher). Not for sites sent with `blink deploy --prod`
+- `blink_hosting_activate` — Publish the Blink builder's version (Starter plan or higher). Not for sites sent with `blink_deploy` or `blink deploy --prod`
 - `blink_hosting_deactivate` — Take the site offline
 - `blink_hosting_reactivate` — Turn hosting on again
 
@@ -222,8 +230,6 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_workspace_invite` — Invite a person
 - `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
-
-A site you build yourself goes live from the terminal, not from a tool: `blink deploy ./dist --prod`.
 
 ## Supported Stacks
 
