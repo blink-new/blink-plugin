@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { at } from '../shared/api-path.js'
 
 const projectId = z.string().describe('Project ID')
-const pathTo = (route: 'project' | 'branches' | 'sync', id: string) => `/api/connect/github/${route}?projectId=${encodeURIComponent(id)}`
+const pathTo = (route: 'project' | 'branches' | 'sync', id: string) => at`/api/connect/github/${route}?projectId=${id}`
 const APP_BUILDER = 'Only for apps made in the Blink app builder; a site built on this computer uses git as always.'
 
 interface LinkInput { projectId: string; repository?: string; branch?: string; create?: boolean; isPublic?: boolean; replace?: boolean }
