@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { appRequest, resourcesFetch, resourcesRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { placeFor, readMedia, save } from '../lib/media.js'
+import { at } from '../shared/api-path.js'
 import { paid } from './ai.js'
 
 // Everything about AI beside the calls in ai.ts: finding a model, numbers and decisions, what calls cost, batches, presets, the balance.
@@ -16,10 +17,9 @@ export const withQuery = (path: string, query: Query = {}): string => {
   const params = new URLSearchParams(Object.entries(query).flatMap(([name, value]) => (value === undefined || value === '' ? [] : [[name, String(value)]])))
   return params.size ? `${path}?${params}` : path
 }
-const core = (path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }) => resourcesRequest(`/api/v1/ai${path}`, opts) as Promise<Reply>
+const core = (path: string, opts?: { method?: string; body?: unknown; headers?: Record<string, string> }) => resourcesRequest('/api/v1/ai' + path, opts) as Promise<Reply>
 /** The console's own routes. The key belongs to one workspace, so none is named. */
-export const gateway = (path: string, opts?: { method?: string; body?: unknown }) => appRequest(`/api/ai-gateway${path}`, opts) as Promise<Reply>
-export const at = (id: string) => encodeURIComponent(id)
+export const gateway = (path: string, opts?: { method?: string; body?: unknown }) => appRequest('/api/ai-gateway' + path, opts) as Promise<Reply>
 /** Everybody's calls instead of those of the person the key belongs to. */
 export const everyoneInput = { everyone: z.boolean().optional().describe('true: the whole workspace’s, for an owner or admin whose key has the admin permission') }
 
@@ -51,10 +51,17 @@ const row = (m: Reply) => given({
   more_prices: m.prices.length > 4 ? m.prices.length - 4 : undefined,
 })
 
+/** A model's id is `maker/model`, or one word. */
+function modelPath(name: string): string {
+  const [maker, id, ...more] = name.split('/')
+  if (more.length) throw new ToolRefusal('NO_MODEL_ID', `"${name}" is not a model id.`, 'One looks like openai/gpt-5-mini. Find it with blink_ai_models.')
+  return id === undefined ? at`/models/${maker}` : at`/models/${maker}/${id}`
+}
+
 async function models(input: z.infer<typeof modelsInput>) {
   if (input.id) {
-    const model = await core(`/models/${input.id.split('/').map(at).join('/')}`)
-    const { data } = await core(`/models/${model.id}/endpoints`).catch(() => ({ data: undefined })) as Reply
+    const model = await core(modelPath(input.id))
+    const { data } = await core(`${modelPath(model.id)}/endpoints`).catch(() => ({ data: undefined })) as Reply
     return { ...model, ...(data && { endpoints: data.endpoints }) }
   }
   const query = { type: input.type && KINDS[input.type], q: input.search, provider: input.provider, supported_parameters: input.supports, input_modalities: input.input, max_price: input.maxPrice, sort: input.sort }
@@ -192,7 +199,7 @@ const answerIn = (one: Reply) => one.response?.body?.choices?.[0]?.message?.cont
 /** Somebody else's come as one file, by a link that opens for five minutes. */
 async function theirResults(id: string, saveTo: string | undefined, overwrite: boolean | undefined) {
   const place = placeFor(saveTo, overwrite)
-  const { url } = await gateway(withQuery(`/batches/${at(id)}/results`, { everyone: true }))
+  const { url } = await gateway(withQuery(at`/batches/${id}/results`, { everyone: true }))
   const res = await fetch(url)
   if (!res.ok) throw new ToolRefusal('RESULTS_UNREADABLE', `The answers could not be read (HTTP ${res.status}).`, 'Call this tool again.')
   const text = await res.text()
@@ -204,7 +211,7 @@ async function theirResults(id: string, saveTo: string | undefined, overwrite: b
 
 async function batchResults({ id, saveTo, overwrite, cursor, everyone }: { id: string; saveTo?: string; overwrite?: boolean; cursor?: string; everyone?: boolean }) {
   if (everyone) return theirResults(id, saveTo, overwrite)
-  const page = (from?: string) => core(withQuery(`/batches/${at(id)}/results`, { cursor: from, limit: saveTo ? 500 : 50 }))
+  const page = (from?: string) => core(withQuery(at`/batches/${id}/results`, { cursor: from, limit: saveTo ? 500 : 50 }))
   if (!saveTo) { const { data, next_cursor } = await page(cursor); return { answers: data.map((one: Reply) => ({ custom_id: one.custom_id, answer: answerIn(one) })), next_cursor } }
   const place = placeFor(saveTo, overwrite) as string
   const lines: string[] = []
@@ -224,9 +231,9 @@ const presetInput = z.object({
 async function savePreset(input: z.infer<typeof presetInput>) {
   const { data } = await gateway('/presets') as { data: Reply[] }
   const there = data.some((one) => one.slug === input.name)
-  const now = there && !input.replace ? (await gateway(`/presets/${at(input.name)}`)).data as Reply : undefined
+  const now = there && !input.replace ? (await gateway(at`/presets/${input.name}`)).data as Reply : undefined
   const before = now?.designated_version
-  const reply = await gateway(`/presets/${at(input.name)}`, { method: 'PUT', body: given({
+  const reply = await gateway(at`/presets/${input.name}`, { method: 'PUT', body: given({
     name: now?.name, description: input.about, config: given({ ...before?.config, ...input.config, model: input.model ?? input.config?.model ?? before?.config.model }), system_prompt: input.system ?? before?.system_prompt ?? null,
     // Somebody else's save in between is told, never undone.
     from: now?.version,
@@ -264,7 +271,7 @@ export const aiGatewayTools = {
     execute: async ({ method, path, body }: { method: string; path: string; body?: Reply }) => {
       const route = `/${path.replace(/^\/+/, '').replace(/^api\/v1\/ai\//, '')}`
       if (/^\/?https?:/i.test(path) || route.split(/[/?]/).includes('..')) throw new ToolRefusal('BAD_PATH', 'That is not a path of the AI gateway.', 'Pass one such as /responses.')
-      const res = await resourcesFetch(`/api/v1/ai${route}`, { method, body: body && { ...body, stream: false } })
+      const res = await resourcesFetch('/api/v1/ai' + route, { method, body: body && { ...body, stream: false } })
       const type = res.headers.get('content-type') ?? ''
       if (type.includes('json')) return res.json()
       return /text|xml/.test(type) ? { text: await res.text() } : { type, bytes: (await res.arrayBuffer()).byteLength, next: 'The answer is a file. Use the tool for this kind of model, which can save it.' }
@@ -276,7 +283,7 @@ export const aiGatewayTools = {
     execute: async (input: Filters & { id?: string; content?: boolean; limit?: number; cursor?: string }) => {
       if (!input.id) return gateway(withQuery('/generations', { ...listQuery(input), limit: input.limit ?? 20, cursor: input.cursor }))
       const said = () => (input.everyone ? gateway(withQuery('/content', { id: input.id })) : core(withQuery('/generation/content', { id: input.id })))
-      const [{ data }, content] = await Promise.all([gateway(withQuery(`/generations/${at(input.id)}`, { everyone: input.everyone })), input.content ? said() : undefined])
+      const [{ data }, content] = await Promise.all([gateway(withQuery(at`/generations/${input.id}`, { everyone: input.everyone })), input.content ? said() : undefined])
       return { ...data, ...(content && { content: content.data }) }
     },
   },
@@ -297,9 +304,9 @@ export const aiGatewayTools = {
       const metric = input.metric ?? 'total_usage', by = input.by ?? 'model'
       if (input.action === 'save') return gateway('/charts', { body: { name: input.name, shared: !!input.shared, config: { metric, by: BY[by] ?? by, then: null, per: input.per ?? null, shape: 'bars', top: 10, rank: metric, filters: [], range: `${input.days ?? 30}d` } } })
       if (!input.id) throw new ToolRefusal('NO_CHART', 'Which chart?', 'Pass its id from the list.')
-      if (input.action === 'update') return gateway(`/charts/${at(input.id)}`, { method: 'PATCH', body: given({ name: input.name, shared: input.shared, everyone: input.everyone }) })
+      if (input.action === 'update') return gateway(at`/charts/${input.id}`, { method: 'PATCH', body: given({ name: input.name, shared: input.shared, everyone: input.everyone }) })
       confirmed('This deletes the chart, for everyone it is shared with.', input)
-      return gateway(withQuery(`/charts/${at(input.id)}`, { everyone: input.everyone }), { method: 'DELETE' })
+      return gateway(withQuery(at`/charts/${input.id}`, { everyone: input.everyone }), { method: 'DELETE' })
     },
   },
   blink_ai_batch_create: { description: 'Send up to 1,000 text requests as one batch: answered within 24 hours, at the model’s lower batch price', inputSchema: batchInput, execute: startBatch },
@@ -307,8 +314,8 @@ export const aiGatewayTools = {
     description: 'How far a batch is and what it cost, by its id, or all your batches',
     inputSchema: z.object({ id: z.string().optional(), after: z.string().optional().describe('Go on after this id'), limit: z.number().int().max(100).optional(), ...everyoneInput }),
     execute: async ({ id, ...page }: { id?: string; after?: string; limit?: number; everyone?: boolean }) => {
-      if (page.everyone) return gateway(withQuery(id ? `/batches/${at(id)}` : '/batches', page))
-      return id ? withoutResults(await core(`/batches/${at(id)}`)) : core(withQuery('/batches', page))
+      if (page.everyone) return gateway(withQuery(id ? at`/batches/${id}` : '/batches', page))
+      return id ? withoutResults(await core(at`/batches/${id}`)) : core(withQuery('/batches', page))
     },
   },
   blink_ai_batch_results: {
@@ -316,18 +323,18 @@ export const aiGatewayTools = {
     inputSchema: z.object({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Full path of a .jsonl file'), overwrite: z.boolean().optional(), ...everyoneInput }),
     execute: batchResults,
   },
-  blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.object({ id: z.string(), ...everyoneInput }), execute: async ({ id, everyone }: { id: string; everyone?: boolean }) => (everyone ? gateway(`/batches/${at(id)}/cancel`, { method: 'POST', body: { everyone } }) : withoutResults(await core(`/batches/${at(id)}/cancel`, { method: 'POST' }))) },
+  blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.object({ id: z.string(), ...everyoneInput }), execute: async ({ id, everyone }: { id: string; everyone?: boolean }) => (everyone ? gateway(at`/batches/${id}/cancel`, { method: 'POST', body: { everyone } }) : withoutResults(await core(at`/batches/${id}/cancel`, { method: 'POST' }))) },
   blink_ai_batch_delete: {
     description: 'Delete a batch that has ended, with its answers',
     inputSchema: z.object({ id: z.string(), ...everyoneInput, ...confirmInput }),
-    execute: async (input: { id: string; everyone?: boolean; confirm?: boolean }) => { confirmed(`This deletes batch ${input.id} and its answers. What it cost stays in the numbers.`, input); return gateway(withQuery(`/batches/${at(input.id)}`, { everyone: input.everyone }), { method: 'DELETE' }) },
+    execute: async (input: { id: string; everyone?: boolean; confirm?: boolean }) => { confirmed(`This deletes batch ${input.id} and its answers. What it cost stays in the numbers.`, input); return gateway(withQuery(at`/batches/${input.id}`, { everyone: input.everyone }), { method: 'DELETE' }) },
   },
   blink_ai_presets: {
     description: 'Presets: a model, its options and a system prompt under one name. All of them, or one with what it holds and its versions.',
     inputSchema: z.object({ name: z.string().optional(), deleted: z.boolean().optional().describe('List the deleted ones') }),
     execute: async ({ name, deleted }: { name?: string; deleted?: boolean }) => {
       if (!name) return gateway(withQuery('/presets', { archived: deleted }))
-      const [{ data }, versions] = await Promise.all([gateway(`/presets/${at(name)}`), gateway(`/presets/${at(name)}/versions?limit=100`)])
+      const [{ data }, versions] = await Promise.all([gateway(at`/presets/${name}`), gateway(at`/presets/${name}/versions?limit=100`)])
       return { ...data, versions: versions.data.map((one: Reply) => ({ version: one.version, created_at: one.created_at, model: one.config?.model })) }
     },
   },
@@ -335,14 +342,14 @@ export const aiGatewayTools = {
   blink_ai_preset_restore: {
     description: 'Bring a deleted preset back, or go back to an older version',
     inputSchema: z.object({ name: z.string(), version: z.number().int().optional() }),
-    execute: async ({ name, version }: { name: string; version?: number }) => gateway(`/presets/${at(name)}/restore`, { body: given({ version }) }),
+    execute: async ({ name, version }: { name: string; version?: number }) => gateway(at`/presets/${name}/restore`, { body: given({ version }) }),
   },
   blink_ai_preset_delete: {
     description: 'Delete a preset. Calls that name it fail from then on. It can be restored, unless forever is true.',
     inputSchema: z.object({ name: z.string(), forever: z.boolean().optional().describe('A deleted one: with all its versions'), ...confirmInput }),
     execute: async (input: { name: string; forever?: boolean; confirm?: boolean }) => {
       confirmed(input.forever ? `This deletes the preset ${input.name} and all its versions for good.` : `This deletes the preset ${input.name}: calls that use it fail from now on.`, input)
-      return gateway(withQuery(`/presets/${at(input.name)}`, { forever: input.forever }), { method: 'DELETE' })
+      return gateway(withQuery(at`/presets/${input.name}`, { forever: input.forever }), { method: 'DELETE' })
     },
   },
   blink_ai_balance: {

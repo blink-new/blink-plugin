@@ -130,6 +130,7 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 
 ## Keeping tools true to the server
 
+- **Put an id into a path only with** at`/api/projects/${projectId}/secrets/${secretId}` (`mcp/src/shared/api-path.ts`), never with a plain template or `encodeURIComponent`. `..` has nothing to encode and leads to the route above, so `DELETE …/secrets/..` was `DELETE` of the project. A name a person chose goes in as `new FreeName(name)`. `paths.test.ts` tries every tool with ids that are none. The file is the CLI's (blink-sdk `packages/cli/src/shared/`), letter for letter: change it there first.
 - **Read the route before you write a body.** The queue reads `queue`, `delay`, `retries`, `timeout` and `timezone` only from `options`; `/api/domains/connect` takes an id, not a name; `/api/v1/phone-numbers` takes an exact number.
 - **A plan claim names the lowest plan that works** ("Needs the Starter plan or higher"), from `src/lib/tiers/capabilities.ts` and `blink-apis/api/middleware/project-auth.ts` in auto-engineer. Say nothing where the server asks for no plan.
 - **What only a person can do, a tool hands over.** `blink_domains_purchase` returns the page's address and `purchased: false`.

@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
-import { at, everyoneInput, gateway, given, withQuery } from './ai-gateway.js'
+import { at } from '../shared/api-path.js'
+import { everyoneInput, gateway, given, withQuery } from './ai-gateway.js'
 
 // What an owner or admin sets for every AI call of the workspace: rules, labels, exports, apps. Changing any of it takes a key
 // with the `admin` permission; without it Blink answers with the link for a person, which index.ts hands on.
@@ -81,10 +82,10 @@ async function exportsTool(input: z.infer<typeof exportsInput>) {
   if (input.action === 'test') return gateway('/exports/test', { method: 'POST', body: { id: input.id } })
   if (input.action === 'delete') {
     confirmed(`This deletes the export ${input.id} with its key. Calls that still wait for it are not sent.`, input)
-    return gateway(`/exports/${at(input.id)}`, { method: 'DELETE' })
+    return gateway(at`/exports/${input.id}`, { method: 'DELETE' })
   }
   if (!Object.keys(body).length) throw missing('What to change', 'Pass a setting, secret, name, share, keyIds, projectIds or enabled.')
-  return gateway(`/exports/${at(input.id)}`, { method: 'PATCH', body })
+  return gateway(at`/exports/${input.id}`, { method: 'PATCH', body })
 }
 
 // ── Apps ─────────────────────────────────────────────────────────────────────
@@ -99,10 +100,10 @@ async function apps(input: z.infer<typeof appsInput>) {
   if (!input.id) throw missing('The id of the app', 'Pass id from the list.')
   if (input.action === 'limit') {
     if (!input.limitUsd) throw missing('The limit', 'Pass limitUsd, in dollars a month.')
-    return gateway(`/apps/${at(input.id)}`, { method: 'PATCH', body: { limit_usd: input.limitUsd } })
+    return gateway(at`/apps/${input.id}`, { method: 'PATCH', body: { limit_usd: input.limitUsd } })
   }
   confirmed(`This ends the access of the app ${input.id}. Its key stops working now, and it has to ask again to come back.`, input)
-  return gateway(`/apps/${at(input.id)}`, { method: 'DELETE' })
+  return gateway(at`/apps/${input.id}`, { method: 'DELETE' })
 }
 
 export const aiWorkspaceTools = {

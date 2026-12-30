@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { ApiError, resourcesFetch, resourcesRequest, ToolRefusal } from '../lib/api.js'
 import { asUrl, chatPart, kindOf, numbered, placeFor, readMedia, save, saveLink } from '../lib/media.js'
+import { at } from '../shared/api-path.js'
 
 // Calling models. Finding one, what calls cost, batches and presets are in ai-gateway.ts.
 
@@ -93,7 +94,7 @@ async function draw(input: ImageInput, images: string[] = []) {
   const place = placeFor(input.saveTo, input.overwrite)
   const plain = [input.size, input.aspect, input.quality, input.background, input.seed].every((value) => value === undefined)
   if (plain && images.every((one) => /^https:/i.test(one))) return lastingImage(input, images, place)
-  const reply = await resourcesRequest(`/api/v1/ai/images/${images.length ? 'edits' : 'generations'}`, { body: given({
+  const reply = await resourcesRequest(images.length ? '/api/v1/ai/images/edits' : '/api/v1/ai/images/generations', { body: given({
     model: input.model, prompt: input.prompt, n: input.n, size: input.size, aspect_ratio: input.aspect, quality: input.quality, background: input.background, seed: input.seed,
     images: images.length ? images.map((one) => asUrl(one, ['image'])) : undefined, output_format: place && FORMATS[place.split('.').pop()!.toLowerCase()], response_format: place ? 'b64_json' : 'url',
   }) }) as Reply
@@ -111,7 +112,7 @@ const pause = () => new Promise((done) => setTimeout(done, LOOK_EVERY_MS))
 export async function followVideo(id: string, wait: boolean, place?: string) {
   const until = Date.now() + (wait ? MOST_WAIT_MS : 0)
   for (;;) {
-    const job = await resourcesRequest(`/api/v1/ai/videos/${encodeURIComponent(id)}`) as Reply
+    const job = await resourcesRequest(at`/api/v1/ai/videos/${id}`) as Reply
     if (job.status === 'completed') return finished(job, place)
     if (job.status === 'failed' || job.status === 'expired') throw new ApiError(422, `The video could not be made: ${job.error ?? job.status}. Nothing was charged.`, { code: 'VIDEO_FAILED', message: job.error })
     if (Date.now() + LOOK_EVERY_MS > until) return { id, status: job.status, model: job.model, next: `It is still being made and goes on by itself. Call blink_ai_video_status with id "${id}"${place ? ' and the same saveTo' : ''}. Never start it again: that makes and charges a second one.` }
@@ -281,6 +282,6 @@ export const aiTools = {
   blink_ai_call_status: {
     description: 'Check the status of an AI phone call',
     inputSchema: z.object({ callId: z.string() }),
-    execute: async ({ callId }: { callId: string }) => resourcesRequest(`/api/v1/ai/call/${callId}`),
+    execute: async ({ callId }: { callId: string }) => resourcesRequest(at`/api/v1/ai/call/${callId}`),
   },
 }
