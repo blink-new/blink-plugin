@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { projectResourcesRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 export const ragTools = {
   blink_rag_search: {
@@ -13,7 +14,7 @@ export const ragTools = {
     }),
     execute: async (input: { projectId: string; collection: string; query: string; limit?: number; ai?: boolean }) => {
       const path = input.ai ? 'ai-search' : 'search'
-      return projectResourcesRequest(input.projectId, (id) => `/api/rag/${id}/${path}`, {
+      return projectResourcesRequest(input.projectId, (id) => at`/api/rag/${id}/${path}`, {
         body: { collection_name: input.collection, query: input.query, [input.ai ? 'max_context_chunks' : 'max_results']: input.limit ?? 5 },
       })
     },
@@ -22,6 +23,6 @@ export const ragTools = {
     description: 'List knowledge base collections',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      projectResourcesRequest(projectId, (id) => `/api/rag/${id}/collections`),
+      projectResourcesRequest(projectId, (id) => at`/api/rag/${id}/collections`),
   },
 }

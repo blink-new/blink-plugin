@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 export const versionTools = {
   blink_versions_list: {
     description: 'List the versions saved in the Blink builder. These are not site deployments: list those with blink_deployments.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/versions?projectId=${projectId}`),
+      appRequest(at`/api/versions?projectId=${projectId}`),
   },
   blink_versions_save: {
     description: 'Save a version of the files in the Blink builder',
