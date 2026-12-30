@@ -28,6 +28,7 @@ function getToken(path: string): string {
 interface RequestOpts {
   method?: string
   body?: unknown
+  headers?: Record<string, string>
   /** Files to upload, instead of a JSON body. */
   form?: FormData
 }
@@ -67,10 +68,19 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
   }
 }
 
+/** core's AI routes answer as OpenAI does, `{ error: { message, code } }`. The code goes where Blink's own errors have it. */
+function envelopeOf(text: string): Record<string, unknown> | undefined {
+  const parsed = jsonObject(text)
+  const inner = parsed?.error
+  if (!inner || typeof inner !== 'object') return parsed
+  const { code, message } = inner as Record<string, unknown>
+  return { ...parsed, ...(typeof code === 'string' && { code }), ...(typeof message === 'string' && { error: message, message }) }
+}
+
 async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<Response> {
   mustLeadThere(path)
   const token = authToken ?? getToken(path)
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, ...opts.headers }
   let body: string | FormData | undefined = opts.form
   if (opts.body) {
     headers['Content-Type'] = 'application/json'
@@ -81,7 +91,8 @@ async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authT
   if (method !== 'GET') mustNotMove(res)
   if (!res.ok) {
     const text = await res.text()
-    throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
+    const envelope = envelopeOf(text)
+    throw new ApiError(res.status, describeFailure(res.status, envelope ? JSON.stringify(envelope) : text), envelope)
   }
   return res
 }
@@ -132,6 +143,9 @@ export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' 
   const status = jsonObject(await res.text())?.status
   return status === 'done' || status === 'waiting' ? status : 'expired'
 }
+
+/** The answer itself, for a file or a header. */
+export const resourcesFetch = (path: string, opts: RequestOpts = {}): Promise<Response> => send(API_URL, path, opts)
 
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {
   return request(API_URL, path, opts)

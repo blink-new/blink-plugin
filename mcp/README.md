@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (149)
+## Tools (174)
 
 ### Guides
 
@@ -240,23 +240,50 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Phone numbers
 - `blink_phone_list` — List numbers
-- `blink_phone_buy` — Buy a number (from 25 credits a month, paid plan)
+- `blink_phone_search` — Numbers that can be bought, with their price
+- `blink_phone_buy` — Buy a number: one you choose, or the first there is (from 25 credits a month, paid plan)
+- `blink_phone_label` — Name a number
 - `blink_phone_release` — Release a number
 
 ### AI gateway
-- `blink_ai_text` — Text from a prompt
-- `blink_ai_image` — Make an image
-- `blink_ai_video` — Make a video
-- `blink_ai_speech` — Text to speech
-- `blink_ai_transcribe` — Speech to text
-- `blink_ai_call` — Make an AI phone call
-- `blink_ai_image_edit` — Edit an image
+- `blink_ai_models` — Find a model by kind, price and abilities, or read everything about one
+- `blink_ai_text` — Ask any text model: files, a conversation, tools, or JSON by your schema
+- `blink_ai_image` — Make images, saved to a file or as a link
+- `blink_ai_image_edit` — Change images: links or files on your computer
+- `blink_ai_video` — Make a video from a prompt, pictures or another video
 - `blink_ai_animate` — Turn an image into a video
-- `blink_ai_call_status` — Check a call
+- `blink_ai_video_status` — How far a video is, or the videos of the last days
+- `blink_ai_speech` — Text to speech, music and sound effects
+- `blink_ai_transcribe` — Speech to text or subtitles, from a link or a file
+- `blink_ai_embed` — Turn texts into vectors
+- `blink_ai_rerank` — Sort documents by how well they answer a question
+- `blink_ai_decide` — Yes-or-no and pick-one questions, answered with a probability
+- `blink_ai_extract` — Named values out of a text, picture or PDF
+- `blink_ai_realtime_secret` — A secret for one live voice session in a browser
+- `blink_ai_request` — Any other request to the gateway
+- `blink_ai_history` — Model calls that were made, or everything about one
+- `blink_ai_sessions` — Calls grouped by session
+- `blink_ai_spend` — What calls cost by model, key, project, person, tag or day
+- `blink_ai_charts` — Saved charts: list, save, share, delete
+- `blink_ai_batch_create` — Up to 1,000 requests at the lower batch price
+- `blink_ai_batches` — How far batches are
+- `blink_ai_batch_results` — The answers of a batch
+- `blink_ai_batch_cancel` — Stop a batch
+- `blink_ai_batch_delete` — Delete a batch that has ended
+- `blink_ai_presets` — Presets, or one with its versions
+- `blink_ai_preset_save` — Make or change a preset
+- `blink_ai_preset_restore` — Bring one back, or an older version
+- `blink_ai_preset_delete` — Delete one
+- `blink_ai_balance` — Dollars and credits left for AI, and this key's limit
+- `blink_ai_call` — Make an AI phone call
+- `blink_ai_call_status` — Check a phone call
+
+Files are read from your computer only when they are pictures, recordings, videos or PDFs, and nothing is overwritten unless you say so.
 
 ### Web
 - `blink_web_search` — Search the web
 - `blink_web_fetch` — Fetch a page as text
+- `blink_web_scrape` — Read a page as plain text, or get fields out of it
 
 ### Connectors
 - `blink_connector_exec` — Call a connected service
