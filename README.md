@@ -34,7 +34,21 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 
 ### 2. Add to Your Editor
 
-**Cursor** — Install from the Cursor Marketplace, or add to your project `mcp.json`:
+**Claude Code**: skills, agents and the MCP server in one plugin:
+
+```bash
+claude plugin marketplace add blink-new/blink-plugin
+claude plugin install blink@blink
+```
+
+**Codex**: skills and the MCP server in one plugin:
+
+```bash
+codex plugin marketplace add blink-new/blink-plugin
+codex plugin add blink@blink
+```
+
+**Cursor**: install from the Cursor Marketplace, or add this to `.cursor/mcp.json` in your project:
 
 ```json
 {
@@ -47,10 +61,6 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
   }
 }
 ```
-
-**Claude Code** — Add to `.mcp.json` at your project root (same config).
-
-**Codex** — Add to `.mcp.json` at your project root (same config).
 
 > **MCP not connecting?** Add the config to your global `~/.cursor/mcp.json` instead of a project file — this resolves PATH issues on most setups.
 
