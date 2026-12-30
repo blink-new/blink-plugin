@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (178)
+## MCP Tools (183)
 
-33 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+34 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,6 +66,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Email         | `blink_email_domains`, `_domain_add`, `_domain_verify`, `_domain_set`, `_domain_remove`, `_sender`, `_test`, `_sent`, `_look` |
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_rerun`, `_schedules`, `_schedule_run`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq`, `_dlq_retry`, `_dlq_delete`, `_create_queue`, `_list_queues`, `_delete_queue` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `_members`, `_invite`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
+| Balances      | `blink_credits_buy`, `blink_credits_reload`, `blink_ai_balance_add`, `blink_ai_balance_reload`, `blink_project_credits` |
 | AI Gateway    | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_speech`, `_transcribe`, `_call`, `_call_status`                         |
 | Storage       | `blink_storage_list`, `_upload`, `_download`, `_url`, `_move`, `_delete`                                                                  |
 | Realtime      | `blink_realtime_publish`, `_presence`, `_messages` |

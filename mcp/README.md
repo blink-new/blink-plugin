@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (178)
+## Tools (183)
 
 ### Guides
 
@@ -312,7 +312,17 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
 - `blink_cors_get` — List the websites that need no key
-- `blink_usage` — Your use by hour, day, week or month, or by project, model, day and call
+- `blink_usage` — Your use by hour, day, week or month, or by project, model, day and call; everybody's for the owner and admins
+
+### Filling the balances
+
+The first call gives the price, the second buys. A repeated call never buys twice. Without a card on file the answer is one link where a person pays.
+
+- `blink_credits_buy` — Buy credits with the card on file
+- `blink_credits_reload` — Read or set automatic reload of credits
+- `blink_ai_balance_add` — Add dollars to the AI balance with the card on file
+- `blink_ai_balance_reload` — Read or set automatic reload of the AI balance
+- `blink_project_credits` — Let a project that a coding agent started spend your credits
 
 ## Supported Stacks
 
