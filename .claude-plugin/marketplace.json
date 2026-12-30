@@ -1,0 +1,14 @@
+{
+  "name": "blink",
+  "description": "Blink Cloud for coding agents",
+  "owner": { "name": "Blink", "url": "https://blink.new" },
+  "plugins": [
+    {
+      "name": "blink",
+      "source": "./",
+      "description": "Build and host full-stack apps on Blink Cloud: database, sign-in, storage, AI, backend, queue, hosting and domains.",
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Infrastructure"
+    }
+  ]
+}

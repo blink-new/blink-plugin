@@ -1,0 +1,35 @@
+name: The plugin installs
+
+# Claude Code refused our plugin for months, because of one field of the manifest, and nobody saw it. This installs it in the
+# real Claude Code and Codex, signed out, from this checkout as `<agent> plugin marketplace add blink-new/blink-plugin` does.
+on:
+  pull_request:
+    paths: ['.claude-plugin/**', '.codex-plugin/**', 'mcp.json', 'skills/**', 'agents/**', '.github/workflows/plugin-installs.yml']
+  schedule:
+    - cron: '23 13 * * *' # a new Claude Code or Codex can refuse what the last one took
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    name: ${{ matrix.agent }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { agent: claude, package: '@anthropic-ai/claude-code', add: install }
+          - { agent: codex, package: '@openai/codex', add: add }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm install -g ${{ matrix.package }}
+      - run: ${{ matrix.agent }} plugin marketplace add "$GITHUB_WORKSPACE"
+      - run: ${{ matrix.agent }} plugin ${{ matrix.add }} blink@blink
+      - name: It is on, with its MCP server
+        run: |
+          ${{ matrix.agent }} plugin list | tee /dev/stderr | grep -q 'blink@blink'
+          ${{ matrix.agent }} mcp list | tee /dev/stderr | grep -q 'blinkdotnew/mcp'

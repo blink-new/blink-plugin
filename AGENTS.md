@@ -8,7 +8,8 @@ Blink plugin for Cursor, Claude Code, and Codex. Build and host full-stack apps 
 
 ```
 .cursor-plugin/plugin.json    Cursor manifest (skills + rules + MCP)
-.claude-plugin/plugin.json    Claude Code manifest (skills + agents + MCP)
+.claude-plugin/plugin.json    Claude Code manifest (skills + MCP; `agents/` is found by itself, and naming it breaks the install)
+.claude-plugin/marketplace.json  Lets Claude Code and Codex install the plugin straight from this repo
 .codex-plugin/plugin.json     Codex manifest (skills + MCP)
 mcp.json                      MCP server config (STDIO: npx @blinkdotnew/mcp)
 mcp/                          MCP server npm package (@blinkdotnew/mcp)
