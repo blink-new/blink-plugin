@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { ApiError, needsPersonStatus } from './api.js'
 
 /** A step only a person can do: the page that opens exactly it, and an id to ask whether it is done. */
@@ -11,13 +12,31 @@ export function needsPersonResult(error: unknown) {
   const url = text(ask?.url)
   if (!url) return null
   const id = text(ask?.id)
+  const again = `call this tool again with the same input${id && (error as ApiError).body?.[SENT_BACK] ? ` and asked: "${id}"` : ''}.`
   const why = text(ask?.why) ?? 'A person has to do this step.'
   return {
     needs_person: { ...(id && { id }), url, why, expires_at: ask?.expires_at ?? null },
     tell_the_user: `${why} Please open ${url}`,
     next: id
-      ? `Show the user the link now. Then call blink_needs_person_status with id "${id}", and when it says done, call this tool again with the same input.`
-      : 'Show the user the link now. When they say it is done, call this tool again with the same input.',
+      ? `Show the user the link now. Then call blink_needs_person_status with id "${id}", and when it says done, ${again}`
+      : `Show the user the link now. When they say it is done, ${again}`,
+  }
+}
+
+const SENT_BACK = 'sent_back'
+/** Spread into the schema of a tool whose link ends in a decision. */
+export const askedInput = { asked: z.string().optional().describe('needs_person.id of the link this tool gave, once blink_needs_person_status says done: answers how it came out') }
+
+/**
+ * For a step that a person can finish in more than one way, such as keeping the plan after all: the next call sends its id
+ * back, or they would be asked again. `code`: of this very step. A permission's link leads back to the same call as it was.
+ */
+export async function answeredBy<T>(code: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== code) throw error
+    throw new ApiError(error.status, error.message, { ...error.body, [SENT_BACK]: true })
   }
 }
 

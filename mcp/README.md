@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (176)
+## Tools (184)
 
 ### Guides
 
@@ -311,6 +311,19 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_invite` — Invite a person
 - `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
+
+### Plan and billing
+
+The first call of what is paid gives the price, the second charges it. A repeated call never charges twice. Ending the plan and typing in a card are done by a person, on one link.
+
+- `blink_plan` — The plan, what happens to it next, and the plans above it with their prices
+- `blink_plan_upgrade` — Buy a first plan, a bigger one, or a year of it, with the card on file
+- `blink_plan_link` — One link where the owner ends the plan or keeps it
+- `blink_billing_invoices` — Invoices, with links to each page, PDF and receipt
+- `blink_billing_purchases` — Everything that was paid or refunded
+- `blink_billing_pay` — Pay an open invoice with the card on file
+- `blink_billing_details` — See or change the billing email, name, address and tax IDs
+- `blink_billing_cards` — The cards on file, one link to add a card, and removing the backup card
 
 ## Supported Stacks
 
