@@ -9,7 +9,7 @@ const realFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = realFetch })
 
 describe('needs_person', () => {
-  const ask = { id: 'np1.x', url: 'https://developers.blink.new/api-keys?key=wak_1&allow=buy', why: 'This key may not buy yet.', expires_at: null }
+  const ask = { id: 'np1.x', url: 'https://cloud.blink.new/api-keys?key=wak_1&allow=buy', why: 'This key may not buy yet.', expires_at: null }
 
   it('a refusal that carries it becomes an answer with the link and the next step', () => {
     const result = needsPersonResult(new ApiError(403, 'no', { error: 'no', needs_person: ask }))

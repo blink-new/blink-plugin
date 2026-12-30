@@ -432,7 +432,7 @@ describe('credits', () => {
 
   it('says where the balance is when the server does not send it', async () => {
     replies['GET /api/usage/summary'] = { body: { data: [] } }
-    expect(await call('blink_credits')).toMatchObject({ credits_left: null, see: 'https://developers.blink.new/usage' })
+    expect(await call('blink_credits')).toMatchObject({ credits_left: null, see: 'https://cloud.blink.new/usage' })
   })
 })
 

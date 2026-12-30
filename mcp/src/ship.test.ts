@@ -236,7 +236,7 @@ describe('domains and hosting', () => {
 
   it('hands the user the one link to the DNS provider, or the records', async () => {
     replies[`GET ${P}/domains`] = { body: { domains: [row] } }
-    const url = `https://developers.blink.new/project/${APP}/domains?dns=dom_1`
+    const url = `https://cloud.blink.new/project/${APP}/domains?dns=dom_1`
     replies[`POST ${P}/domains/dom_1/dns-setup`] = { status: 409, body: { error: 'Signing in at GoDaddy', code: 'DNS_SIGN_IN_NEEDED', needs_person: { id: 'np1.x', url, why: 'Signing in at GoDaddy' } } }
     const refused = await call('blink_domains_set_dns', { domain: 'acme.com' }).catch((error: unknown) => error)
     expect(failure(refused).isError).toBeUndefined()

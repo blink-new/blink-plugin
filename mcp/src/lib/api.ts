@@ -1,3 +1,4 @@
+import { CONSOLE_URL } from './console.js'
 import { storedLogin } from './login.js'
 import { signupFor } from './signups.js'
 import { at, missingRoute, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
@@ -22,7 +23,7 @@ function getToken(path: string): string {
   throw new Error('No Blink key found, so nothing was sent. No account is needed to start: call blink_project_start, and the user claims the project later. '
     + 'For an account, ask the user to do one of these: '
     + '(1) sign in: call blink_login, which gives you a link and a code to show them. It works from any computer. '
-    + "(2) Create a workspace key (blnk_ak_...) at https://developers.blink.new/api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.")
+    + `(2) Create a workspace key (blnk_ak_...) at ${CONSOLE_URL}/api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.`)
 }
 
 interface RequestOpts {
@@ -241,7 +242,7 @@ async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expir
   }) as any
   const key = res?.key
   if (!key || typeof key !== 'string') {
-    throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Check that the project is there: https://developers.blink.new`)
+    throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Check that the project is there: ${CONSOLE_URL}`)
   }
   return { key, expiresAt: res.expires_at ? Date.parse(res.expires_at) : Infinity }
 }

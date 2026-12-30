@@ -15,6 +15,7 @@ mcp.json                      MCP server config (STDIO: npx @blinkdotnew/mcp)
 mcp/                          MCP server npm package (@blinkdotnew/mcp)
   src/index.ts                STDIO entry — registers all tools
   src/lib/api.ts              HTTP client (blink.new + core.blink.new)
+  src/lib/console.ts          Blink Cloud's address (cloud.blink.new), in no other file
   src/lib/login.ts            The key `blink login` saved
   src/tools/                  Tool definitions, one file per category; index.ts is the list of all
   src/*.test.ts               bun test; docs.test.ts keeps every count and tool name in the docs true

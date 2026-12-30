@@ -4,7 +4,7 @@
 
 This plugin teaches your coding agent to use Blink Cloud and gives it the tools: a database, sign-in, files, a backend, jobs, custom domains and hosting for any codebase, without leaving your editor.
 
-[Blink Cloud](https://developers.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) · [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
+[Blink Cloud](https://cloud.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) · [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
 
 ## What You Get
 
@@ -27,10 +27,10 @@ This plugin teaches your coding agent to use Blink Cloud and gives it the tools:
 
 ### 1. Get Your API Key
 
-Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
+Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 
 - Ask your agent to sign in to Blink. It shows you a link and a code (`blink_login`), from any computer or cloud, so you can leave `BLINK_API_KEY` out of the config below. `npx @blinkdotnew/cli@latest login` does the same, and the MCP server uses that login too.
-- Create a key on the [API keys](https://developers.blink.new/api-keys) page and put it in `BLINK_API_KEY`. It wins over a saved login.
+- Create a key on the [API keys](https://cloud.blink.new/api-keys) page and put it in `BLINK_API_KEY`. It wins over a saved login.
 
 ### 2. Add to Your Editor
 
@@ -137,7 +137,7 @@ See [@blinkdotnew/cli on npm](https://www.npmjs.com/package/@blinkdotnew/cli).
 
 ## Links
 
-- [Blink Cloud](https://developers.blink.new) — Sign up and open the console
+- [Blink Cloud](https://cloud.blink.new) — Sign up and open the console
 - [Documentation](https://blink.new/docs/cloud)
 - [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
 - [CLI Package](https://www.npmjs.com/package/@blinkdotnew/cli)

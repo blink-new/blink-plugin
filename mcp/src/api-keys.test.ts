@@ -7,7 +7,7 @@ import path from 'node:path'
 const seen: { method: string; path: string; body: any }[] = []
 let replies: Record<string, () => Response> = {}
 const ROW = { key_prefix: 'blnk_ak_aaaa...', created_at: '2026-12-01T00:00:00Z', last_used_at: null, expires_at: null, paused_at: null, permissions: [], pending_networks: [] }
-const LINK = 'https://developers.blink.new/api-keys?workspace=w1&key=wak_ci&allow=buy'
+const LINK = 'https://cloud.blink.new/api-keys?workspace=w1&key=wak_ci&allow=buy'
 const blink = Bun.serve({
   port: 0,
   async fetch(req) {
@@ -104,9 +104,10 @@ describe('the account', () => {
     expect((await call('blink_account_update')).error.code).toBe('NOTHING_TO_CHANGE')
   }, 20_000)
 
-  it('an app that wants AI at the user’s cost gets its own page back, never a yes', async () => {
+  // The old hosts are in links that apps out there still send.
+  it.each(['cloud', 'developers', 'developer'])('an app that wants AI at the user’s cost gets its own page back, never a yes: %s.blink.new', async (host) => {
     replies['POST /api/ai-gateway/apps'] = () => needsPerson('APP_NEEDS_PERSON')
-    const asked = await call('blink_ai_app_allow', { link: 'https://developers.blink.new/auth?callback_url=https%3A%2F%2Facme.com%2Fcb&code_challenge=abc' })
+    const asked = await call('blink_ai_app_allow', { link: `https://${host}.blink.new/auth?callback_url=https%3A%2F%2Facme.com%2Fcb&code_challenge=abc` })
     expect(asked).toMatchObject({ needs_person: { url: LINK }, next: expect.stringContaining('nothing to call again') })
     expect(changes()[0].body).toEqual({ request: 'callback_url=https%3A%2F%2Facme.com%2Fcb&code_challenge=abc' })
   }, 20_000)

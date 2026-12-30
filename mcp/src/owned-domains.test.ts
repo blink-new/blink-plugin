@@ -108,10 +108,10 @@ describe('buying a domain', () => {
   })
 
   it('hands on the link where a person is needed', async () => {
-    replies[BUY] = { status: 409, body: { error: 'Who is it?', code: 'DOMAIN_CONTACT_NEEDED', needs_person: { id: 'np1.x', url: 'https://developers.blink.new/domain-contact?workspace=w', why: 'Who is it?' } } }
+    replies[BUY] = { status: 409, body: { error: 'Who is it?', code: 'DOMAIN_CONTACT_NEEDED', needs_person: { id: 'np1.x', url: 'https://cloud.blink.new/domain-contact?workspace=w', why: 'Who is it?' } } }
     const answer = failure(await refused('blink_domains_purchase', { domain: 'acme.com', ...YES }))
     expect(answer.isError).toBeUndefined()
-    expect(answer.structuredContent?.needs_person).toMatchObject({ url: 'https://developers.blink.new/domain-contact?workspace=w' })
+    expect(answer.structuredContent?.needs_person).toMatchObject({ url: 'https://cloud.blink.new/domain-contact?workspace=w' })
   })
 })
 
@@ -187,7 +187,7 @@ describe('what is on its way', () => {
 describe('the owner', () => {
   it('nothing given only looks, and says how to save one', async () => {
     replies['GET /api/domains/contact'] = { body: { saved: false } }
-    expect((await call('blink_domains_contact')).next).toContain('developers.blink.new/domain-contact')
+    expect((await call('blink_domains_contact')).next).toContain('cloud.blink.new/domain-contact')
     expect(changes()).toEqual([])
   })
 

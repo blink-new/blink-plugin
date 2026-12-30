@@ -63,3 +63,14 @@ it("no tool sends a person to the app builder's settings", () => {
   const { stdout } = Bun.spawnSync(['git', 'grep', '-lE', 'blink\\.new/settings|Go to blink\\.new|Dashboard', '--', 'mcp/src', ':!*.test.ts'], { cwd: root })
   expect(stdout.toString().trim()).toBe('')
 })
+
+it('one file of the server knows the address of Blink Cloud: anything else takes CONSOLE_URL', () => {
+  const { stdout } = Bun.spawnSync(['git', 'grep', '-nE', '(cloud|developers?)\\.blink\\.new', '--', 'mcp/src', ':!*.test.ts', ':!mcp/src/lib/console.ts'], { cwd: root })
+  expect(stdout.toString()).toBe('')
+})
+
+it('nothing here names its old address, but the test of old links', () => {
+  // mcp/guides is the copy of a released CLI, and follows with the next one: the CLI's repository has this test for its source.
+  const { stdout } = Bun.spawnSync(['git', 'grep', '-nE', 'developers?\\.blink\\.new', '--', '.', ':!mcp/guides', ':!mcp/src/lib/console.ts', ':!mcp/src/docs.test.ts', ':!mcp/src/api-keys.test.ts'], { cwd: root })
+  expect(stdout.toString()).toBe('')
+})

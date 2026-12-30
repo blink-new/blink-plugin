@@ -3,7 +3,7 @@ import { appRequest, forgetDataSpace } from '../lib/api.js'
 import { at } from '../shared/api-path.js'
 import { workspaceIdFor } from '../lib/workspace.js'
 
-// The words are the console's (developers.blink.new/data-spaces): create, connect, disconnect, rename, delete.
+// The words are the console's, on its page Data spaces: create, connect, disconnect, rename, delete.
 
 const dataSpaceId = z.string().describe("The data space's id, from blink_data_space_list")
 const workspaceId = z.string().optional().describe('Workspace id. Not needed with a workspace key, which belongs to one workspace')

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ApiError, appRequest, keyFromEnv } from '../lib/api.js'
+import { CONSOLE_URL } from '../lib/console.js'
 import { currentLogin, forgetLogin, keepLogin, savedLogin, savedLogins, type SavedLogin } from '../lib/login.js'
 import { fetchMe, loginOf, refuseWithNamedKey, workWith } from '../lib/me.js'
 import { at } from '../shared/api-path.js'
@@ -55,7 +56,7 @@ export const workspaceTools = {
       // A month without use has no bucket, so the newest one can be an earlier month.
       const used = data?.find((bucket) => bucket.time_bucket.startsWith(month))
       return {
-        ...(balance ?? { credits_left: null, see: 'https://developers.blink.new/usage' }),
+        ...(balance ?? { credits_left: null, see: `${CONSOLE_URL}/usage` }),
         your_use: { month, credits: used?.total_credits ?? 0, requests: used?.total_requests ?? 0 },
       }
     },

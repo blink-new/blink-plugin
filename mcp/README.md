@@ -1,10 +1,10 @@
 # Blink MCP Server
 
-**The agentic cloud.** Your agent writes the app. [Blink Cloud](https://developers.blink.new) runs it.
+**The agentic cloud.** Your agent writes the app. [Blink Cloud](https://cloud.blink.new) runs it.
 
 This server gives your AI coding agent direct access to production-grade cloud infrastructure — SQL databases, user authentication, file storage, serverless backends, task queues, custom domains, and hosting — without requiring you to configure infrastructure or deal with DevOps.
 
-[Website](https://developers.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
+[Website](https://cloud.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
 
 ## Why Blink
 
@@ -74,11 +74,11 @@ Same config in `.mcp.json` at your project root.
 
 ## Sign in
 
-Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
+Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 
 - **Ask your agent to sign in to Blink.** `blink_login` gives it a link and a code to show you; you open the link in any browser. It works from a server or a cloud agent too, at once and without a restart, and `BLINK_API_KEY` stays out of the config.
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
-- **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
+- **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
 ## Tools (239)
 
@@ -399,7 +399,7 @@ Backend is TypeScript/JavaScript only (Hono).
 
 ## Links
 
-- [Blink Cloud](https://developers.blink.new) — Sign up and open the console
+- [Blink Cloud](https://cloud.blink.new) — Sign up and open the console
 - [Documentation](https://blink.new/docs/cloud)
 - [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) — Terminal companion
 - [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) — Client-side SDK
