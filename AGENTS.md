@@ -45,7 +45,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (239)
+## MCP Tools (240)
 
 46 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
@@ -61,7 +61,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`, `_requests`, `_deploys`, `_redeploy`, `_download`, `_set`, `_domain` |
 | Watching      | `blink_logs`, `blink_analytics` |
 | Database      | `blink_db_query`, `_create`, `_schema`, `_table_change`, `_export`, `_restore`, `_kept`, `_import_csv`, `_staging`, `_staging_apply`, `_staging_copy_rows`, `_staging_delete` |
-| API keys      | `blink_api_key_list`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                                    |
+| API keys      | `blink_api_key_list`, `_log`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                            |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
 | Connections   | `blink_auth_brand`, `blink_auth_credentials_set`, `_remove`, `blink_security_check`, `_table`, `_rls` |

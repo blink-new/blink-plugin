@@ -110,6 +110,16 @@ function whatIsLost(key: Key, withMade?: boolean): string {
   return `The key "${key.name}" (${key.id}) stops working at once and for good.${key.in_use ? ' It is the one these tools are using now.' : ''}${made}`
 }
 
+interface LogPage { name: string; key_prefix: string; entries: object[]; next: string | null }
+
+/** An id goes to Blink as it is: a key that has ended is in no list, and still has its log. */
+async function readLog({ key, limit, cursor }: { key: string; limit: number; cursor?: string }) {
+  const id = /^wak_\w+$/.test(key) ? key : (await findKey(key)).id
+  const query = new URLSearchParams({ limit: String(limit), ...(cursor && { after: cursor }) })
+  const { name, key_prefix, entries, next } = await appRequest(at`/api/workspace/api-keys/${id}/log?${query}`) as LogPage
+  return { id, name, key_prefix, entries, next_cursor: next }
+}
+
 const PERMISSIONS = ['buy', 'admin', 'accounts'] as const
 const which = z.string().describe('Its id, or its name when only one key has it')
 
@@ -118,6 +128,11 @@ export const apiKeyTools = {
     description: "The workspace's API keys: what each may do, its limits, what it spent, and what stops it. from_before: made without permissions, so it can also invite people, open files and data to visitors and read a project's permanent key; blink_api_key_permission ends that. Never the key itself.",
     inputSchema: z.object({}),
     execute: async () => ({ keys: await listKeys() }),
+  },
+  blink_api_key_log: {
+    description: 'What a key did with its permissions, and what it was refused, newest first: money, access and connected accounts. Everyday work is not listed. It goes on after the key has ended; then give its id.',
+    inputSchema: z.object({ key: which, limit: z.number().int().min(1).max(100).default(20), cursor: z.string().optional().describe('next_cursor of the page before') }),
+    execute: readLog,
   },
   blink_api_key_create: {
     description: 'Make an API key for CI, a server or another agent: one for each. The key is saved in a private file on this computer and not shown. It does everyday work; it may buy, manage access or use the connected accounts only if the user wants that and the key in use may do it too.',
