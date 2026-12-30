@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import type { z } from 'zod'
 import { askRootsWith } from './lib/project-folder'
 import { askUntil } from './lib/wait-until'
+import { failure } from './lib/answer'
 import { ApiError } from './lib/api'
 import { allTools } from './tools/index'
 
@@ -231,6 +232,28 @@ describe('domains and hosting', () => {
     await expect(call('blink_domains_set', { domain: 'acme.com', main: true, siteAtWww: true })).rejects.toThrow('one thing')
     await expect(call('blink_domains_remove', { domainId: 'acme.com' })).rejects.toThrow('Nothing was changed')
     expect(await call('blink_domains_remove', { domainId: 'acme.com', confirm: true })).toEqual({ removed: true, id: 'dom_1', domain: 'acme.com' })
+  })
+
+  it('hands the user the one link to the DNS provider, or the records', async () => {
+    replies[`GET ${P}/domains`] = { body: { domains: [row] } }
+    const url = `https://developers.blink.new/project/${APP}/domains?dns=dom_1`
+    replies[`POST ${P}/domains/dom_1/dns-setup`] = { status: 409, body: { error: 'Signing in at GoDaddy', code: 'DNS_SIGN_IN_NEEDED', needs_person: { id: 'np1.x', url, why: 'Signing in at GoDaddy' } } }
+    const refused = await call('blink_domains_set_dns', { domain: 'acme.com' }).catch((error: unknown) => error)
+    expect(failure(refused).isError).toBeUndefined()
+    expect(failure(refused).structuredContent).toMatchObject({ needs_person: { url }, tell_the_user: expect.stringContaining(url) })
+    replies[`POST ${P}/domains/dom_1/dns-setup`] = { body: { done: false, domain: 'acme.com', how: 'by_hand', provider: 'Tiny DNS' } }
+    expect(await call('blink_domains_set_dns', { domain: 'acme.com' })).toMatchObject({ provider: 'Tiny DNS', dns_records: row.dns_records })
+    replies[`GET ${P}/email-domains`] = { body: { domains: [{ id: 'edom_1', domain: 'acme.com', status: 'pending', dkim_status: 'pending', mail_from_status: 'pending' }], availableInWorkspace: [] } }
+    replies[`POST ${P}/email-domains/edom_1/dns-setup`] = { body: { done: true, domain: 'acme.com' } }
+    expect((await call('blink_domains_set_dns', { domain: 'acme.com', forEmail: true })).next).toContain('blink_email_domain_verify')
+  })
+
+  it('passes on the record that keeps some visitors away from a domain that opens', async () => {
+    const issue = { action: 'remove', type: 'A', name: '@', value: '216.69.141.59', provider: 'GoDaddy', message: 'Delete this record at GoDaddy' }
+    replies[`GET ${P}/domains`] = { body: { domains: [{ ...row, dns_issues: [issue] }] } }
+    replies[`POST ${P}/domains/dom_1`] = { body: { hostname_status: 'active', ssl_status: 'active', dns_issues: [issue] } }
+    expect(await call('blink_domains_verify', { domainId: 'acme.com' })).toMatchObject({ serves: true, dns_issues: [issue] })
+    expect(await call('blink_domains_list')).toMatchObject({ domains: [{ dns_issues: [issue] }] })
   })
 
   it('changes the hosting plan for the price it said', async () => {

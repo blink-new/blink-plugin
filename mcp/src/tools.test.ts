@@ -68,6 +68,38 @@ it('a route this server does not have is told from a thing it did not find', asy
   globalThis.fetch = mocked
 })
 
+it('what deletes, ends or takes away asks first, a new tool too', async () => {
+  // These can be put back by the tool that undoes them.
+  const undone = ['blink_queue_cancel', 'blink_ai_batch_cancel', 'blink_ai_preset_restore', 'blink_data_space_disconnect']
+  const names = Object.keys(allTools).filter((name) => /_(delete|remove|release|deactivate|restore|disconnect|purge|cancel|leave|revoke)(_|$)/.test(name))
+  // `confirmName`: its exact name has to be given, which says more than a yes.
+  const asks = (name: string) => ['confirm', 'confirmName'].some((field) => field in (allTools as unknown as Record<string, { inputSchema: { shape: object } }>)[name]!.inputSchema.shape)
+  const silent = names.filter((name) => !asks(name))
+  expect(silent.filter((name) => !undone.includes(name))).toEqual([])
+  await expect(call('blink_project_delete', { projectId: APP })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
+  expect(sent).toEqual([])
+})
+
+it('usage comes by period, or split, each from its own route', async () => {
+  replies['GET /api/usage/history'] = { body: { data: [{ credits: 1 }, { credits: 2 }] } }
+  await call('blink_usage')
+  await call('blink_usage', { by: 'project', since: '2026-12-01' })
+  expect(await call('blink_usage', { by: 'call', since: '2026-12-01', limit: 2, offset: 4 })).toMatchObject({ next: expect.stringContaining('offset 6') })
+  const start = 'start_date=2026-12-01T00%3A00%3A00.000Z'
+  expect(sent.map((s) => s.path)).toEqual(['/api/usage/summary?period=month', `/api/usage/by-project?${start}`, `/api/usage/history?${start}&limit=2&offset=4`])
+})
+
+it('a database that is there already is no error', async () => {
+  expect(await call('blink_db_create', { projectId: APP })).toMatchObject({ created: true })
+  replies[`POST /api/v1/projects/${APP}/databases`] = { status: 409, body: { error: 'Database already exists', code: 'DATABASE_EXISTS' } }
+  expect(await call('blink_db_create', { projectId: APP, region: 'eu' })).toMatchObject({ created: false })
+})
+
+it('feedback goes to the Blink team in the words of the route', async () => {
+  await call('blink_submit_feedback', { message: 'The hint names a command that is gone', requestId: 'req_1', projectId: APP })
+  expect(changes()).toMatchObject([{ method: 'POST', path: '/api/v1/feedback', body: { message: 'The hint names a command that is gone', request_id: 'req_1', project_id: APP } }])
+})
+
 describe('data spaces', () => {
   const SPACE = 'shop-data-k3m9x2p7'
   const list = [{ id: SPACE, name: 'Shop data', region: 'us', apps: [] }]
@@ -366,7 +398,8 @@ describe('hosting activate and reactivate', () => {
 
 describe('versions', () => {
   it('restore sends no key in the body', async () => {
-    await call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345' })
+    await expect(call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345' })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
+    await call('blink_versions_restore', { projectId: APP, versionId: 'ver-abc12345', confirm: true })
     expect(sent[0].body).toEqual({ projectId: APP, identifier: 'ver-abc12345' })
     expect(sent[0].auth).toBe('Bearer blnk_ak_test')
   })

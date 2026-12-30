@@ -26,11 +26,11 @@ function pickOwnDomain(mine: MyDomains, asked: string): { own: OwnDomain; subdom
 
 interface ProjectDomain { id: string; domain: string; status?: string; dns_records?: unknown[] }
 interface Check { hostname_status: string; ssl_status: string; message?: string }
-const domainsPath = (projectId: string, ...rest: string[]) => rest.reduce((all, part) => all + at`/${part}`, at`/api/project/${projectId}/domains`)
+export const domainsPath = (projectId: string, ...rest: string[]) => rest.reduce((all, part) => all + at`/${part}`, at`/api/project/${projectId}/domains`)
 const loadDomains = async (projectId: string) => ((await appRequest(domainsPath(projectId))) as { domains?: ProjectDomain[] }).domains ?? []
 const nameOf = (text: string) => text.trim().toLowerCase().replace(/\.$/, '')
 
-async function findDomain(projectId: string, asked: string): Promise<ProjectDomain> {
+export async function findDomain(projectId: string, asked: string): Promise<ProjectDomain> {
   const all = await loadDomains(projectId)
   const found = all.find((d) => d.id === asked || d.domain === nameOf(asked))
   if (!found) throw new Error(`${asked} is no domain of this project${all.length ? ` (it has ${all.map((d) => d.domain).join(', ')})` : ''}. Add it with blink_domains_add.`)
@@ -50,13 +50,13 @@ async function checkDomain(projectId: string, d: ProjectDomain, waitSeconds?: nu
 
 export const domainTools = {
   blink_domains_list: {
-    description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. custom_domain_cost is what adding a new one costs in credits on this plan.",
+    description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when the domain is active: tell the user. custom_domain_cost is what adding a new one costs in credits on this plan.",
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/domains`),
   },
   blink_domains_add: {
-    description: 'Add a domain bought outside Blink to a project. Needs the Starter plan or higher. If it costs credits, the first call only gives the price. Then the answer is usually added: false with a TXT record that proves the domain is yours: have it added at the DNS provider, then call again. For a domain bought on Blink, use blink_domains_connect.',
+    description: 'Add a domain bought outside Blink to a project. Needs the Starter plan or higher. If it costs credits, the first call only gives the price. Then the answer is usually added: false with a TXT record that proves the domain is yours: have it added at the DNS provider, then call again. Once it is added, blink_domains_set_dns gets its DNS records set. For a domain bought on Blink, use blink_domains_connect.',
     inputSchema: z.object({ projectId: z.string(), domain: z.string(), ...creditInput }),
     execute: async (input: { projectId: string; domain: string } & CreditInput) => {
       const { projectId, domain } = { ...input, domain: nameOf(input.domain) }
@@ -68,7 +68,7 @@ export const domainTools = {
     },
   },
   blink_domains_verify: {
-    description: 'Check the DNS and the certificate of a domain. serves: true means https://<domain> opens. Otherwise the answer has the DNS records it needs.',
+    description: 'Check the DNS and the certificate of a domain. serves: true means https://<domain> opens. Otherwise the answer has the DNS records it needs. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when serves is true: tell the user, with the type, name and value.',
     inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...waitInput('it opens with its certificate') }),
     execute: async (input: { projectId: string; domainId: string; waitSeconds?: number }) =>
       checkDomain(input.projectId, await findDomain(input.projectId, input.domainId), input.waitSeconds),
