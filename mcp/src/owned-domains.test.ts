@@ -136,7 +136,8 @@ describe('moving a domain', () => {
   })
 
   it('reads the code from a file, sends it with the purchase only, and never answers with it', async () => {
-    const folder = mkdtempSync(path.join(tmpdir(), 'blink-code-'))
+    const folder = mkdtempSync(path.join(tmpdir(), 'blink-code-')), before = process.env.BLINK_PROJECT_DIR
+    process.env.BLINK_PROJECT_DIR = folder
     try {
       const file = path.join(folder, 'code.txt')
       writeFileSync(file, 'SECRET-code-1\n')
@@ -147,7 +148,10 @@ describe('moving a domain', () => {
       writeFileSync(file, 'AWS_KEY=abc\nOTHER=def\n')
       expect((await refused('blink_domains_transfer_in', { domain: 'other.com', authCodeFile: file, ...YES })).code).toBe('TRANSFER_CODE_NEEDED')
       expect(purchases()).toHaveLength(1)
+      expect((await refused('blink_domains_transfer_in', { domain: 'other.com', authCodeFile: '/etc/hostname', ...YES })).code).toBe('OUTSIDE_PROJECT')
     } finally {
+      if (before === undefined) delete process.env.BLINK_PROJECT_DIR
+      else process.env.BLINK_PROJECT_DIR = before
       rmSync(folder, { recursive: true })
     }
   })

@@ -28,10 +28,14 @@ function getToken(path: string): string {
 interface RequestOpts {
   method?: string
   body?: unknown
+  /** Files to upload, instead of a JSON body. */
+  form?: FormData
+  /** The answer is a file: its bytes and its name, instead of JSON. */
+  file?: boolean
 }
 
-// Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step.
-const ENVELOPE_KEYS = ['code', 'hint', 'docs', 'retryable', 'request_id', 'fix'] as const
+// Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step, and `details` says what about.
+const ENVELOPE_KEYS = ['code', 'hint', 'docs', 'retryable', 'request_id', 'fix', 'details', 'deployment_id'] as const
 
 function envelopeLine(parsed: Record<string, unknown>): string {
   const fields = Object.fromEntries(ENVELOPE_KEYS.filter((k) => parsed[k] !== undefined).map((k) => [k, parsed[k]]))
@@ -69,7 +73,7 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
   mustLeadThere(path)
   const token = authToken ?? getToken(path)
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
-  let body: string | undefined
+  let body: string | FormData | undefined = opts.form
   if (opts.body) {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(opts.body)
@@ -81,6 +85,7 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
     const text = await res.text()
     throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
   }
+  if (opts.file) return { bytes: Buffer.from(await res.arrayBuffer()), name: /filename="?([\w.-]+)"?/.exec(res.headers.get('content-disposition') ?? '')?.[1] }
   const ct = res.headers.get('content-type') ?? ''
   if (ct.includes('application/json')) return res.json()
   return res.text()

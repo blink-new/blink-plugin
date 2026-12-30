@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { appRequest, ToolRefusal } from '../lib/api.js'
 import { buyDomain } from '../lib/domain-purchase.js'
 import { day, ownedDomain, pathOf } from '../lib/owned-domain.js'
+import { fileToSend } from '../lib/project-folder.js'
 import { purchaseInput, type PurchaseInput } from '../lib/purchase.js'
 import { domainContactTools } from './domain-contact.js'
 import { domainDnsTools } from './domain-dns.js'
@@ -28,10 +29,10 @@ async function connected(domain: string, projectId: string): Promise<{ connected
 
 /** One short line. Anything else in the file is something other than a transfer code, and is not sent anywhere. */
 async function transferCode(input: { authCode?: string; authCodeFile?: string }): Promise<string> {
-  const text = input.authCodeFile ? await readFile(input.authCodeFile, 'utf8').catch(() => '') : input.authCode ?? ''
+  const text = input.authCodeFile ? await readFile(await fileToSend(input.authCodeFile), 'utf8') : input.authCode ?? ''
   const code = text.trim()
   if (code && code.length <= 100 && !/\s/.test(code)) return code
-  throw new ToolRefusal('TRANSFER_CODE_NEEDED', `${input.authCodeFile ? `${input.authCodeFile} holds no transfer code.` : 'Moving a domain needs its transfer code.'} Nothing was bought.`, 'The user gets it at the current registrar, where it is also called EPP or authorization code. Best saved in a file on this computer and given as authCodeFile, so it stays out of the chat.')
+  throw new ToolRefusal('TRANSFER_CODE_NEEDED', `${input.authCodeFile ? `${input.authCodeFile} holds no transfer code.` : 'Moving a domain needs its transfer code.'} Nothing was bought.`, 'The user gets it at the current registrar, where it is also called EPP or authorization code. Best saved in a file of the project and given as authCodeFile, so it stays out of the chat.')
 }
 
 export const ownedDomainTools = {
@@ -69,7 +70,7 @@ export const ownedDomainTools = {
     description: `Move a domain bought elsewhere to Blink, with its DNS records and one more year. ${TWICE} Before the second call the user unlocks the domain at its current registrar and gets the transfer code there. It takes 5 to 7 days.`,
     inputSchema: z.object({
       domain: z.string(),
-      authCodeFile: z.string().optional().describe('A file on this computer that holds only the transfer code'),
+      authCodeFile: z.string().optional().describe('A file of the project that holds only the transfer code. Delete it afterwards'),
       authCode: z.string().optional().describe('The transfer code, only when the user already wrote it in the chat'),
       autoRenew: autoRenewInput,
       whoisPrivacy: whoisPrivacyInput,

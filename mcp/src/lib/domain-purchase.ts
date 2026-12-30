@@ -1,6 +1,7 @@
 import { appRequest } from './api.js'
 import { day, plainName } from './owned-domain.js'
 import { agreed, quoteOnly, type PurchaseInput, type Quote } from './purchase.js'
+import { askUntil } from './wait-until.js'
 import { at } from '../shared/api-path.js'
 
 /** `POST /api/v1/domains/purchases` and `GET /api/v1/purchases/{id}` (auto-engineer `PurchaseView`). One that failed is an error. */
@@ -12,19 +13,13 @@ export interface Purchase extends Quote {
 }
 type Asked = { action: 'buy' | 'renew' | 'transfer_in'; domain: string; [field: string]: unknown }
 
-const POLL_MS = 3_000
 /** Clients end a tool call after a minute, and the purchase itself has used some of that. */
-const FOLLOW_MS = 25_000
+const FOLLOW_SECONDS = 25
 const DELIVERED = new Set(['completed', 'unpaid'])
+const settled = ({ status, result }: Purchase): boolean => status !== 'processing' || result?.state === 'in_review'
 
-async function follow(purchase: Purchase, until = Date.now() + FOLLOW_MS): Promise<Purchase> {
-  let now = purchase
-  while (now.status === 'processing' && now.result?.state !== 'in_review' && Date.now() < until) {
-    await new Promise((next) => setTimeout(next, POLL_MS))
-    now = await appRequest(at`/api/v1/purchases/${now.id}`) as Purchase
-  }
-  return now
-}
+const follow = async (purchase: Purchase): Promise<Purchase> =>
+  settled(purchase) ? purchase : askUntil(async () => await appRequest(at`/api/v1/purchases/${purchase.id}`) as Purchase, settled, FOLLOW_SECONDS, 3_000)
 
 const waiting = (domain: string, { id, result }: Purchase) => ({
   bought: false, domain, status: result?.state === 'in_review' ? 'in_review' : 'processing', purchaseId: id,
