@@ -12,6 +12,7 @@ const sent: Sent[] = []
 let replies: Record<string, { status?: number; body: unknown }> = {}
 const realFetch = globalThis.fetch
 const realKey = process.env.BLINK_API_KEY
+const realDir = process.env.BLINK_PROJECT_DIR
 
 beforeEach(() => {
   sent.length = 0
@@ -29,6 +30,8 @@ afterEach(() => {
   globalThis.fetch = realFetch
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
+  if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR
+  else process.env.BLINK_PROJECT_DIR = realDir
 })
 
 /** As the server runs a tool: the input goes through its schema first. */
@@ -233,9 +236,9 @@ describe('sign-in methods', () => {
   })
 
   it('own credentials: a secret from a file, the four parts of Apple, and the address for the provider', async () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'blink-mcp-')), 'secret')
-    writeFileSync(file, 'hush\n')
-    const answer = await call('blink_auth_credentials_set', { projectId: APP, provider: 'github', clientId: 'gh', secretFile: file })
+    process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
+    writeFileSync(join(process.env.BLINK_PROJECT_DIR, 'secret'), 'hush\n')
+    const answer = await call('blink_auth_credentials_set', { projectId: APP, provider: 'github', clientId: 'gh', secretFile: 'secret' })
     await call('blink_auth_credentials_set', { projectId: APP, provider: 'apple', serviceId: 'com.acme', teamId: 'T', keyId: 'K', secret: 'p8' })
     await expect(call('blink_auth_credentials_remove', { projectId: APP, provider: 'github' })).rejects.toThrow('Nothing was changed')
     await call('blink_auth_credentials_remove', { projectId: APP, provider: 'github', confirm: true })
@@ -246,6 +249,13 @@ describe('sign-in methods', () => {
     ])
     expect(answer.redirect_url).toBe('https://blink.new/api/auth/github/callback')
     expect(JSON.stringify(answer)).not.toContain('hush')
+  })
+
+  it.each([['/etc/hosts', 'OUTSIDE_PROJECT'], ['.env', 'HIDDEN_FILE'], ['nothing-here', 'FILE_NOT_FOUND']])('own credentials: %s is no file to take a secret from', async (secretFile, code) => {
+    process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
+    writeFileSync(join(process.env.BLINK_PROJECT_DIR, '.env'), 'KEY=1\n')
+    await expect(call('blink_auth_credentials_set', { projectId: APP, provider: 'github', clientId: 'gh', secretFile })).rejects.toMatchObject({ code })
+    expect(sent).toEqual([])
   })
 })
 

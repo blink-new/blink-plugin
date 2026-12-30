@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { readFile } from 'node:fs/promises'
 import { ApiError, appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { fileToSend } from '../lib/project-folder.js'
 import { connectorAccountTools } from './connector-accounts.js'
 import { githubLinkTools } from './github-link.js'
 import { at } from '../shared/api-path.js'
@@ -34,7 +35,7 @@ async function putBrand(id: string, branding: Record<string, unknown> | null) {
 /** A secret the user put in a file never passes through the conversation. */
 async function secretOf(text: string | undefined, file: string | undefined): Promise<string | undefined> {
   if (!file) return text
-  const read = (await readFile(file, 'utf-8')).trim()
+  const read = (await readFile(await fileToSend(file), 'utf-8')).trim()
   if (!read) throw new Error(`${file} is empty. Nothing was saved.`)
   return read
 }
@@ -47,7 +48,7 @@ const byocInput = z.object({
   serviceId: z.string().optional().describe('Apple: Services ID'),
   teamId: z.string().optional().describe('Apple: Team ID'),
   keyId: z.string().optional().describe('Apple: Key ID'),
-  secretFile: z.string().optional().describe('Path of a file on this computer with the client secret, or with the .p8 private key for Apple. Better than secret: it stays out of the conversation'),
+  secretFile: z.string().optional().describe('Path of a file in the project with the client secret, or with the .p8 private key for Apple. Better than secret: it stays out of the conversation. Have the user keep it out of git and delete it afterwards'),
   secret: z.string().optional().describe('The client secret or .p8 private key itself. Leave both out to keep the saved one'),
 })
 
@@ -77,7 +78,7 @@ async function withoutSides(id: string, table: string, rule: TableRule, tries = 
   }
   const body = { policy: { ...policy, modules: { ...policy.modules, db: { ...policy.modules?.db, tables } } }, version }
   try {
-    return await appRequest(`${securityPath(id)}${space ? `?data_space=${encodeURIComponent(space)}` : ''}`, { method: 'PUT', body })
+    return await appRequest(securityPath(id) + (space ? at`?data_space=${space}` : ''), { method: 'PUT', body })
   } catch (error) {
     if (tries > 1 && error instanceof ApiError && error.code === 'POLICY_STALE') return withoutSides(id, table, rule, tries - 1)
     throw error

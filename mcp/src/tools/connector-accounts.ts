@@ -25,7 +25,7 @@ export const connectorAccountTools = {
     description: 'Every connected account of the workspace with its ID, on or off for this project, and the default account. blink_connector_linked shows only what is on.',
     inputSchema: z.object({ projectId, service: service.optional() }),
     execute: async ({ projectId: id, service: name }: { projectId: string; service?: string }) => {
-      const { providers } = await appRequest(`${await pathOf(id)}${name ? `?provider=${encodeURIComponent(name)}` : ''}`) as { providers: Record<string, State> }
+      const { providers } = await appRequest(await pathOf(id) + (name ? at`?provider=${name}` : '')) as { providers: Record<string, State> }
       return { connectors: Object.fromEntries(Object.entries(providers).filter(([, state]) => name || state.accounts.length || state.enabled)) }
     },
   },
