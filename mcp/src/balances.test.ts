@@ -73,6 +73,13 @@ describe('adding to a balance', () => {
     expect(open).toMatchObject({ bought: false, status: 'processing', next: expect.stringContaining('do not start another one') })
   })
 
+  it('asked for again after the person paid: says what is there and buys nothing', async () => {
+    replies['POST /api/v1/ai-balance/quote'] = { status: 409, body: { error: 'It was paid already.', code: 'ALREADY_ADDED', details: { purchase: DONE } } }
+    expect(await call('blink_ai_balance_add', { amountUsd: 25 })).toMatchObject({ bought: false, already: true, purchaseId: 'pur_1', added_usd: 25, next: expect.stringContaining('again: true') })
+    await call('blink_ai_balance_add', { ...YES, again: true })
+    expect(sent.at(-1)).toMatchObject({ path: '/api/v1/ai-balance/purchases', body: { again: true } })
+  })
+
   it('one that went back is an error with its reason', async () => {
     replies[ADD] = { status: 409, body: { ...DONE, status: 'refunded', error: 'Your money went back.', code: 'PURCHASE_FAILED' } }
     expect((await refused('blink_ai_balance_add', YES)).message).toContain('Your money went back.')
