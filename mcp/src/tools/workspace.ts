@@ -55,10 +55,10 @@ export const workspaceTools = {
     },
   },
   blink_cors_set: {
-    description: 'Set allowed CORS origins for a project',
+    description: "Replace the list of web addresses whose requests Blink accepts without a key. The list is no lock: a request with the project's publishable key or a signed-in person's token is accepted from any address, and the security rules protect the data. Blink's sign-in may also send people back to these addresses, signed in, so name only sites the user controls.",
     inputSchema: z.object({
       projectId: z.string(),
-      origins: z.array(z.string()).describe('Allowed origin URLs'),
+      origins: z.array(z.string()).describe('Every address to keep, with https and without a path. An empty list removes them all'),
     }),
     execute: async (input: { projectId: string; origins: string[] }) =>
       appRequest(`/api/project/${input.projectId}/cors`, {
@@ -95,7 +95,7 @@ export const workspaceTools = {
       appRequest(`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
   },
   blink_cors_get: {
-    description: 'Get CORS configuration for a project',
+    description: 'List the web addresses whose requests Blink accepts without a key. An empty list lets nobody else in, and the list is no lock',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(`/api/project/${projectId}/cors`),

@@ -227,12 +227,12 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
-- `blink_cors_set` — Set allowed websites
+- `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace
 - `blink_workspace_switch` — Switch workspace
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
-- `blink_cors_get` — Get allowed websites
+- `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
 
 A site you build yourself goes live from the terminal, not from a tool: `blink deploy ./dist --prod`.
