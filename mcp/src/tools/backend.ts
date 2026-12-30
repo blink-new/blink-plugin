@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { PRO_PLANS } from '../lib/plans.js'
 
 export const backendTools = {
   blink_backend_deploy: {
-    description: 'Deploy backend files to Cloudflare Workers. Send all backend/*.ts files as source code. Needs the Pro plan or higher.',
+    description: `Deploy backend files to Cloudflare Workers. Send all backend/*.ts files as source code. Needs ${PRO_PLANS}.`,
     inputSchema: z.object({
       projectId: z.string(),
       files: z.array(z.object({

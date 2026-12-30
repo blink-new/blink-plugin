@@ -286,9 +286,12 @@ describe('plan claims match the server', () => {
   // auto-engineer src/lib/tiers/capabilities.ts, blink-apis api/middleware/project-auth.ts and api/v1/phone-numbers.ts.
   it.each([
     ['blink_domains_add', 'Starter'], ['blink_domains_purchase', 'Starter'], ['blink_hosting_activate', 'Starter'], ['blink_hosting_reactivate', 'Starter'],
-    ['blink_backend_deploy', 'Pro'], ['blink_queue_enqueue', 'Pro'], ['blink_queue_schedule', 'Pro'],
   ] as const)('%s needs %s', (name, plan) => {
     expect(says(name)).toContain(`Needs the ${plan} plan or higher`)
+  })
+
+  it.each(['blink_backend_deploy', 'blink_queue_enqueue', 'blink_queue_schedule'] as const)('%s names every plan from Pro up, Business first: it costs less', (name) => {
+    expect(says(name)).toContain('Needs the Business plan (from $40 a month), Pro or Max')
   })
 
   it('claims no plan where the server asks for none', () => {

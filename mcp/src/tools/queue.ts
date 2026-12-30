@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { PRO_PLANS } from '../lib/plans.js'
 
 function queuePath(pid: string, path: string) {
   return `/api/project/${pid}/queue/${path}`
@@ -11,7 +12,7 @@ const retries = z.number().int().min(0).optional().default(3).describe('Attempts
 
 export const queueTools = {
   blink_queue_enqueue: {
-    description: 'Enqueue a background task. It is delivered to POST /api/queue of the deployed Blink backend. Needs the Pro plan or higher.',
+    description: `Enqueue a background task. It is delivered to POST /api/queue of the deployed Blink backend. Needs ${PRO_PLANS}.`,
     inputSchema: z.object({
       projectId: z.string(),
       taskName: z.string(),
@@ -28,7 +29,7 @@ export const queueTools = {
     },
   },
   blink_queue_schedule: {
-    description: 'Create or update a cron schedule. Each run is delivered to POST /api/queue of the deployed Blink backend, with the name as taskName. Needs the Pro plan or higher.',
+    description: `Create or update a cron schedule. Each run is delivered to POST /api/queue of the deployed Blink backend, with the name as taskName. Needs ${PRO_PLANS}.`,
     inputSchema: z.object({
       projectId: z.string(),
       name: z.string(),
