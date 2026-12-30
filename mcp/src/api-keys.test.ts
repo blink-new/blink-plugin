@@ -16,7 +16,7 @@ const blink = Bun.serve({
     const text = await req.text()
     seen.push({ method: req.method, path: url.pathname + url.search, body: text ? JSON.parse(text) : undefined })
     if (replies[at]) return replies[at]()
-    if (at === 'GET /api/workspace/api-keys') return Response.json([{ ...ROW, id: 'wak_ci', name: 'CI', permissions: ['buy', 'admin'], credit_limit: 40, limit_reset: 'weekly', spent: 40, keys_made: 2 }, { ...ROW, id: 'wak_1', name: 'Twin' }, { ...ROW, id: 'wak_2', name: 'Twin' }])
+    if (at === 'GET /api/workspace/api-keys') return Response.json([{ ...ROW, id: 'wak_ci', name: 'CI', permissions: ['buy', 'admin'], credit_limit: 40, limit_reset: 'weekly', spent: 40, keys_made: 2 }, { ...ROW, id: 'wak_1', name: 'Twin', permissions: ['accounts'], from_before: true }, { ...ROW, id: 'wak_2', name: 'Twin' }])
     if (at === 'GET /api/ai-gateway/management-keys') return Response.json({ data: [{ ...ROW, id: 'wak_mk', name: 'Service' }] })
     if (at === 'POST /api/workspace/api-keys') return Response.json({ id: 'wak_new', key_value: 'blnk_ak_secret', permissions: [], expires_at: null }, { status: 201 })
     if (at === 'POST /api/ai-gateway/management-keys') return Response.json({ id: 'wak_mk2', key: 'blnk_mk_secret' }, { status: 201 })
@@ -53,6 +53,7 @@ describe('API keys', () => {
     const { keys } = await call('blink_api_key_list')
     expect(keys[0]).toMatchObject({ id: 'wak_ci', kind: 'workspace', state: 'limit_reached', limit_usd: 10, limit_per: 'week', spent_usd: 10 })
     expect(keys[3]).toMatchObject({ id: 'wak_mk', kind: 'management' })
+    expect(keys.slice(0, 2).map((key: { from_before: boolean }) => key.from_before)).toEqual([false, true])
   }, 20_000)
 
   it('a new key is in a private file and never in the answer', async () => {
@@ -94,6 +95,14 @@ describe('API keys', () => {
     expect(changes().map((one) => one.body)).toEqual([{ allow: 'buy' }, { asn: 16509, action: 'approve' }, { allow: 'accounts' }, { permissions: ['admin'] }])
   }, 30_000)
 })
+
+it('what a key made without permissions may do can be ended, and not given', async () => {
+  replies = { 'POST /api/workspace/api-keys/wak_1/permissions': () => Response.json({ permissions: ['accounts'], from_before: false }) }
+  expect(await call('blink_api_key_permission', { key: 'wak_1', permission: 'from_before', allow: false })).toEqual({ id: 'wak_1', permissions: ['accounts'], from_before: false })
+  expect((await call('blink_api_key_permission', { key: 'wak_1', permission: 'from_before', allow: true })).error.code).toBe('FROM_BEFORE_CANT_BE_GIVEN')
+  await call('blink_api_key_permission', { key: 'wak_1', permission: 'accounts', allow: false })
+  expect(changes().map((one) => one.body)).toEqual([{ from_before: false }, { permissions: [] }])
+}, 30_000)
 
 describe('the account', () => {
   it('update sends only what was named, and shows nothing Blink keeps for itself', async () => {
