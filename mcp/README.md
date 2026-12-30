@@ -79,7 +79,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (96)
+## Tools (122)
 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
@@ -124,6 +124,16 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_backend_deploy` — Deploy a Hono server. Needs the Business plan (from $40 a month), Pro or Max
 - `blink_backend_status` — Check the deployment
 - `blink_backend_logs` — Read request logs
+- `blink_backend_requests` — Count requests, failures and speed, by route
+- `blink_backend_deploys` — List past backend deploys
+- `blink_backend_redeploy` — Put an earlier one live again, or see first what would change
+- `blink_backend_download` — Save the source of one in your project's folder
+- `blink_backend_set` — Turn the backend off or on, or let only the CLI, MCP and API deploy it
+- `blink_backend_domain` — Its own address, such as api.example.com: list, add, verify, remove
+
+### Logs and visitors
+- `blink_logs` — Read requests, console lines, jobs and deploys in one list. Filter by time, text or errors only
+- `blink_analytics` — Read visits, pages, sources and countries (Starter plan or higher)
 
 ### Deploys
 - `blink_deploy` — Send a built folder of your project to a preview or the live address
@@ -138,16 +148,31 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_hosting_activate` — Publish the Blink builder's version (Starter plan or higher). Not for sites sent with `blink_deploy` or `blink deploy --prod`
 - `blink_hosting_deactivate` — Take the site offline
 - `blink_hosting_reactivate` — Turn hosting on again
+- `blink_hosting_plan` — See the hosting plan and prices, or change it. The price comes first
+- `blink_hosting_traffic` — Compare this month's visits with what the plan includes
+- `blink_hosting_set` — Switch visitor analytics or search engine indexing on or off
 
 ### Domains
 - `blink_domains_list` — List a project's domains
-- `blink_domains_add` — Add a domain bought elsewhere (Starter plan or higher)
-- `blink_domains_verify` — Check its DNS again
+- `blink_domains_add` — Add a domain bought elsewhere (Starter plan or higher). The price comes first
+- `blink_domains_verify` — Check its DNS and certificate, or wait until it opens
+- `blink_domains_set` — Make it the main address, or let the site live at www
 - `blink_domains_search` — Search domains to buy
 - `blink_domains_remove` — Remove a domain
 - `blink_domains_purchase` — Get the page where a person buys the domain
 - `blink_domains_connect` — Connect a domain bought on Blink, by name
 - `blink_domains_my` — List the domains bought on Blink
+
+### Email
+- `blink_email_domains` — List the domains a project sends from, with senders and DNS records
+- `blink_email_domain_add` — Add one. Needs the Business plan (from $40 a month), Pro or Max. The price comes first
+- `blink_email_domain_verify` — Look for its DNS records, or wait for them
+- `blink_email_domain_set` — Use one of another project of the workspace, or show mail.example.com as example.com
+- `blink_email_domain_remove` — Stop sending from one
+- `blink_email_sender` — Add, change or remove an address
+- `blink_email_test` — Send a test, to yourself or from your domain
+- `blink_email_sent` — See what became of the emails of the last 30 days. Addresses only when asked for
+- `blink_email_look` — See or change how sign-in emails look
 
 ### Queue and cron
 - `blink_queue_enqueue` — Send a task. Needs the Business plan (from $40 a month), Pro or Max
@@ -157,14 +182,17 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_queue_cancel` — Cancel a waiting task
 - `blink_queue_schedules` — List schedules
 - `blink_queue_dlq` — List dead tasks
-- `blink_queue_get` — Get one task
+- `blink_queue_get` — Get one task, or wait until it is over
+- `blink_queue_rerun` — Run a finished task again
 - `blink_queue_create_queue` — Create a named queue
 - `blink_queue_list_queues` — List named queues
 - `blink_queue_delete_queue` — Delete a named queue
+- `blink_queue_schedule_run` — Run a schedule once now
 - `blink_queue_schedule_pause` — Pause a schedule
 - `blink_queue_schedule_resume` — Resume a schedule
 - `blink_queue_schedule_delete` — Delete a schedule
 - `blink_queue_dlq_retry` — Send a dead task again
+- `blink_queue_dlq_delete` — Delete one dead task, or all of them
 
 ### Storage
 - `blink_storage_list` — List files
@@ -173,6 +201,8 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Realtime
 - `blink_realtime_publish` — Publish an event to a channel
+- `blink_realtime_presence` — See who is in a channel
+- `blink_realtime_messages` — Read the messages a channel still holds
 
 ### Knowledge base (RAG)
 - `blink_rag_search` — Search, or ask with an AI answer

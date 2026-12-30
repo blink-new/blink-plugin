@@ -87,9 +87,10 @@ export async function fileToSend(asked: string, { secret = false } = {}): Promis
 
 /**
  * Where a tool may write, as a real path. Only inside the project and never a hidden file: a .zshrc, a git hook or an editor's
- * settings would run somebody else's text. `env`: a tool that saves variables writes a .env file.
+ * settings would run somebody else's text. `env`: a tool that saves variables writes a .env file. `replace`: the user agreed to
+ * lose the file that is there.
  */
-export async function fileToWrite(asked: string, { env = false } = {}): Promise<string> {
+export async function fileToWrite(asked: string, { env = false, replace = false } = {}): Promise<string> {
   const projects = await projectFolders()
   if (!projects.length) throw new Error(NO_PROJECT)
   const path = resolve(projects[0], asked)
@@ -99,5 +100,6 @@ export async function fileToWrite(asked: string, { env = false } = {}): Promise<
   const file = join(realpathSync(there), relative(there, path)), project = projects.find((p) => isInside(p, file) && p !== file)
   if (!project || lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) throw new ToolRefusal('OUTSIDE_PROJECT', `${asked} is ${project ? 'a link' : `outside the project (${projects.join(', ')})`}, so nothing was written.`, 'Give a path in the project.')
   if (partsBelow(project, file).some((part) => isHidden(part) && !(env && isEnvFile(part)))) throw new ToolRefusal('HIDDEN_FILE', `${asked} is a hidden file or in a hidden folder, so nothing was written.`, 'Give another name.')
+  if (!replace && existsSync(file)) throw new ToolRefusal('FILE_EXISTS', `${file} is there already, and nothing was changed.`, 'Choose another name.')
   return file
 }
