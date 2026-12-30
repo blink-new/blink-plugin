@@ -11,14 +11,17 @@ metadata:
 ## Getting Started
 
 ```bash
-# Publishing from a terminal needs the project's secret key
-export BLINK_PROJECT_KEY=$(blink keys get secret --reveal)
+# From a terminal, your blink login is enough
 
 # blink realtime publish <channel> <data>
 blink realtime publish chat-room '{"text":"Hello everyone!"}'
 
 # --type is what the app reads as message.type (default: message)
 blink realtime publish notifications '{"level":"info","text":"Deploy complete"}' --type alert
+
+# Who is in a channel now, and the messages it still holds (oldest first, up to 1000)
+blink realtime presence chat-room --json
+blink realtime messages chat-room --limit 100 --json   # next page: --after <id of the last one>
 ```
 
 ## MCP Tools

@@ -3,10 +3,10 @@ name: blink-deploy
 description: Build and deploy Blink apps to production. Preview vs production deploys, past deploys and going back to one, static site hosting.
 metadata:
   short: "Build, preview, go live, roll back"
-  commands: "deploy deployments rollback promote hosting"
+  commands: "deploy deployments rollback promote hosting analytics"
 ---
 
-There is no MCP tool that deploys a site: build it, then send the folder with `blink deploy`.
+Build the site, then send the folder with `blink deploy`.
 
 ## Getting Started
 
@@ -31,6 +31,7 @@ That's it. Don't activate hosting after this (see "Two hosting systems").
 
 ```bash
 blink deployments                  # past deploys: id, name, commit, status
+blink deployments get <deployment_id>   # one of them, with its whole error
 blink rollback                     # put the one before the current live again, without a build
 blink rollback <deployment_id>     # ...or this one
 blink promote                      # make the newest preview live, without a build
@@ -102,6 +103,27 @@ blink_hosting_activate  # only for sandbox-based projects
 
 - A project has one preview address. Each preview deploy replaces the last one, and so does a save in the Blink builder.
 - `--prod` doesn't change the preview, and a preview doesn't change the live site.
+
+## Who visits the site
+
+```bash
+blink analytics                    # visits, pages, sources, countries of the last 7 days
+blink analytics --range 30d --json # every list, and the numbers over time
+```
+
+It counts the live site without bots, not the preview. Needs the Starter plan or higher.
+
+## The hosting plan of a site from the Blink builder
+
+```bash
+blink hosting plan                 # the plan now, and what the bigger ones cost
+blink hosting plan 200k            # change it: asks with the price; a script needs --yes
+blink hosting traffic              # visits this month against the plan
+blink hosting analytics off        # stop counting visitors
+blink hosting indexing off         # ask search engines not to list the site
+```
+
+A plan spends credits. Tell the user the price and let them decide.
 
 ## Framework Build Outputs
 
