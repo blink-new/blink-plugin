@@ -1,5 +1,6 @@
 import { appRequest, forgetKeys, keyFromEnv, ToolRefusal } from './api.js'
 import { currentLogin, useLogin, type SavedLogin } from './login.js'
+import { at } from '../shared/api-path.js'
 
 /** GET /api/v1/me: the person a key acts as, its workspace, and what it may do. */
 export interface Me {
@@ -9,7 +10,7 @@ export interface Me {
 }
 
 /** `key`: a saved login that is not the one in use. */
-export const fetchMe = (key?: string, query = ''): Promise<Me> => appRequest(`/api/v1/me${query}`, {}, key) as Promise<Me>
+export const fetchMe = (key?: string, query = ''): Promise<Me> => appRequest(at`/api/v1/me${query}`, {}, key) as Promise<Me>
 
 export const loginOf = (api_key: string, me: Me) => ({ api_key, workspace_id: me.workspace.id, workspace_name: me.workspace.name, email: me.person.email })
 
