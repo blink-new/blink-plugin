@@ -83,7 +83,7 @@ export const ownedDomainTools = {
     },
   },
   blink_domains_transfer_out: {
-    description: "Start moving a domain to another registrar: unlocks it for 15 days and emails its transfer code to the domain's owner. The code is never in the answer.",
+    description: "Start moving a domain to another registrar: unlocks it for 15 days and emails its transfer code to the domain's owner. The code is never in the answer. For 30 days after the owner's address changed, or after the domain came here, the user asks for it on a page: the answer has the link.",
     inputSchema: z.object({ domain: z.string() }),
     execute: async ({ domain }: { domain: string }) => {
       const own = await ownedDomain(domain)

@@ -13,7 +13,7 @@ const text = z.string().optional()
 
 export const domainContactTools = {
   blink_domains_contact: {
-    description: `Who this workspace's domains are registered to. Without a field: whether a contact is saved. With all fields: saves it, for every domain bought or moved here from then on. Never make one up: the registrar checks the email, and a wrong owner can lose the domain. The user can also type it in at ${PAGE}`,
+    description: `Who this workspace's domains are registered to. Without a field: whether a contact is saved. With all fields: saves it, for every domain bought or moved here from then on. Once one is saved, only the user can replace it, on that page. Never make one up: the registrar checks the email, and a wrong owner can lose the domain. The user can also type it in at ${PAGE}`,
     inputSchema: z.object({
       firstName: text, lastName: text, company: text.describe('Only when a company owns the domains'), email: text.describe('One the registrar can reach'),
       phone: text.describe('With country code: +1 555 123 4567'), country: text.describe('Two letters: US, DE'), address1: text.describe('Street and number'), address2: text,
@@ -31,7 +31,7 @@ export const domainContactTools = {
     inputSchema: z.object({
       domain: z.string(),
       resend: z.boolean().optional().describe("true: the registrar sends its email again"),
-      newEmail: z.string().optional().describe("Another address for the owner. It gets the registrar's email at once"),
+      newEmail: z.string().optional().describe("Another address for the owner. Only the user can change it, on a page: the answer has the link"),
     }),
     execute: async ({ domain, resend, newEmail }: { domain: string; resend?: boolean; newEmail?: string }) => {
       const own = await ownedDomain(domain)
