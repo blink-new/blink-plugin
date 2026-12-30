@@ -45,9 +45,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (249)
+## MCP Tools (254)
 
-48 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+49 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,6 +74,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_rerun`, `_schedules`, `_schedule_run`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq`, `_dlq_retry`, `_dlq_delete`, `_create_queue`, `_list_queues`, `_delete_queue` |
 | Workspace people | `blink_workspace_members`, `_invite`, `_invitation`, `_invite_link`, `_member_change`, `_update`, `_hand_over`, `_leave`, `_delete` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
+| Balances      | `blink_credits_buy`, `blink_credits_reload`, `blink_ai_balance_add`, `blink_ai_balance_reload`, `blink_project_credits` |
 | Plan and billing | `blink_plan`, `_upgrade`, `_link`, `blink_billing_invoices`, `_purchases`, `_pay`, `_details`, `_cards` |
 | Storage       | `blink_storage_list`, `_upload`, `_download`, `_url`, `_move`, `_delete`                                                                  |
 | Realtime      | `blink_realtime_publish`, `_presence`, `_messages` |
