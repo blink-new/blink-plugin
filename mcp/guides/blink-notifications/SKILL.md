@@ -85,7 +85,8 @@ Emails come from `noreply@<8 letters>.blink-email.com` until the project has an 
 
 ```bash
 blink email domains add example.com --from hello@example.com --name "Acme"   # the price, then the DNS records
-blink email domains records example.com                                      # which records were found
+blink email domains set-dns example.com                                      # one link: a person signs in at the DNS provider, which adds them
+blink email domains records example.com                                      # or add them by hand; which were found
 blink email domains verify example.com --wait                                # until it is verified
 blink email senders add support@example.com --name "Acme support"
 blink email senders set support@example.com --default                        # sign-in emails come from it too

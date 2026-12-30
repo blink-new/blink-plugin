@@ -1,17 +1,21 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import * as os from 'node:os'
 import path from 'node:path'
 import type { z } from 'zod'
-import { appRequest, forgetDataSpace } from './lib/api'
-import { allTools } from './tools/index'
+
+// Some tools save a login or a key: never into the home of whoever runs this.
+const home = mkdtempSync(path.join(os.tmpdir(), 'blink-mcp-paths-'))
+mock.module('node:os', () => ({ ...os, homedir: () => home }))
+const { appRequest, forgetDataSpace } = await import('./lib/api')
+const { allTools } = await import('./tools/index')
 
 /** `..` as the id of a variable once led `blink_env_delete` to the route that deletes the project. Every tool is tried here, a new one too. */
 const WRONG = ['..', '.', '', '../..', '../../OTHER', '..\\..', '%2e%2e', '.\t.', 'a/b', 'a\\b', 'a?b', 'a#b']
 const realFetch = globalThis.fetch
 const realKey = process.env.BLINK_API_KEY
 /** What a tool saves goes here, and not into this repository. */
-const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'blink-mcp-paths-'))), realDir = process.env.BLINK_PROJECT_DIR
+const folder = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'blink-mcp-paths-'))), realDir = process.env.BLINK_PROJECT_DIR
 const sent: string[] = []
 beforeAll(() => {
   process.env.BLINK_API_KEY = 'blnk_ak_test'
@@ -24,6 +28,7 @@ beforeAll(() => {
 })
 afterAll(() => {
   globalThis.fetch = realFetch
+  rmSync(home, { recursive: true, force: true })
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
   if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR
@@ -56,7 +61,7 @@ describe('no id leads a tool to another address', () => {
     for (const [field, value] of Object.entries(input)) {
       if (typeof value !== 'string') continue
       // What it asks before, or beside, the address this text is in.
-      const others = new Set(usual.filter((request) => !decodeURIComponent(request).includes(value)))
+      const others = new Set(usual.filter((request) => !decodeURIComponent(request.slice(request.indexOf(' ') + 1)).includes(value)))
       if (others.size === new Set(usual).size) continue
       // An empty text in a field that can be left out is the same as leaving it out.
       const { [field]: _, ...rest } = input
@@ -74,6 +79,10 @@ describe('no id leads a tool to another address', () => {
   it('finds ids in addresses at all', async () => {
     expect(await requestsOf(allTools.blink_queue_cancel as unknown as Tool, { projectId: 'p', taskId: 'task_1' })).toEqual(['DELETE /api/project/p/queue/tasks/task_1'])
   })
+})
+
+it('no tool that ran here saved anything in the home of whoever runs this', async () => {
+  expect((await import('node:os')).homedir()).toBe(home)
 })
 
 it('a path put together by hand is held to it too, before the key is read', async () => {

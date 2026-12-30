@@ -16,7 +16,7 @@ This plugin teaches your coding agent to use Blink Cloud and gives it the tools:
 | **Backend** | Your own API in TypeScript, written with Hono — no server to run |
 | **Hosting** | Static site hosting with SSL on `*.blinkpowered.com` |
 | **Queue** | Background tasks + cron scheduling — built-in job processing |
-| **Domains** | Search, purchase, and connect custom domains |
+| **Domains** | Search, buy, renew, move and connect custom domains, and their DNS records |
 | **AI Gateway** | More than 500 models behind one key, with the OpenAI and Anthropic SDKs |
 | **Realtime** | WebSocket pub/sub for live updates |
 | **RAG** | Knowledge base with semantic search |
@@ -29,7 +29,7 @@ This plugin teaches your coding agent to use Blink Cloud and gives it the tools:
 
 Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
 
-- Run `npx @blinkdotnew/cli@latest login`. The MCP server uses the login the CLI saves, so you can leave `BLINK_API_KEY` out of the config below.
+- Ask your agent to sign in to Blink. It shows you a link and a code (`blink_login`), from any computer or cloud, so you can leave `BLINK_API_KEY` out of the config below. `npx @blinkdotnew/cli@latest login` does the same, and the MCP server uses that login too.
 - Create a key on the [API keys](https://developers.blink.new/api-keys) page and put it in `BLINK_API_KEY`. It wins over a saved login.
 
 ### 2. Add to Your Editor
@@ -93,9 +93,9 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (204)
+### MCP Tools (244)
 
-204 tools across 39 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-204).
+244 tools across 47 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-244).
 
 | Category | Tools |
 |----------|-------|
@@ -107,10 +107,10 @@ Persistent coding rules that ensure correct Blink SDK usage, database patterns, 
 | Environment | list, set, delete secrets |
 | Deploys | deploy a folder, list, roll back, make a preview live |
 | Hosting | status, activate, deactivate, reactivate |
-| Domains | list, add, verify, remove, search, connect, page to buy one |
+| Domains | list, add, verify, remove, search, connect, buy, renew, move, owner, DNS records |
 | Queue | enqueue, cancel, schedules, named queues, stats, dead tasks |
 | Workspace | list, create, switch, members, credits, usage, security, CORS |
-| AI Gateway | find a model; text, image, video, speech, transcription, embeddings, reranking, decisions; calls and spending; batches; presets; balance; phone calls |
+| AI Gateway | find a model; text, image, video, speech, transcription, embeddings, reranking, decisions; calls and spending; batches; presets; balance; rules, labels, exports and apps; phone calls |
 | Storage | upload, download, list, get URL, move, rename, make public or private, delete |
 | Realtime | publish to channel |
 | RAG | search, list collections |

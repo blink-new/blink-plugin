@@ -48,10 +48,6 @@ async function checkDomain(projectId: string, d: ProjectDomain, waitSeconds?: nu
   return { id: d.id, domain: d.domain, ...answer, ...(!answer.serves && { dns_records: d.dns_records }) }
 }
 
-function buyPage(domain: string, projectId?: string): string {
-  return `https://blink.new/settings?${new URLSearchParams({ tab: 'domains', buy: 'true', q: domain, ...(projectId && { projectId }) })}`
-}
-
 export const domainTools = {
   blink_domains_list: {
     description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when the domain is active: tell the user. custom_domain_cost is what adding a new one costs in credits on this plan.",
@@ -100,21 +96,6 @@ export const domainTools = {
       confirmed(`https://${domain} stops opening this site, and adding it again can cost credits.`, input)
       await appRequest(domainsPath(input.projectId, id), { method: 'DELETE' })
       return { removed: true, id, domain }
-    },
-  },
-  blink_domains_purchase: {
-    description: "Get the address of the page on blink.new where a person buys a domain. This tool can't buy: a domain needs its owner's contact details and a card payment. Needs the Starter plan or higher.",
-    inputSchema: z.object({
-      domain: z.string(),
-      projectId: z.string().optional().describe('The project the domain is for'),
-    }),
-    execute: async (input: { domain: string; projectId?: string }) => {
-      const domain = input.domain.trim().toLowerCase()
-      return {
-        purchased: false,
-        buy_page: buyPage(domain, input.projectId),
-        next: `Nothing was bought. Give the user buy_page: a person has to fill in the owner's contact details and pay there. Once ${domain} is paid for, connect it with blink_domains_connect.`,
-      }
     },
   },
   blink_domains_connect: {

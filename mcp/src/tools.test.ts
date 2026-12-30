@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { failure } from './lib/answer'
 import { allTools } from './tools/index'
 
 type Sent = { method: string; path: string; body?: any; auth: string | null }
@@ -69,13 +70,13 @@ it('a route this server does not have is told from a thing it did not find', asy
 })
 
 it('what deletes, ends or takes away asks first, a new tool too', async () => {
-  // These can be put back by the tool that undoes them.
-  const undone = ['blink_queue_cancel', 'blink_ai_batch_cancel', 'blink_ai_preset_restore', 'blink_data_space_disconnect']
+  // The first four can be put back by the tool that undoes them. The last one deletes nothing: it gives the page where the user confirms.
+  const harmless = ['blink_queue_cancel', 'blink_ai_batch_cancel', 'blink_ai_preset_restore', 'blink_data_space_disconnect', 'blink_account_delete']
   const names = Object.keys(allTools).filter((name) => /_(delete|remove|release|deactivate|restore|disconnect|purge|cancel|leave|revoke)(_|$)/.test(name))
   // `confirmName`: its exact name has to be given, which says more than a yes.
   const asks = (name: string) => ['confirm', 'confirmName'].some((field) => field in (allTools as unknown as Record<string, { inputSchema: { shape: object } }>)[name]!.inputSchema.shape)
   const silent = names.filter((name) => !asks(name))
-  expect(silent.filter((name) => !undone.includes(name))).toEqual([])
+  expect(silent.filter((name) => !harmless.includes(name))).toEqual([])
   await expect(call('blink_project_delete', { projectId: APP })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
   expect(sent).toEqual([])
 })
@@ -164,13 +165,6 @@ describe('domains', () => {
     domains: [{ id: 'pdom_1', domain: 'example.com', status: 'active' }, { id: 'pdom_2', domain: 'busy.com', status: 'active', connected_to_other_project: true }],
     orders: [{ id: 'dord_1', domain: 'fresh.com', status: 'authorized' }, { id: 'dord_2', domain: 'unpaid.com', status: 'pending' }],
   }
-
-  it('purchase gives the page where a person buys the domain, and calls nothing', async () => {
-    const result = await call('blink_domains_purchase', { domain: 'Cool-App.com', projectId: APP })
-    expect(result).toMatchObject({ purchased: false, buy_page: `https://blink.new/settings?tab=domains&buy=true&q=cool-app.com&projectId=${APP}` })
-    expect(result.next).toContain('person')
-    expect(sent).toEqual([])
-  })
 
   it('connect takes a name, a subdomain or an id, and sends the id', async () => {
     replies['GET /api/domains/my'] = { body: mine }
@@ -309,6 +303,76 @@ describe('sign-in methods', () => {
     writeFileSync(join(process.env.BLINK_PROJECT_DIR, '.env'), 'KEY=1\n')
     await expect(call('blink_auth_credentials_set', { projectId: APP, provider: 'github', clientId: 'gh', secretFile })).rejects.toMatchObject({ code })
     expect(sent).toEqual([])
+  })
+})
+
+describe('connected accounts', () => {
+  const AT = '/api/projects/space-1/integrations'
+  const ADA = { account_id: 'ada@acme.com', account_label: 'ada@acme.com' }
+  const gmail = (over: object = {}) => ({ name: 'Gmail', enabled: true, accounts: [ADA], ...over })
+  beforeEach(() => { replies['GET /api/projects/app-that-shares/data-space'] = { body: { dataSpaceId: 'space-1', linked: true } } })
+  const input = { projectId: 'app-that-shares', service: 'gmail' }
+
+  it('connect names the account, and a link for a person stays an answer with everything in it', async () => {
+    replies[`POST ${AT}/connect`] = { body: { provider: 'composio_gmail', connected: true, account: ADA, ...gmail() } }
+    expect(await call('blink_connector_connect', { ...input, besides: ['old@acme.com'] })).toMatchObject({ tell_the_user: expect.stringContaining('acts as ada@acme.com') })
+    expect(changes()).toMatchObject([{ path: `${AT}/connect`, body: { provider: 'gmail', besides: ['old@acme.com'] } }])
+    const ask = { id: 'np1.x', url: 'https://blink.new/api/connect/composio/composio_gmail/authorize', why: 'Sign in at Gmail', expires_at: null }
+    replies[`POST ${AT}/connect`] = { status: 409, body: { error: 'Sign in at Gmail', code: 'CONNECTOR_NOT_CONNECTED', needs_person: ask } }
+    const refused = await call('blink_connector_connect', input).catch((error) => failure(error))
+    expect(refused.isError).toBeUndefined()
+    expect(refused.structuredContent).toMatchObject({ needs_person: ask })
+  })
+
+  it('switching on says whose accounts it opens, off does not; accounts leaves out what nobody connected', async () => {
+    replies[`PATCH ${AT}`] = { body: { provider: 'composio_gmail', connector: gmail({ accounts: [ADA, { account_id: 'b', account_label: 'bob' }] }) } }
+    expect((await call('blink_connector_switch', { ...input, on: true })).tell_the_user).toContain('any of ada@acme.com, bob')
+    replies[`PATCH ${AT}`] = { body: { provider: 'composio_gmail', connector: gmail({ enabled: false }) } }
+    expect(await call('blink_connector_switch', { ...input, on: false })).not.toHaveProperty('tell_the_user')
+    expect(changes().map((s) => s.body)).toEqual([{ provider: 'gmail', enabled: true }, { provider: 'gmail', enabled: false }])
+    await expect(call('blink_connector_switch', input)).rejects.toThrow('Nothing was changed')
+    replies[`GET ${AT}`] = { body: { providers: { composio_gmail: gmail({ enabled: false }), slack: gmail({ enabled: false, accounts: [] }) } } }
+    expect(Object.keys((await call('blink_connector_accounts', { projectId: 'app-that-shares' })).connectors)).toEqual(['composio_gmail'])
+  })
+
+  it('disconnect ends nothing without confirm', async () => {
+    await expect(call('blink_connector_disconnect', { ...input, accountId: 'ada@acme.com' })).rejects.toThrow('Nothing was changed')
+    expect(changes()).toEqual([])
+    await call('blink_connector_disconnect', { ...input, accountId: 'ada@acme.com', confirm: true })
+    expect(changes()).toMatchObject([{ method: 'DELETE', path: AT, body: { provider: 'gmail', account_id: 'ada@acme.com' } }])
+  })
+
+  it('calls go by the data space, as the code of the app does', async () => {
+    await call('blink_connector_exec', { projectId: 'app-that-shares', provider: 'slack', endpoint: '/users.list' })
+    expect(changes()[0]!.body.project_id).toBe('space-1')
+  })
+})
+
+describe('the GitHub repository of an app builder project', () => {
+  const Q = `?projectId=${APP}`
+  it('sends what the CLI sends, and shows the link and the branches without a change', async () => {
+    await call('blink_github_link', { projectId: APP })
+    await call('blink_github_branch', { projectId: APP })
+    expect(changes()).toEqual([])
+    await call('blink_github_link', { projectId: APP, repository: 'acme/shop', create: true })
+    await call('blink_github_branch', { projectId: APP, branch: 'dev', create: true, from: 'main' })
+    await call('blink_github_sync', { projectId: APP, direction: 'push', message: 'Ship it' })
+    await call('blink_github_auto_push', { projectId: APP, on: false })
+    expect(changes().map(({ method, path, body }) => [method, path, body])).toEqual([
+      ['POST', `/api/connect/github/project${Q}`, { repository: 'acme/shop', create: true, private: true }],
+      ['POST', `/api/connect/github/branches${Q}`, { projectId: APP, branchName: 'dev', action: 'create_and_set_target', fromBranch: 'main' }],
+      ['POST', `/api/connect/github/sync${Q}`, { direction: 'push', persistVersion: true, commitMessage: 'Ship it' }],
+      ['PATCH', `/api/connect/github/project${Q}`, { auto_sync: false }],
+    ])
+  })
+
+  it('overwriting and unlinking wait for confirm', async () => {
+    await expect(call('blink_github_sync', { projectId: APP, direction: 'pull', force: true })).rejects.toThrow("overwrites the project's files")
+    await expect(call('blink_github_unlink', { projectId: APP })).rejects.toThrow('no longer go to GitHub')
+    expect(changes()).toEqual([])
+    await call('blink_github_sync', { projectId: APP, direction: 'pull', force: true, confirm: true })
+    await call('blink_github_unlink', { projectId: APP, confirm: true })
+    expect(changes().map(({ method, body }) => [method, body])).toEqual([['POST', { direction: 'pull', persistVersion: true, forceOverwrite: true }], ['DELETE', undefined]])
   })
 })
 

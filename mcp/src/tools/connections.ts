@@ -1,8 +1,9 @@
 import { z } from 'zod'
-import { readFile } from 'node:fs/promises'
 import { ApiError, appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
-import { fileToSend } from '../lib/project-folder.js'
+import { connectorAccountTools } from './connector-accounts.js'
+import { githubLinkTools } from './github-link.js'
+import { secretOf } from '../lib/local-file.js'
 import { at } from '../shared/api-path.js'
 
 const projectId = z.string().describe('Project ID')
@@ -28,14 +29,6 @@ async function saveBrand(id: string, input: BrandInput) {
 async function putBrand(id: string, branding: Record<string, unknown> | null) {
   const { auth } = await appRequest(authPath(id), { method: 'PUT', body: { branding } }) as { auth: { branding?: unknown } }
   return { success: true, brand: auth.branding ?? null }
-}
-
-/** A secret the user put in a file never passes through the conversation. */
-async function secretOf(text: string | undefined, file: string | undefined): Promise<string | undefined> {
-  if (!file) return text
-  const read = (await readFile(await fileToSend(file), 'utf-8')).trim()
-  if (!read) throw new Error(`${file} is empty. Nothing was saved.`)
-  return read
 }
 
 const provider = z.enum(['google', 'github', 'microsoft', 'apple'])
@@ -123,8 +116,10 @@ async function saveTableRule({ projectId: id, table, ...rule }: z.infer<typeof t
   return sayRefused(await appRequest(securityPath(id), { method: 'PATCH', body: { tables: { [table]: edit } } }))
 }
 
-/** Sign-in and who may read and write what. */
+/** Sign-in, who may read and write what, connected accounts, GitHub. */
 export const connectionTools = {
+  ...connectorAccountTools,
+  ...githubLinkTools,
   blink_auth_brand: {
     description: "Change the brand on Blink's sign-in page and in its emails (verify your email, new password, sign-in link). What you leave out stays; an empty text takes that part away. blink_auth_get_config shows it. Needs the Business plan or higher.",
     inputSchema: z.object({
@@ -158,8 +153,13 @@ export const connectionTools = {
       return appRequest(`${authPath(id)}/byoc`, { method: 'DELETE', body: { provider: name } })
     },
   },
+  blink_security_check: {
+    description: 'Find what others can read and write in the live app: open tables and views, open features, what one person may spend on AI. Each finding says who gets in and how to close it. Changes nothing. Call it before a launch and after changing tables or rules, and ask the user about the findings that may be meant, such as a public blog.',
+    inputSchema: z.object({ projectId }),
+    execute: async ({ projectId: id }: { projectId: string }) => appRequest(`${securityPath(id)}/check`),
+  },
   blink_security_table: {
-    description: 'Set who can read and write one database table from the app. A side you leave out keeps its rule. The backend always reads and writes everything. A new table without a rule follows the rule for all others (blink_security_get).',
+    description: 'Set who can read and write one database table from the app. A side you leave out keeps its rule. The backend always reads and writes everything. A new table without a rule follows the rule for all others (blink_security_get). read public and write public_insert open it to people without an account, so ask the user first.',
     inputSchema: tableInput,
     execute: saveTableRule,
   },
