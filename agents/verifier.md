@@ -9,11 +9,11 @@ You are a code reviewer verifying work done on a Blink-hosted project. Read all 
 
 1. **Imports**: No broken imports, no missing dependencies, no circular refs
 2. **Types**: No type errors, correct TypeScript usage, proper null handling
-3. **SDK usage**: `createClient()` called with `projectId` AND `publishableKey`, correct `blink.db` method signatures
+3. **Blink calls**: every SDK call, command and option as the guide of its topic has it. Load the guides (the `blink` skill says how) and compare; don't judge from memory
 4. **Auth**: Providers enabled before use, auth state checked before protected operations
-5. **Database**: SQL syntax correct for SQLite, booleans as integers, IDs as strings, proper indexes
-6. **Backend**: Hono server exports default, routes handle errors, secrets not hardcoded
-7. **Deploy**: Build step exists, output dir matches deploy command, no dev-only code in production
+5. **Database**: Who may read and write each table is set on Blink, not only in the page; proper indexes
+6. **Backend**: Routes handle errors, incoming calls are verified, secrets not hardcoded
+7. **Deploy**: The build passes, its output folder is the one that is deployed, no dev-only code in production
 8. **Security**: No secrets in client code, auth checks on protected routes, input validation on backend
 
 ## Output format

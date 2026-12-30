@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { allTools } from './tools/index'
 
@@ -8,6 +11,7 @@ const sent: Sent[] = []
 let replies: Record<string, { status?: number; body: unknown }> = {}
 const realFetch = globalThis.fetch
 const realKey = process.env.BLINK_API_KEY
+const realDir = process.env.BLINK_PROJECT_DIR
 
 beforeEach(() => {
   sent.length = 0
@@ -25,6 +29,8 @@ afterEach(() => {
   globalThis.fetch = realFetch
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
+  if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR
+  else process.env.BLINK_PROJECT_DIR = realDir
 })
 
 /** As the server runs a tool: the input goes through its schema first. */
@@ -41,11 +47,25 @@ describe('projects', () => {
     expect(sent).toMatchObject([{ method: 'POST', path: '/api/v1/projects', body: { name: 'Acme Web' } }])
   })
 
+  it('create passes on what the project is to be, in the words of the route', async () => {
+    await call('blink_project_create', { name: 'Acme', mobile: true, region: 'eu', visibility: 'private', description: 'Orders' })
+    expect(sent[0].body).toEqual({ name: 'Acme', tech_stack: 'expo-react-native', region: 'eu', visibility: 'private', description: 'Orders' })
+  })
+
   it('create never falls back to the old route, which charges a credit and renames', async () => {
     replies['POST /api/v1/projects'] = { status: 405, body: '' }
     await expect(call('blink_project_create', { name: 'Acme Web' })).rejects.toThrow('Nothing was created')
     expect(sent).toHaveLength(1)
   })
+})
+
+it('a route this server does not have is told from a thing it did not find', async () => {
+  const mocked = globalThis.fetch
+  for (const [status, body, said] of [[404, '<!DOCTYPE html>', "HTTP 404: Blink's server doesn't offer this yet"], [405, '', 'HTTP 405'], [404, '{"error":"Route not found"}', "doesn't offer this yet"], [404, '{"error":"Project not found"}', 'Project not found']] as const) {
+    globalThis.fetch = (async () => new Response(body, { status })) as unknown as typeof fetch
+    await expect(call('blink_env_list', { projectId: APP })).rejects.toThrow(said)
+  }
+  globalThis.fetch = mocked
 })
 
 describe('data spaces', () => {
@@ -179,9 +199,17 @@ describe('database', () => {
     await call('blink_db_query', { projectId: APP, sql: 'SELECT 1' })
     await call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'production' })
     await call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'staging' })
-    await call('blink_db_schema', { projectId: APP, env: 'staging' })
-    expect(sent.map((s) => s.path)).toEqual([SQL, SQL, `${SQL}?env=staging`, `${SQL}?env=staging`])
+    expect(sent.map((s) => s.path)).toEqual([SQL, SQL, `${SQL}?env=staging`])
     await expect(call('blink_db_query', { projectId: APP, sql: 'SELECT 1', env: 'stage' })).rejects.toThrow()
+  })
+
+  it('reads the schema, of one table when named, and says which tables there are when it is not one of them', async () => {
+    const users = { name: 'users', columns: [{ name: 'id' }], indexes: [], access: 'read: the owner; write: the owner' }, view = { name: 'active', columns: [] }
+    replies[`GET /api/v1/projects/${APP}/databases/schema`] = { body: { details: true, schema: { tables: [users, { name: 'orders', columns: [] }], views: [view] } } }
+    expect((await call('blink_db_schema', { projectId: APP })).tables.map((t: any) => t.name)).toEqual(['users', 'orders', 'active'])
+    expect(await call('blink_db_schema', { projectId: APP, table: 'Users', env: 'staging' })).toEqual({ tables: [users] })
+    expect(sent.map((s) => s.path.split('?')[1])).toEqual(['details=1', 'details=1&env=staging'])
+    await expect(call('blink_db_schema', { projectId: APP, table: 'user' })).rejects.toMatchObject({ code: 'TABLE_NOT_FOUND', hint: 'Tables: users, orders, active' })
   })
 
   it('sends SQL over the limit to the CLI, which sends a file in parts', async () => {
@@ -192,19 +220,98 @@ describe('database', () => {
 })
 
 describe('sign-in methods', () => {
-  const settings = { mode: 'managed', providers: { email: true, google: { client_id: 'x', has_secret: true }, github: true }, email: { allow_signup: false } }
+  const AUTH = `/api/projects/${APP}/auth`
 
-  it.each([['github', false], ['google', false], ['apple', true]])('%s is sent as %s, the value Blink reads, and nothing else changes', async (provider, enabled) => {
-    replies[`GET /api/projects/${APP}/auth`] = { body: { auth: settings } }
-    await call('blink_auth_set_config', { projectId: APP, provider, enabled })
-    expect(changes()).toMatchObject([{ method: 'PUT', path: `/api/projects/${APP}/auth` }])
-    expect(changes()[0]!.body).toEqual({ ...settings, providers: { ...settings.providers, [provider]: enabled } })
+  it('sends only what is named, which Blink merges into the settings as they are', async () => {
+    await call('blink_auth_set_config', { projectId: APP, provider: 'google', enabled: false })
+    await call('blink_auth_set_config', { projectId: APP, mode: 'headless' })
+    await call('blink_auth_set_config', { projectId: APP, signUps: false, verifyEmail: true })
+    expect(sent.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+      { method: 'PUT', path: AUTH, body: { providers: { google: false } } },
+      { method: 'PUT', path: AUTH, body: { mode: 'headless' } },
+      { method: 'PUT', path: AUTH, body: { email: { allow_signup: false, require_verification: true } } },
+    ])
   })
 
-  it('a change of mode leaves the providers alone', async () => {
-    replies[`GET /api/projects/${APP}/auth`] = { body: { auth: settings } }
-    await call('blink_auth_set_config', { projectId: APP, mode: 'headless' })
-    expect(changes()[0]!.body).toEqual({ ...settings, mode: 'headless' })
+  it('half a change is refused, and nothing is sent', async () => {
+    await expect(call('blink_auth_set_config', { projectId: APP, provider: 'google' })).rejects.toThrow('go together')
+    await expect(call('blink_auth_set_config', { projectId: APP })).rejects.toThrow('Nothing was changed')
+    expect(sent).toEqual([])
+  })
+
+  it('the brand keeps the parts nobody named, an empty text takes one away, and clear takes all', async () => {
+    replies[`GET ${AUTH}`] = { body: { auth: { branding: { brandName: 'Acme', replyTo: 'help@acme.com' } } } }
+    replies[`PUT ${AUTH}`] = { body: { success: true, auth: {} } }
+    await call('blink_auth_brand', { projectId: APP, color: '#0A7CFF', replyTo: '' })
+    await call('blink_auth_brand', { projectId: APP, name: '', replyTo: '' })
+    await call('blink_auth_brand', { projectId: APP, clear: true })
+    expect(changes().map((s) => s.body)).toEqual([{ branding: { brandName: 'Acme', accentColor: '#0A7CFF' } }, { branding: null }, { branding: null }])
+    await expect(call('blink_auth_brand', { projectId: APP })).rejects.toThrow('Nothing was changed')
+  })
+
+  it('own credentials: a secret from a file, the four parts of Apple, and the address for the provider', async () => {
+    process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
+    writeFileSync(join(process.env.BLINK_PROJECT_DIR, 'secret'), 'hush\n')
+    const answer = await call('blink_auth_credentials_set', { projectId: APP, provider: 'github', clientId: 'gh', secretFile: 'secret' })
+    await call('blink_auth_credentials_set', { projectId: APP, provider: 'apple', serviceId: 'com.acme', teamId: 'T', keyId: 'K', secret: 'p8' })
+    await expect(call('blink_auth_credentials_remove', { projectId: APP, provider: 'github' })).rejects.toThrow('Nothing was changed')
+    await call('blink_auth_credentials_remove', { projectId: APP, provider: 'github', confirm: true })
+    expect(changes().map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+      { method: 'POST', path: `${AUTH}/byoc`, body: { provider: 'github', client_id: 'gh', client_secret: 'hush' } },
+      { method: 'POST', path: `${AUTH}/byoc`, body: { provider: 'apple', service_id: 'com.acme', team_id: 'T', key_id: 'K', private_key: 'p8' } },
+      { method: 'DELETE', path: `${AUTH}/byoc`, body: { provider: 'github' } },
+    ])
+    expect(answer.redirect_url).toBe('https://blink.new/api/auth/github/callback')
+    expect(JSON.stringify(answer)).not.toContain('hush')
+  })
+
+  it.each([['/etc/hosts', 'OUTSIDE_PROJECT'], ['.env', 'HIDDEN_FILE'], ['nothing-here', 'FILE_NOT_FOUND']])('own credentials: %s is no file to take a secret from', async (secretFile, code) => {
+    process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
+    writeFileSync(join(process.env.BLINK_PROJECT_DIR, '.env'), 'KEY=1\n')
+    await expect(call('blink_auth_credentials_set', { projectId: APP, provider: 'github', clientId: 'gh', secretFile })).rejects.toMatchObject({ code })
+    expect(sent).toEqual([])
+  })
+})
+
+describe('who may read and write', () => {
+  const PATH = `/api/project/${APP}/security`
+  const MEMBERS = { table: 'team_members', user_field: 'user_id', resource_field: 'team_id', row_field: 'team_id' }
+  const stored = (tables: object, version = 'v1') => { replies[`GET ${PATH}`] = { body: { policy: { version: 1, modules: { ai: { require_auth: true }, db: { tables } } }, version, data_space_id: 'space-1' } } }
+
+  it('a module, the daily AI limit and the rule for all tables change nothing else', async () => {
+    await call('blink_security_set', { projectId: APP, module: 'db', requireAuth: true })
+    await call('blink_security_set', { projectId: APP, dailyAiCredits: 20 })
+    await call('blink_security_rls', { projectId: APP, mode: 'owner', ownerField: 'author_id' })
+    expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
+      { method: 'PATCH', body: { module: 'db', require_auth: true } },
+      { method: 'PATCH', body: { ai_daily_credits_per_user: 20 } },
+      { method: 'PATCH', body: { rls_mode: 'owner', owner_field: 'author_id' } },
+    ])
+  })
+
+  it('a table gets the side that is named', async () => {
+    await call('blink_security_table', { projectId: APP, table: 'posts', read: 'public' })
+    expect(sent).toMatchObject([{ method: 'PATCH', path: PATH, body: { tables: { posts: { read: 'public' } } } }])
+  })
+
+  it('a rule the server refuses is an error with its reason', async () => {
+    replies[`PATCH ${PATH}`] = { body: { success: false, rejected: [{ table: 'posts', error: 'posts has no column user_id' }] } }
+    await expect(call('blink_security_table', { projectId: APP, table: 'posts', write: 'owner' })).rejects.toThrow('posts has no column user_id')
+  })
+
+  it('membership uses the groups the table had, and asks for them when it had none', async () => {
+    stored({ Docs: { read: 'deny', membership: MEMBERS } })
+    await call('blink_security_table', { projectId: APP, table: 'docs', read: 'membership' })
+    expect(changes().map((s) => s.body)).toEqual([{ tables: { docs: { read: 'membership', membership: MEMBERS } } }])
+    await expect(call('blink_security_table', { projectId: APP, table: 'notes', read: 'membership' })).rejects.toThrow('no groups yet')
+    expect(changes()).toHaveLength(1)
+  })
+
+  it('default takes a side away over the version it was read from, and everything else goes back as it came', async () => {
+    stored({ Posts: { read: 'public', write: 'owner' }, notes: { read: 'deny' } })
+    await call('blink_security_table', { projectId: APP, table: 'posts', read: 'default' })
+    expect(changes()).toMatchObject([{ method: 'PUT', path: `${PATH}?data_space=space-1`, body: { version: 'v1' } }])
+    expect(changes()[0]!.body.policy).toEqual({ version: 1, modules: { ai: { require_auth: true }, db: { tables: { Posts: { write: 'owner' }, notes: { read: 'deny' } } } } })
   })
 })
 

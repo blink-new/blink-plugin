@@ -28,10 +28,9 @@ function getToken(path: string): string {
 interface RequestOpts {
   method?: string
   body?: unknown
+  headers?: Record<string, string>
   /** Files to upload, instead of a JSON body. */
   form?: FormData
-  /** The answer is a file: its bytes and its name, instead of JSON. */
-  file?: boolean
 }
 
 // Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step, and `details` says what about.
@@ -69,10 +68,19 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
   }
 }
 
-async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+/** core's AI routes answer as OpenAI does, `{ error: { message, code } }`. The code goes where Blink's own errors have it. */
+function envelopeOf(text: string): Record<string, unknown> | undefined {
+  const parsed = jsonObject(text)
+  const inner = parsed?.error
+  if (!inner || typeof inner !== 'object') return parsed
+  const { code, message } = inner as Record<string, unknown>
+  return { ...parsed, ...(typeof code === 'string' && { code }), ...(typeof message === 'string' && { error: message, message }) }
+}
+
+async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<Response> {
   mustLeadThere(path)
   const token = authToken ?? getToken(path)
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, ...opts.headers }
   let body: string | FormData | undefined = opts.form
   if (opts.body) {
     headers['Content-Type'] = 'application/json'
@@ -83,15 +91,27 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
   if (method !== 'GET') mustNotMove(res)
   if (!res.ok) {
     const text = await res.text()
-    throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
+    const envelope = envelopeOf(text)
+    throw new ApiError(res.status, describeFailure(res.status, envelope ? JSON.stringify(envelope) : text), envelope)
   }
-  if (opts.file) return { bytes: Buffer.from(await res.arrayBuffer()), name: /filename="?([\w.-]+)"?/.exec(res.headers.get('content-disposition') ?? '')?.[1] }
-  const ct = res.headers.get('content-type') ?? ''
-  if (ct.includes('application/json')) return res.json()
-  return res.text()
+  return res
+}
+
+async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+  const res = await send(baseUrl, path, opts, authToken)
+  return (res.headers.get('content-type') ?? '').includes('application/json') ? res.json() : res.text()
+}
+
+/** What to say when this server has no such route: blink.new answers with a page or nothing, core.blink.new with these words. The CLI's shared/api-path.ts has the same: take it from there once a published CLI holds it. */
+function missingRoute(status: number, text: string): string | undefined {
+  const reply = jsonObject(text)
+  if ((status !== 404 && status !== 405) || (reply && reply.error !== 'Route not found')) return undefined
+  return `HTTP ${status}: Blink's server doesn't offer this yet, so this was not done. Try again after its next update.`
 }
 
 function describeFailure(status: number, text: string): string {
+  const missing = missingRoute(status, text)
+  if (missing) return missing
   let msg = `HTTP ${status}`
   try {
     const parsed = JSON.parse(text)
@@ -108,6 +128,11 @@ function describeFailure(status: number, text: string): string {
 export function appRequest(path: string, opts: RequestOpts = {}) {
   return request(APP_URL, path, opts)
 }
+
+/** The answer itself, for a route that sends a file with facts about it in its headers. */
+export const appAnswer = (path: string, opts: RequestOpts = {}): Promise<Response> => send(APP_URL, path, opts)
+/** The name Blink gives a file it sends. Letters, digits, dots, - and _ only, so it is never a path. */
+export const fileNameIn = (res: Response): string | undefined => /filename="?([\w-][\w.-]*)"?/.exec(res.headers.get('content-disposition') ?? '')?.[1]
 
 /** For the calls that need no key: starting a project without an account, and handing it over. Returns the reply as it is. */
 export async function openRequest(path: string, body: Record<string, unknown> | URLSearchParams): Promise<{ status: number; reply: any }> {
@@ -126,6 +151,9 @@ export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' 
   const status = jsonObject(await res.text())?.status
   return status === 'done' || status === 'waiting' ? status : 'expired'
 }
+
+/** The answer itself, for a file or a header. */
+export const resourcesFetch = (path: string, opts: RequestOpts = {}): Promise<Response> => send(API_URL, path, opts)
 
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {
   return request(API_URL, path, opts)
@@ -196,7 +224,8 @@ async function forgetSecretKey(dataSpaceId: string, refused: string): Promise<vo
 async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expiresAt: number }> {
   const res = await appRequest(at`/api/project/${dataSpaceId}/api-keys/reveal`, {
     method: 'POST',
-    body: { type: 'secret' },
+    // Never the permanent key, which Blink shows once and which would be lost here.
+    body: { type: 'secret', temporary: true },
   }) as any
   const key = res?.key
   if (!key || typeof key !== 'string') {
@@ -223,6 +252,12 @@ export async function projectResourcesRequest(
     await forgetSecretKey(dataSpaceId, key)
     return send(await getSecretKey(dataSpaceId))
   }
+}
+
+/** Blink's own API gets the project's credential. A signed link to the storage provider needs none, so it gets none. */
+export async function projectCredentialHeader(projectId: string, url: string): Promise<Record<string, string>> {
+  if (new URL(url).origin !== new URL(API_URL).origin) return {}
+  return { Authorization: `Bearer ${await getSecretKey(await resolveDataSpaceId(projectId))}` }
 }
 
 export function getProjectId(): string {

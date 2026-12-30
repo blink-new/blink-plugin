@@ -15,7 +15,7 @@ const counts = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].ma
 
 describe('counts in the docs', () => {
   it.each(['README.md', 'mcp/README.md', 'AGENTS.md'])('%s says how many tools there are', (file) => {
-    const said = counts(read(file), /(?:Tools \(|\b)(\d+)\+?(?:\)| (?:MCP )?tools\b)/g).filter((n) => n > skills.length)
+    const said = counts(read(file), /(?:Tools \(|\b)(\d+)\+?(?:\)| (?:MCP )?tools\b)/g).filter((n) => n > categories.length)
     expect(said.length).toBeGreaterThan(0)
     expect(new Set(said)).toEqual(new Set([tools.length]))
   })
