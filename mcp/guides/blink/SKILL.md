@@ -16,7 +16,7 @@ Every topic at the end of this page has a guide. Three ways to the same text:
 
 - CLI: `blink skills get database`
 - MCP: the tool `blink_guide` with `topic: "database"`
-- Neither: https://blink.new/.well-known/agent-skills/blink-database/SKILL.md
+- Neither: https://blink.new/.well-known/agent-skills/blink-database/SKILL.md, and what a guide calls `--ref <name>` is `references/<name>.md` in the same place
 
 ## Connect
 
@@ -39,7 +39,7 @@ npx @blinkdotnew/cli@latest init --template web --yes --json
 
 It works at once: a project with a database, sign-in, pictures and a preview address, a starter app, `.env` and `claim.url`. When you are done, give the user `claim.url`: they claim the project within 72 hours, or Blink deletes it. `blink claim --json` prints it again. In code you already have, leave out `--template`. Raw HTTP: https://blink.new/auth.md.
 
-Add `--json` to any command for output you can parse, and `--yes` where a script can't answer a question.
+Add `--json` to any command for output you can parse, and `--yes` where a script can't answer a question. What can't be undone stops without it (`CONFIRMATION_NEEDED`) and prints the command to run. Pass `--yes` only for what the user asked for.
 
 ## Keys
 
@@ -63,7 +63,7 @@ Add `--json` to any command for output you can parse, and `--yes` where a script
 
 A card number, a sign-in at another service, a claim: some steps only a person can do. The answer then carries one link:
 
-- **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. Wait until they say it is done, or ask again the way the answer names, then go on with the same command. Don't look for a way around it.
+- **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. The CLI then exits with code 9. Once the user is done, run the same command again, or run it with `--wait`, which waits for them and goes on by itself. Show the link first: while a command waits, you can't. Don't look for a way around it.
 - **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
 - **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings.
 

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { appRequest, forgetDataSpace } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 // The words are the console's (developers.blink.new/data-spaces): create, connect, disconnect, rename, delete.
 
@@ -16,9 +17,9 @@ async function workspaceFor(workspaceId?: string): Promise<string> {
   if (all.length === 1) return all[0].id
   throw new Error(`Say which workspace with workspaceId. Yours: ${all.map((w) => `${w.name} (${w.id})`).join(', ') || 'none'}.`)
 }
-const spacesOf = (id: string) => `/api/workspaces/${encodeURIComponent(id)}/data-spaces`
-const spacePath = (id: string) => `/api/data-spaces/${encodeURIComponent(id)}`
-const appPath = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/data-space`
+const spacesOf = (id: string) => at`/api/workspaces/${id}/data-spaces`
+const spacePath = (id: string) => at`/api/data-spaces/${id}`
+const appPath = (projectId: string) => at`/api/projects/${projectId}/data-space`
 
 /** Connects or disconnects an app. What a tool looked up about it a moment ago is no longer true. */
 async function change(projectId: string, body: { action: 'connect'; dataSpaceId: string } | { action: 'disconnect' }, note: string) {

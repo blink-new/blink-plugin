@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { appRequest, resolveDataSpaceId } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { at } from '../shared/api-path.js'
 
 interface Account { account_id: string; account_label: string }
 interface State { name: string; enabled: boolean; accounts: Account[] }
@@ -9,7 +10,7 @@ const projectId = z.string().describe('Project ID')
 const service = z.string().describe('The service, by its name: gmail, google-calendar, slack, stripe, github, linear')
 
 /** An app that shares a data space is let in by the switches of the app that made it: its code carries that ID. As in the console. */
-const pathOf = async (id: string) => `/api/projects/${encodeURIComponent(await resolveDataSpaceId(id))}/integrations`
+const pathOf = async (id: string) => at`/api/projects/${await resolveDataSpaceId(id)}/integrations`
 
 /** On means that the project's code acts as somebody. The agent passes on who that is instead of guessing. */
 function withWhose<T extends State>(state: T) {

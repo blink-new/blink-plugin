@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { resolveDataSpaceId, resourcesRequest } from '../lib/api.js'
 import { transformConnectorResponse } from '../lib/connector-transform.js'
+import { at } from '../shared/api-path.js'
 
 const CONNECT = 'None? blink_connector_connect gives the user one link that connects an account, and blink_connector_switch turns the connector on.'
 
@@ -22,7 +23,7 @@ export const connectorTools = {
       const body: Record<string, unknown> = { method: input.endpoint, http_method: input.httpMethod ?? 'GET', project_id: await spaceOf(input.projectId) }
       if (input.params) body.params = input.params
       if (input.accountId) body.account_id = input.accountId
-      const response = await resourcesRequest(`/v1/connectors/${input.provider}/execute`, { body })
+      const response = await resourcesRequest(at`/v1/connectors/${input.provider}/execute`, { body })
       return transformConnectorResponse(input.provider, input.endpoint, response)
     },
   },
@@ -30,12 +31,12 @@ export const connectorTools = {
     description: 'List the connected accounts that are on for a project, with their IDs. One is missing? blink_connector_accounts also shows those that are off.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      resourcesRequest(`/v1/connectors/linked?project_id=${await spaceOf(projectId)}`),
+      resourcesRequest(at`/v1/connectors/linked?project_id=${await spaceOf(projectId)}`),
   },
   blink_connector_status: {
     description: `Check whether an account of one provider is connected and on for the project. ${CONNECT}`,
     inputSchema: z.object({ projectId: z.string(), provider: z.string().describe('Provider name') }),
     execute: async (input: { projectId: string; provider: string }) =>
-      resourcesRequest(`/v1/connectors/${input.provider}/status?project_id=${await spaceOf(input.projectId)}`),
+      resourcesRequest(at`/v1/connectors/${input.provider}/status?project_id=${await spaceOf(input.projectId)}`),
   },
 }
