@@ -80,6 +80,26 @@ it('what deletes, ends or takes away asks first, a new tool too', async () => {
   expect(sent).toEqual([])
 })
 
+it('usage comes by period, or split, each from its own route', async () => {
+  replies['GET /api/usage/history'] = { body: { data: [{ credits: 1 }, { credits: 2 }] } }
+  await call('blink_usage')
+  await call('blink_usage', { by: 'project', since: '2026-12-01' })
+  expect(await call('blink_usage', { by: 'call', since: '2026-12-01', limit: 2, offset: 4 })).toMatchObject({ next: expect.stringContaining('offset 6') })
+  const start = 'start_date=2026-12-01T00%3A00%3A00.000Z'
+  expect(sent.map((s) => s.path)).toEqual(['/api/usage/summary?period=month', `/api/usage/by-project?${start}`, `/api/usage/history?${start}&limit=2&offset=4`])
+})
+
+it('a database that is there already is no error', async () => {
+  expect(await call('blink_db_create', { projectId: APP })).toMatchObject({ created: true })
+  replies[`POST /api/v1/projects/${APP}/databases`] = { status: 409, body: { error: 'Database already exists', code: 'DATABASE_EXISTS' } }
+  expect(await call('blink_db_create', { projectId: APP, region: 'eu' })).toMatchObject({ created: false })
+})
+
+it('feedback goes to the Blink team in the words of the route', async () => {
+  await call('blink_submit_feedback', { message: 'The hint names a command that is gone', requestId: 'req_1', projectId: APP })
+  expect(changes()).toMatchObject([{ method: 'POST', path: '/api/v1/feedback', body: { message: 'The hint names a command that is gone', request_id: 'req_1', project_id: APP } }])
+})
+
 describe('data spaces', () => {
   const SPACE = 'shop-data-k3m9x2p7'
   const list = [{ id: SPACE, name: 'Shop data', region: 'us', apps: [] }]

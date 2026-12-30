@@ -1,11 +1,22 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { at } from '../shared/api-path.js'
+import { moment } from './ai-gateway.js'
 
 /** `balance` is missing on a server that does not send it yet, and for a token that belongs to no workspace. */
 interface CreditsReply {
   data?: Array<{ time_bucket: string; total_credits: number; total_requests: number }>
   balance?: { credits_left: number; plan: string; workspace: { id: string; name: string } }
+}
+
+const USAGE = { project: 'by-project', model: 'by-model', day: 'daily', call: 'history' } as const
+interface UsageInput { period?: string; by?: keyof typeof USAGE; since?: string; until?: string; limit?: number; offset?: number }
+async function usage({ period, by, since, until, limit, offset }: UsageInput) {
+  if (!by) return appRequest(at`/api/usage/summary?period=${period ?? 'month'}`)
+  const page = by === 'call' ? { limit: limit ?? 50, offset } : {}
+  const query = Object.entries({ start_date: moment(since ?? '30d'), end_date: moment(until), ...page }).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))
+  const { data } = await appRequest(at`/api/usage/${USAGE[by]}?${new URLSearchParams(query)}`) as { data: unknown[] }
+  return { data, ...(by === 'call' && data.length === page.limit && { next: `There may be more: call it again with offset ${(offset ?? 0) + data.length}.` }) }
 }
 
 export const workspaceTools = {
@@ -102,9 +113,13 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/cors`),
   },
   blink_usage: {
-    description: 'Get usage summary for a billing period',
-    inputSchema: z.object({ period: z.string().optional().default('month').describe('e.g. month, week') }),
-    execute: async ({ period }: { period?: string }) =>
-      appRequest(at`/api/usage/summary?period=${period ?? 'month'}`),
+    description: 'The credits the user behind this key used in this workspace: a sum for each period, or, with by, split by project, model, day or single call. What AI calls cost in dollars is in blink_ai_spend.',
+    inputSchema: z.object({
+      period: z.enum(['hour', 'day', 'week', 'month']).optional().describe('Without by. Default: month'),
+      by: z.enum(['project', 'model', 'day', 'call']).optional(),
+      since: z.string().optional().describe('With by: 24h, 7d, 2w or a date. Default: 30d'), until: z.string().optional(),
+      limit: z.number().int().min(1).max(200).optional().describe('With by: "call". Default 50'), offset: z.number().int().min(0).optional().describe('With by: "call": go on after this many'),
+    }),
+    execute: usage,
   },
 }

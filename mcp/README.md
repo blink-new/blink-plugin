@@ -79,11 +79,12 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (176)
+## Tools (178)
 
 ### Guides
 
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
+- `blink_submit_feedback` — Tell the Blink team what is wrong or missing
 
 ### Your account
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
@@ -104,6 +105,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 
 ### Database (SQLite)
 - `blink_db_query` — Run SQL, on the live or the staging database (up to 1 MB a call)
+- `blink_db_create` — Make the database of a project that has none
 - `blink_db_schema` — Tables with columns, keys, indexes and who may read and write the rows
 - `blink_db_table_change` — Rename or delete a table, change its columns and indexes, with the console's checks
 - `blink_db_export` — The whole database as a SQLite file, now or as it was, or one table as CSV or JSON
@@ -310,7 +312,7 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
 - `blink_cors_get` — List the websites that need no key
-- `blink_usage` — Your use by hour, day, week or month
+- `blink_usage` — Your use by hour, day, week or month, or by project, model, day and call
 
 ## Supported Stacks
 
