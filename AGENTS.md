@@ -44,14 +44,15 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (95)
+## MCP Tools (106)
 
-21 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+22 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Guides        | `blink_guide`                                                                                                                             |
-| Account       | `blink_login`, `blink_logout`, `blink_whoami`, `blink_needs_person_status`                                                                |
+| Account       | `blink_login`, `blink_logout`, `blink_whoami`, `blink_account_get`, `_update`, `_delete`, `blink_connected_apps`, `blink_connected_app_disconnect`, `blink_needs_person_status` |
+| API keys      | `blink_api_key_list`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                                    |
 | Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_delete`, `_keys`                                                                    |
 | Env           | `blink_env_list`, `_set`, `_delete`                                                                                                       |
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`                                                                                                |
@@ -135,7 +136,7 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **An error keeps everything** (`lib/answer.ts`): `structuredContent.error` holds `code`, `hint`, `fix`, `docs`, `request_id`, `retryable`, `status` and `details`. Let the `ApiError` through; a new `Error` around it loses them.
 - **A refusal with `needs_person`** (the page a person opens) becomes an ordinary answer there too, so no tool handles it. The agent shows the link and asks `blink_needs_person_status`.
 - **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer.
-- **The login** (`lib/login.ts`, `lib/device-login.ts`) is the CLI's: the same `config.toml` and `login.json`, so both are signed in and switched together. Change the format in both repos or in none. A tool that changes the login calls `workWith()`, which also drops the project keys looked up with the one before. No answer of a tool ever holds a key.
+- **The login** (`lib/login.ts`, `lib/device-login.ts`) is the CLI's: the same `config.toml` and `login.json`, so both are signed in and switched together. Change the format in both repos or in none. A tool that changes the login calls `workWith()`, which also drops the project keys looked up with the one before. No answer of a tool ever holds a key: `blink_api_key_create` saves the new one in `~/.config/blink/new-keys/` and answers with the path.
 - **A bare 401 of blink.new** is asked about at `/api/v1/me` once (`appRequest`), so a paused key or a new network says so.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).

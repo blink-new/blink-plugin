@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { ApiError, appRequest, forgetKeys, keyFromEnv } from '../lib/api.js'
+import { ApiError, appRequest, forgetKeys, keyFromEnv, ToolRefusal } from '../lib/api.js'
+import { confirmed, confirmInput } from '../lib/confirm.js'
 import { signIn } from '../lib/device-login.js'
 import { currentLogin, forgetLogin } from '../lib/login.js'
 import { fetchMe, refuseWithNamedKey, workWith } from '../lib/me.js'
@@ -26,6 +27,40 @@ async function endKey(key: string): Promise<boolean> {
     throw error
   }
 }
+
+const PROFILE = ['name', 'username', 'bio', 'location', 'website', 'photo_url'] as const
+const profile = {
+  name: z.string().min(1).optional(),
+  username: z.string().min(1).optional().describe('blink.new/u/<username>'),
+  bio: z.string().optional(), location: z.string().optional(), website: z.string().optional(),
+  photo_url: z.string().optional().describe('A picture at Blink, Google or GitHub'),
+}
+/** Those a person sets in Settings. The rest of what is stored is Blink's own. */
+const preferences = {
+  theme: z.enum(['light', 'dark', 'system']).optional(),
+  completion_sound: z.enum(['never', 'first_generation', 'always']).optional(),
+  follow_up_suggestions: z.boolean().optional(), wrap_long_lines: z.boolean().optional(), deployment_email_notifications: z.boolean().optional(),
+}
+/** Blink answers with the whole account; only the profile leaves this server. */
+const pick = (from: Record<string, unknown>, names: readonly string[]) => Object.fromEntries(names.map((name) => [name, from[name] ?? null]))
+
+async function readAccount() {
+  const { person } = await fetchMe(undefined, '?include=preferences')
+  return { id: person.id, email: person.email, ...pick(person, PROFILE), preferences: pick((person.preferences ?? {}) as Record<string, unknown>, Object.keys(preferences)) }
+}
+
+async function updateAccount({ preferences: chosen, ...changes }: Record<string, any>) {
+  if (!Object.keys(changes).length && !Object.keys(chosen ?? {}).length) throw new ToolRefusal('NOTHING_TO_CHANGE', 'Nothing was named to change.', 'Send a field of the profile, or preferences.')
+  const { person: { id } } = await fetchMe()
+  // "" empties a field, which Blink writes as null.
+  const body = Object.fromEntries(Object.entries(changes).map(([name, value]) => [name, value || null]))
+  if (Object.keys(body).length) await appRequest(`/api/users/${encodeURIComponent(id)}`, { method: 'PATCH', body })
+  if (Object.keys(chosen ?? {}).length) await appRequest('/api/users/preferences', { method: 'PUT', body: { userId: id, preferences: chosen } })
+  return readAccount()
+}
+
+interface ConnectedApp { id: string; app: { name: string; host: string | null }; workspace: { id: string; name: string } }
+const connectedApps = async () => (await appRequest('/api/oauth/connections') as { connections: ConnectedApp[] }).connections
 
 export const accountTools = {
   blink_needs_person_status: {
@@ -63,5 +98,36 @@ export const accountTools = {
     description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy) and manage keys, people and access (admin)',
     inputSchema: z.object({}),
     execute: async () => ({ ...await fetchMe(), key_source: keyFromEnv() ? 'BLINK_API_KEY of this MCP server' : 'login on this computer' }),
+  },
+  blink_account_get: {
+    description: "The user's profile and preferences",
+    inputSchema: z.object({}),
+    execute: readAccount,
+  },
+  blink_account_update: {
+    description: "Change the user's profile or preferences. They are the same in every workspace, so the key in use needs the permission admin. An empty text empties a field.",
+    inputSchema: z.object({ ...profile, preferences: z.object(preferences).optional() }),
+    execute: updateAccount,
+  },
+  blink_account_delete: {
+    description: 'Only the user can delete their account, signed in. Deletes nothing: returns the page that says what goes with it, where they confirm it. Afterwards the key in use opens nothing.',
+    inputSchema: z.object({}),
+    execute: async () => appRequest('/api/v1/me', { method: 'DELETE' }),
+  },
+  blink_connected_apps: {
+    description: 'Apps such as Claude that the user let into this workspace',
+    inputSchema: z.object({}),
+    execute: async () => ({ apps: await connectedApps() }),
+  },
+  blink_connected_app_disconnect: {
+    description: 'End what a connected app may do in this workspace',
+    inputSchema: z.object({ id: z.string().describe('From blink_connected_apps'), ...confirmInput }),
+    execute: async ({ id, confirm }: { id: string; confirm?: boolean }) => {
+      const one = (await connectedApps()).find((app) => app.id === id)
+      if (!one) throw new ToolRefusal('APP_NOT_FOUND', `No connected app has the id ${id} in this workspace.`, 'blink_connected_apps lists them.')
+      confirmed(`${one.app.name} can no longer work in ${one.workspace.name}, from now on. It can ask again.`, { confirm })
+      await appRequest(`/api/oauth/connections/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      return { disconnected: true, id }
+    },
   },
 }

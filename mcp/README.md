@@ -80,7 +80,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (95)
+## Tools (106)
 
 ### Guides
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
@@ -89,7 +89,20 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_login` — Sign in from any computer: a link and a code for you, and it goes on when you are done
 - `blink_logout` — Sign out and end the login's key everywhere
 - `blink_whoami` — Person, workspace, plan, role, and what the key may do
+- `blink_account_get` — Your profile and preferences
+- `blink_account_update` — Change them
+- `blink_account_delete` — The page where you delete your account; the tool deletes nothing
+- `blink_connected_apps` — Apps such as Claude that you let into this workspace
+- `blink_connected_app_disconnect` — End what one of them may do
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
+
+### API keys
+- `blink_api_key_list` — What each key may do, its limits, what it spent, and what stops it
+- `blink_api_key_create` — Make a key, with limits; it is saved in a private file, never shown
+- `blink_api_key_update` — Rename, limit, pause or resume a key
+- `blink_api_key_delete` — End a key, and the ones it made if you say so
+- `blink_api_key_permission` — A link for you to let a key buy or manage access, or take that away
+- `blink_api_key_allow_network` — A link for the owner to let a key work on a new network
 
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
