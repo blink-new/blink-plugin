@@ -1,7 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import * as os from 'node:os'
+import path from 'node:path'
 import type { z } from 'zod'
-import { appRequest, forgetDataSpace } from './lib/api'
-import { allTools } from './tools/index'
+
+// Some tools save a login or a key: never into the home of whoever runs this.
+const home = mkdtempSync(path.join(os.tmpdir(), 'blink-mcp-paths-'))
+mock.module('node:os', () => ({ ...os, homedir: () => home }))
+const { appRequest, forgetDataSpace } = await import('./lib/api')
+const { allTools } = await import('./tools/index')
 
 /** `..` as the id of a variable once led `blink_env_delete` to the route that deletes the project. Every tool is tried here, a new one too. */
 const WRONG = ['..', '.', '', '../..', '../../OTHER', '..\\..', '%2e%2e', '.\t.', 'a/b', 'a\\b', 'a?b', 'a#b']
@@ -18,6 +25,7 @@ beforeAll(() => {
 })
 afterAll(() => {
   globalThis.fetch = realFetch
+  rmSync(home, { recursive: true, force: true })
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
 })
@@ -63,6 +71,10 @@ describe('no id leads a tool to another address', () => {
   it('finds ids in addresses at all', async () => {
     expect(await requestsOf(allTools.blink_env_delete as unknown as Tool, { projectId: 'p', secretId: 'sec_1' })).toEqual(['DELETE /api/projects/p/secrets/sec_1'])
   })
+})
+
+it('no tool that ran here saved anything in the home of whoever runs this', async () => {
+  expect((await import('node:os')).homedir()).toBe(home)
 })
 
 it('a path put together by hand is held to it too, before the key is read', async () => {
