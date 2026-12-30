@@ -49,7 +49,7 @@ export const billTools = {
     },
   },
   blink_billing_cards: {
-    description: `The cards on file: brand, last four digits, and which one pays. add: a link where a person types in a card; never ask anybody for a card number. remove_backup: no card stands in any more when a renewal fails. ${OWNER}`,
+    description: `The cards on file: brand, last four digits, which one pays, and which one the plan is renewed on (renews_plan). add: a link where a person types in a card; never ask anybody for a card number. remove_backup: no card stands in any more when a renewal fails. ${OWNER}`,
     inputSchema: z.object({
       do: z.enum(['add', 'remove_backup']).optional().describe('Leave it out to see the cards'),
       backup: z.boolean().optional().describe('With add: the card that is charged only when a renewal fails, not the one that pays'),
