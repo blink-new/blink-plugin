@@ -4,6 +4,7 @@ import { currentLogin, forgetLogin, keepLogin, savedLogin, savedLogins, type Sav
 import { fetchMe, loginOf, refuseWithNamedKey, workWith } from '../lib/me.js'
 import { at } from '../shared/api-path.js'
 import { logIn } from './account.js'
+import { moment } from './ai-gateway.js'
 
 interface Workspace { id: string; name: string; [field: string]: unknown }
 
@@ -22,6 +23,16 @@ async function stillWorks({ api_key }: SavedLogin) {
 interface CreditsReply {
   data?: Array<{ time_bucket: string; total_credits: number; total_requests: number }>
   balance?: { credits_left: number; plan: string; workspace: { id: string; name: string } }
+}
+
+const USAGE = { project: 'by-project', model: 'by-model', day: 'daily', call: 'history' } as const
+interface UsageInput { period?: string; by?: keyof typeof USAGE; since?: string; until?: string; limit?: number; offset?: number }
+async function usage({ period, by, since, until, limit, offset }: UsageInput) {
+  if (!by) return appRequest(at`/api/usage/summary?period=${period ?? 'month'}`)
+  const page = by === 'call' ? { limit: limit ?? 50, offset } : {}
+  const query = Object.entries({ start_date: moment(since ?? '30d'), end_date: moment(until), ...page }).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))
+  const { data } = await appRequest(at`/api/usage/${USAGE[by]}?${new URLSearchParams(query)}`) as { data: unknown[] }
+  return { data, ...(by === 'call' && data.length === page.limit && { next: `There may be more: call it again with offset ${(offset ?? 0) + data.length}.` }) }
 }
 
 export const workspaceTools = {
@@ -116,22 +127,6 @@ export const workspaceTools = {
       return { switched: true, workspace: { id: login.workspace_id, name: login.workspace_name } }
     },
   },
-  blink_workspace_members: {
-    description: 'List members of a workspace',
-    inputSchema: z.object({ workspaceId: z.string() }),
-    execute: async ({ workspaceId }: { workspaceId: string }) =>
-      appRequest(at`/api/workspaces/${workspaceId}/members`),
-  },
-  blink_workspace_invite: {
-    description: 'Invite a user to a workspace',
-    inputSchema: z.object({
-      workspaceId: z.string(),
-      email: z.string(),
-      role: z.string().describe('admin, member, or viewer'),
-    }),
-    execute: async (input: { workspaceId: string; email: string; role: string }) =>
-      appRequest(at`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
-  },
   blink_cors_get: {
     description: 'List the web addresses whose requests Blink accepts without a key. An empty list lets nobody else in, and the list is no lock',
     inputSchema: z.object({ projectId: z.string() }),
@@ -139,9 +134,13 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/cors`),
   },
   blink_usage: {
-    description: 'Get usage summary for a billing period',
-    inputSchema: z.object({ period: z.string().optional().default('month').describe('e.g. month, week') }),
-    execute: async ({ period }: { period?: string }) =>
-      appRequest(at`/api/usage/summary?period=${period ?? 'month'}`),
+    description: 'The credits the user behind this key used in this workspace: a sum for each period, or, with by, split by project, model, day or single call. What AI calls cost in dollars is in blink_ai_spend.',
+    inputSchema: z.object({
+      period: z.enum(['hour', 'day', 'week', 'month']).optional().describe('Without by. Default: month'),
+      by: z.enum(['project', 'model', 'day', 'call']).optional(),
+      since: z.string().optional().describe('With by: 24h, 7d, 2w or a date. Default: 30d'), until: z.string().optional(),
+      limit: z.number().int().min(1).max(200).optional().describe('With by: "call". Default 50'), offset: z.number().int().min(0).optional().describe('With by: "call": go on after this many'),
+    }),
+    execute: usage,
   },
 }
