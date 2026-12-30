@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { resourcesRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 export const phoneTools = {
   blink_phone_list: {
@@ -17,7 +18,7 @@ export const phoneTools = {
     // The server sells only an exact number, so one is looked up first.
     execute: async (input: { country?: string; areaCode?: string; label?: string }) => {
       const query = new URLSearchParams({ country: input.country ?? 'US', ...(input.areaCode && { area_code: input.areaCode }) })
-      const { numbers } = await resourcesRequest(`/api/v1/phone-numbers/available?${query}`) as { numbers?: Array<{ phone_number: string; locality?: string; country: string }> }
+      const { numbers } = await resourcesRequest(at`/api/v1/phone-numbers/available?${query}`) as { numbers?: Array<{ phone_number: string; locality?: string; country: string }> }
       const picked = numbers?.[0]
       if (!picked) throw new Error(`No number is available in ${input.country ?? 'US'}${input.areaCode ? ` with area code ${input.areaCode}` : ''}. Nothing was bought. Try another area code or country.`)
       return resourcesRequest('/api/v1/phone-numbers', { body: { phone_number: picked.phone_number, label: input.label, locality: picked.locality, country: picked.country } })
@@ -27,6 +28,6 @@ export const phoneTools = {
     description: 'Release a phone number (permanent, stops billing)',
     inputSchema: z.object({ numberId: z.string() }),
     execute: async ({ numberId }: { numberId: string }) =>
-      resourcesRequest(`/api/v1/phone-numbers/${numberId}`, { method: 'DELETE' }),
+      resourcesRequest(at`/api/v1/phone-numbers/${numberId}`, { method: 'DELETE' }),
   },
 }

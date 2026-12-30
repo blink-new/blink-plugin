@@ -1,5 +1,6 @@
 import { ApiError, ToolRefusal } from './api.js'
 import { needsPersonResult } from './person.js'
+import { BadPath } from '../shared/api-path.js'
 
 /** What a tool call answers. `structuredContent` is for a program; the text says the same to a model. */
 export interface Answer { [key: string]: unknown; content: { type: 'text'; text: string }[]; structuredContent?: Record<string, unknown>; isError?: true }
@@ -15,6 +16,7 @@ const KEPT = ['code', 'hint', 'fix', 'docs', 'request_id', 'retryable', 'details
 function errorFields(error: unknown): Record<string, unknown> {
   const message = error instanceof Error ? error.message : String(error)
   if (error instanceof ToolRefusal) return { message, code: error.code, hint: error.hint }
+  if (error instanceof BadPath) return { message, code: error.code }
   if (!(error instanceof ApiError)) return { message }
   const body = error.body ?? {}
   // Our own text has the envelope in it as a second line, for the model; here each field stands by itself.

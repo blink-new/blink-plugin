@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ApiError, appRequest, openRequest } from '../lib/api.js'
 import { readSignups, saveSignup, type Signup } from '../lib/signups.js'
+import { at } from '../shared/api-path.js'
 
 const CLAIM_GRANT = 'urn:workos:agent-auth:grant-type:claim'
 
@@ -96,7 +97,7 @@ export const projectTools = {
     description: 'Get project details by ID',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/v1/projects/${projectId}`),
+      appRequest(at`/api/v1/projects/${projectId}`),
   },
   blink_project_update: {
     description: 'Update project name or visibility (public/private)',
@@ -109,20 +110,20 @@ export const projectTools = {
       const body: Record<string, string> = {}
       if (input.name) body.name = input.name
       if (input.visibility) body.visibility = input.visibility
-      return appRequest(`/api/projects/${input.projectId}`, { method: 'PATCH', body })
+      return appRequest(at`/api/projects/${input.projectId}`, { method: 'PATCH', body })
     },
   },
   blink_project_delete: {
     description: 'Delete a project (irreversible)',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/projects/${projectId}`, { method: 'DELETE' }),
+      appRequest(at`/api/projects/${projectId}`, { method: 'DELETE' }),
   },
   blink_project_keys: {
     description: 'Get the publishable API key for a project (blnk_pk_...). Required to initialize the Blink SDK in your app. Call this after blink_project_create.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(`/api/project/${projectId}/api-keys/reveal`, {
+      appRequest(at`/api/project/${projectId}/api-keys/reveal`, {
         method: 'POST',
         body: { type: 'publishable' },
       }),
