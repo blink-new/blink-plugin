@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (92)
+## MCP Tools (96)
 
-21 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+22 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,6 +58,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Database      | `blink_db_query`, `_schema`                                                                                                               |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
+| Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
 | Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`                                                                         |
 | Domains       | `blink_domains_list`, `_add`, `_verify`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`                                             |
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_schedules`, `_dlq`, `_create_queue`, `_list_queues`, `_delete_queue`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq_retry` |
@@ -136,7 +137,13 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
-- Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
+- Builder versions (`blink_versions_*`) are not site deployments (`blink_deployments`, `blink_rollback`). Don't mix the words.
+
+## Files shared with the CLI
+
+`mcp/src/shared/` is `packages/cli/src/shared/` of `@blinkdotnew/cli`, letter for letter: which files a deploy uploads and which it never does, how it sends them, which deployment a rollback means. **Never edit them here.** Change them in the CLI's repo (blink-new/blink-sdk), release the CLI, then run `node scripts/sync-cli-files.mjs`. CI runs it with `--check` against the CLI on npm.
+
+A tool that reads files from the computer goes through `folderToSend` (`mcp/src/lib/project-folder.ts`): a folder of the project only, also not through a link. The project is `BLINK_PROJECT_DIR`, else what the client has open (MCP roots), else where the server was started; never the home folder or one above it.
 
 ## Adding a New Tool
 

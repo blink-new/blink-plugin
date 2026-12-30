@@ -47,6 +47,7 @@
     "@modelcontextprotocol/sdk": "^1.12.0"
   },
   "devDependencies": {
+    "fflate": "^0.8.2",
     "tsup": "^8.3.0",
     "typescript": "^5.6.0",
     "@types/node": "^22.0.0"

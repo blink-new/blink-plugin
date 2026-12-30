@@ -3,7 +3,7 @@ name: blink-deploy
 description: Build and deploy Blink apps to production. Preview vs production deploys, past deploys and going back to one, static site hosting.
 ---
 
-There is no MCP tool that deploys a site: build it, then send the folder with `blink deploy`.
+Build the site, then send the folder: `blink deploy` in a terminal, or the `blink_deploy` MCP tool. Both send the same files.
 
 ## Getting Started
 
@@ -22,6 +22,8 @@ blink deploy --prod
 blink deploy
 ```
 
+With MCP: `blink_deploy` with `projectId`, `folder` (`./dist`) and `production: true` for the live address. It takes only folders inside the project. A client that starts the server somewhere else needs `BLINK_PROJECT_DIR` in its env.
+
 That's it. Don't activate hosting after this (see "Two hosting systems").
 
 ## Go Back to an Earlier Deploy
@@ -32,6 +34,8 @@ blink rollback                     # put the one before the current live again, 
 blink rollback <deployment_id>     # ...or this one
 blink promote                      # make the newest preview live, without a build
 ```
+
+The MCP tools `blink_deployments`, `blink_rollback` and `blink_promote` do the same.
 
 Both change the live site within a minute. The database and the backend stay as they are, so check that the older site still fits them. To undo a rollback, roll back to the newer deploy.
 
@@ -50,7 +54,7 @@ fonts, answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link. Af
 ## Two hosting systems — do NOT mix them
 
 Blink has two separate hosting paths. **Never run `blink hosting activate` or call the
-`blink_hosting_activate` MCP tool after `blink deploy --prod`.** Both would replace your site, so both
+`blink_hosting_activate` MCP tool after `blink deploy --prod` or `blink_deploy`.** Both would replace your site, so both
 refuse until you pass `--yes` or `replaceDeployedSite: true`. Pass it only when the user wants the
 builder's version live.
 

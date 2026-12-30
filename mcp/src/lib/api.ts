@@ -29,8 +29,8 @@ interface RequestOpts {
   body?: unknown
 }
 
-// Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step.
-const ENVELOPE_KEYS = ['code', 'hint', 'docs', 'retryable', 'request_id', 'fix'] as const
+// Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step, and `details` says what about.
+const ENVELOPE_KEYS = ['code', 'hint', 'docs', 'retryable', 'request_id', 'fix', 'details', 'deployment_id'] as const
 
 function envelopeLine(parsed: Record<string, unknown>): string {
   const fields = Object.fromEntries(ENVELOPE_KEYS.filter((k) => parsed[k] !== undefined).map((k) => [k, parsed[k]]))
