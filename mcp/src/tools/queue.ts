@@ -53,7 +53,7 @@ export const queueTools = {
     },
   },
   blink_queue_schedule: {
-    description: `Create or update a cron schedule. Each run is delivered to POST /api/queue of the deployed Blink backend, with the name as taskName. Needs ${PRO_PLANS}.`,
+    description: `Create a cron schedule, or replace the one with this name: send its payload again, or it becomes empty. Each run is delivered to POST /api/queue of the deployed Blink backend, with the name as taskName. Needs ${PRO_PLANS}.`,
     inputSchema: z.object({
       projectId: z.string(),
       name: z.string(),
