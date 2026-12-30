@@ -77,10 +77,10 @@ export const workspacePeopleTools = {
     },
   },
   blink_workspace_hand_over: {
-    description: `Make another member the owner of the workspace, with its plan and projects. The owner before stays as an admin and can't take it back. ${NEEDS_ADMIN}`,
-    inputSchema: z.object({ workspaceId, userId: z.string(), confirmName }),
-    execute: async (input: { workspaceId?: string; userId: string; confirmName?: string }) =>
-      appRequest(workspacePath(await workspaceIdFor(input.workspaceId), '/transfer-ownership'), { method: 'POST', body: { new_owner_id: input.userId, confirm_name: input.confirmName } }),
+    description: "Make another member the owner of the workspace, with its plan, projects and domains. The owner before stays as an admin and can't take it back. The owner has to agree on one page: the answer carries the link.",
+    inputSchema: z.object({ workspaceId, userId: z.string() }),
+    execute: async (input: { workspaceId?: string; userId: string }) =>
+      appRequest(workspacePath(await workspaceIdFor(input.workspaceId), '/transfer-ownership'), { method: 'POST', body: { new_owner_id: input.userId } }),
   },
   blink_workspace_leave: {
     description: `Leave the workspace this key belongs to. The key ends with it. ${NEEDS_ADMIN}`,
