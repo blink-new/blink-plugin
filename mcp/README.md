@@ -79,9 +79,10 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (144)
+## Tools (149)
 
 ### Guides
+
 - `blink_guide` — How to use Blink Cloud, topic by topic: the same guides as `blink skills get` in the CLI. Your agent reads it first
 
 ### Your account
@@ -132,7 +133,10 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 
 ### Auth configuration
 - `blink_auth_get_config` — Get sign-in settings
-- `blink_auth_set_config` — Change mode, turn providers on or off
+- `blink_auth_set_config` — Change providers, mode, sign-ups, email verification
+- `blink_auth_brand` — Your name, logo and color on the sign-in page and in its emails
+- `blink_auth_credentials_set` — Sign people in with your own Google, GitHub, Microsoft or Apple app
+- `blink_auth_credentials_remove` — Go back to Blink's app for a provider
 
 ### Backend
 - `blink_backend_deploy` — Deploy a Hono server. Needs the Business plan (from $40 a month), Pro or Max
@@ -268,13 +272,15 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_workspace_list` — List workspaces
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
-- `blink_security_set` — Say whether a module needs sign-in
-- `blink_cors_set` — Set allowed websites
+- `blink_security_set` — Say whether a module needs sign-in, and what one person may spend on AI a day
+- `blink_security_table` — Who can read and write one table
+- `blink_security_rls` — The rule for tables without one
+- `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace
 - `blink_workspace_switch` — Switch workspace
 - `blink_workspace_members` — List members
 - `blink_workspace_invite` — Invite a person
-- `blink_cors_get` — Get allowed websites
+- `blink_cors_get` — List the websites that need no key
 - `blink_usage` — Your use by hour, day, week or month
 
 ## Supported Stacks
