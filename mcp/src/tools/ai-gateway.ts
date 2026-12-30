@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
-import { basename, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { basename } from 'node:path'
 import { z } from 'zod'
 import { appRequest, resourcesFetch, resourcesRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { placeFor, readMedia, save } from '../lib/media.js'
+import { fileToSend } from '../lib/project-folder.js'
 import { at } from '../shared/api-path.js'
 import { paid } from './ai.js'
 
@@ -107,10 +108,10 @@ async function extract(input: z.infer<typeof extractInput>) {
 
 const embedInput = z.object({
   texts: z.array(z.string()).min(1), model: z.string().optional().describe('Model id. blink_ai_models, type "embedding"'), dimensions: z.number().int().optional(),
-  saveTo: z.string().optional().describe('Full path of a .json file for the vectors. They are long: save them unless you need one here'), overwrite: z.boolean().optional(),
+  saveTo: z.string().optional().describe('Path of a .json file in the project for the vectors. They are long: save them unless you need one here'), replace: z.boolean().optional(),
 })
 async function embed(input: z.infer<typeof embedInput>) {
-  const place = placeFor(input.saveTo, input.overwrite)
+  const place = await placeFor(input.saveTo, input.replace)
   const reply = await core('/embeddings', { body: given({ input: input.texts, model: input.model, dimensions: input.dimensions }) })
   const vectors = (reply.data as { embedding: number[] }[]).map((one) => one.embedding)
   return { ...(place ? { file: save(place, JSON.stringify(vectors)) } : { vectors }), count: vectors.length, dimensions: vectors[0]?.length, model: reply.model, ...paid(reply) }
@@ -166,13 +167,13 @@ const batchInput = z.object({
   system: z.string().optional().describe('System prompt for all of them'),
   maxTokens: z.number().int().optional().describe('Longest answer. A limit also lowers what is held until the batch ends'),
   requests: z.array(z.object({ custom_id: z.string(), body: z.record(z.string(), z.any()) })).optional().describe('Or whole requests in OpenAI’s chat shape, without model'),
-  file: z.string().optional().describe('Or the full path of a .jsonl file, one { "custom_id", "body" } a line'),
+  file: z.string().optional().describe('Or the path of a .jsonl file in the project, one { "custom_id", "body" } a line'),
   idempotencyKey: z.string().optional().describe('The same key never starts a second batch: use one when you try again'),
 })
 
-function requestsIn(path: string) {
-  const full = resolve(path)
-  if (!/\.jsonl$/i.test(full) || !existsSync(full)) throw new ToolRefusal('FILE_KIND', `${basename(full)} is not a .jsonl file on this computer.`, 'Give the full path of one.')
+async function requestsIn(path: string) {
+  const full = await fileToSend(path)
+  if (!/\.jsonl$/i.test(full)) throw new ToolRefusal('FILE_KIND', `${basename(full)} is not a .jsonl file.`, 'Give the path of one in the project.')
   return readFileSync(full, 'utf8').split(/\r?\n/).flatMap((line, i) => {
     if (!line.trim()) return []
     let one: Reply | undefined
@@ -185,7 +186,7 @@ function requestsIn(path: string) {
 
 async function startBatch(input: z.infer<typeof batchInput>) {
   const system = input.system ? [{ role: 'system', content: input.system }] : []
-  const requests = input.file ? requestsIn(input.file) : input.requests
+  const requests = input.file ? await requestsIn(input.file) : input.requests
     ?? input.prompts?.map((prompt, i) => ({ custom_id: `prompt-${i + 1}`, body: given({ messages: [...system, { role: 'user', content: prompt }], max_tokens: input.maxTokens }) }))
   if (!requests?.length) throw new ToolRefusal('NO_REQUESTS', 'The batch is empty.', 'Pass prompts, requests or file.')
   const batch = await core('/batches', { headers: { 'Idempotency-Key': input.idempotencyKey ?? randomUUID() }, body: { endpoint: '/v1/chat/completions', model: input.model, requests } })
@@ -194,10 +195,10 @@ async function startBatch(input: z.infer<typeof batchInput>) {
 const withoutResults = ({ results: _results, ...batch }: Reply) => batch
 
 const answerIn = (one: Reply) => one.response?.body?.choices?.[0]?.message?.content ?? one.error ?? one.response?.body?.error ?? one.response?.body ?? one
-async function batchResults({ id, saveTo, overwrite, cursor }: { id: string; saveTo?: string; overwrite?: boolean; cursor?: string }) {
+async function batchResults({ id, saveTo, replace, cursor }: { id: string; saveTo?: string; replace?: boolean; cursor?: string }) {
   const page = (from?: string) => core(withQuery(at`/batches/${id}/results`, { cursor: from, limit: saveTo ? 500 : 50 }))
   if (!saveTo) { const { data, next_cursor } = await page(cursor); return { answers: data.map((one: Reply) => ({ custom_id: one.custom_id, answer: answerIn(one) })), next_cursor } }
-  const place = placeFor(saveTo, overwrite) as string
+  const place = await placeFor(saveTo, replace) as string
   const lines: string[] = []
   for (let from: string | undefined, first = true; first || from; first = false) { const { data, next_cursor } = await page(from); lines.push(...data.map((one: Reply) => JSON.stringify(one))); from = next_cursor ?? undefined }
   return { file: save(place, lines.map((line) => `${line}\n`).join('')), answers: lines.length }
@@ -300,7 +301,7 @@ export const aiGatewayTools = {
   },
   blink_ai_batch_results: {
     description: 'The answers of a batch: 50 at a time, or all of them into a .jsonl file with saveTo',
-    inputSchema: z.object({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Full path of a .jsonl file'), overwrite: z.boolean().optional() }),
+    inputSchema: z.object({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Path of a .jsonl file in the project'), replace: z.boolean().optional() }),
     execute: batchResults,
   },
   blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.object({ id: z.string() }), execute: async ({ id }: { id: string }) => withoutResults(await core(at`/batches/${id}/cancel`, { method: 'POST' })) },

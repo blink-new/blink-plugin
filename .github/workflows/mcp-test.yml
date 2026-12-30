@@ -24,3 +24,5 @@ jobs:
       - run: bunx tsc --noEmit
       - name: The built server starts and finds its guides
         run: bunx tsup && node scripts/smoke.mjs
+      - name: The files shared with the CLI are the CLI's
+        run: node scripts/sync-cli-files.mjs --check

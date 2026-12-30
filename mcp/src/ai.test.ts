@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { z } from 'zod'
@@ -8,17 +8,18 @@ import { allTools } from './tools/index'
 import { readable } from './tools/web'
 
 interface Sent { method: string; path: string; body?: any; headers: Headers }
-const folder = mkdtempSync(path.join(tmpdir(), 'blink-mcp-ai-'))
+const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'blink-mcp-ai-')))
 const file = (name: string) => path.join(folder, name)
 const sent: Sent[] = []
 let on: Record<string, (call: Sent) => Response | object> = {}
 const realFetch = globalThis.fetch
-const realKey = process.env.BLINK_API_KEY
+const realKey = process.env.BLINK_API_KEY, realDir = process.env.BLINK_PROJECT_DIR
 
 beforeEach(() => {
   sent.length = 0
   on = {}
   process.env.BLINK_API_KEY = 'blnk_ak_test'
+  process.env.BLINK_PROJECT_DIR = folder
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
     const { host, pathname, search } = new URL(url)
     const where = pathname.replace('/api/v1/ai', '').replace('/api/ai-gateway', '/app')
@@ -33,6 +34,8 @@ afterEach(() => {
   globalThis.fetch = realFetch
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
+  if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR
+  else process.env.BLINK_PROJECT_DIR = realDir
 })
 afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
@@ -59,7 +62,8 @@ describe('files of the user’s computer', () => {
 
   it('are never replaced or written where settings live, and that is known before anything is paid', async () => {
     await expect(call('blink_ai_image', { prompt: 'a cat', saveTo: file('photo.png') })).rejects.toThrow('there already')
-    await expect(call('blink_ai_image', { prompt: 'a cat', saveTo: file('.zshrc') })).rejects.toThrow('ending')
+    await expect(call('blink_ai_image', { prompt: 'a cat', saveTo: file('.zshrc') })).rejects.toThrow('hidden')
+    await expect(call('blink_ai_image', { prompt: 'a cat', saveTo: '/tmp/cat.png' })).rejects.toThrow('outside the project')
     await expect(call('blink_ai_speech', { text: 'Hi', saveTo: file('run.sh') })).rejects.toThrow('ending')
     expect(sent).toEqual([])
   })
@@ -88,6 +92,7 @@ describe('calling models', () => {
     const made = await call('blink_ai_image_edit', { prompt: 'night', imageUrl: file('photo.png'), n: 2, saveTo: file('new/night.png') })
     expect(made.files).toEqual([file('new/night-1.png'), file('new/night-2.png')])
     expect(readFileSync(made.files[1])).toEqual(PNG)
+    await expect(call('blink_ai_image_edit', { prompt: 'day', imageUrl: file('photo.png'), n: 2, saveTo: file('new/night.png') })).rejects.toThrow('there already')
     expect(sent[1].body).toMatchObject({ images: [PNG_URL], response_format: 'b64_json', output_format: 'png' })
   })
 
@@ -167,6 +172,7 @@ describe('numbers, batches and presets', () => {
     await call('blink_ai_batch_create', { model: 'a/b', file: file('r.jsonl') })
     expect(sent[1].body.requests).toEqual([{ custom_id: '1', body: { messages: [] } }])
     await expect(call('blink_ai_batch_create', { model: 'a/b', file: file('secret.png') })).rejects.toThrow('not a .jsonl')
+    await expect(call('blink_ai_batch_create', { model: 'a/b', file: '/etc/hosts' })).rejects.toThrow('outside the project')
     on['GET /batches/batch_1/results'] = ({ path: where }) => (where.includes('cursor') ? { data: [{ custom_id: '2' }], next_cursor: null } : { data: [{ custom_id: '1' }], next_cursor: 'n' })
     expect(await call('blink_ai_batch_results', { id: 'batch_1', saveTo: file('out.jsonl') })).toEqual({ file: file('out.jsonl'), answers: 2 })
     expect(readFileSync(file('out.jsonl'), 'utf8')).toBe('{"custom_id":"1"}\n{"custom_id":"2"}\n')

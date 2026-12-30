@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, resolve } from 'node:path'
 import { ToolRefusal } from './api.js'
+import { fileToWrite } from './project-folder.js'
 
 // Files of the user's computer that go into an AI call, and files that come out of one.
 
@@ -60,11 +61,10 @@ export function chatPart(source: string): Record<string, unknown> {
 const WRITABLE = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.mp4', '.mov', '.webm', '.mp3', '.wav', '.opus', '.ogg', '.aac', '.flac', '.pcm', '.srt', '.vtt', '.txt', '.json', '.jsonl', '.csv'])
 
 /** Where it will be saved. Asked before the call that costs money, so a wrong path costs nothing. */
-export function placeFor(path: string | undefined, overwrite = false): string | undefined {
+export async function placeFor(path: string | undefined, replace = false): Promise<string | undefined> {
   if (!path) return undefined
-  const full = resolve(path)
+  const full = await fileToWrite(path, { replace })
   if (!WRITABLE.has(extname(full).toLowerCase())) throw new ToolRefusal('FILE_ENDING', `${full} can't be saved: its ending is not one of ${[...WRITABLE].join(', ')}.`, 'Give saveTo such an ending.')
-  if (existsSync(full) && !overwrite) throw new ToolRefusal('FILE_EXISTS', `${full} is there already. Nothing was sent.`, 'Choose another path, or pass overwrite: true if the file may be replaced.')
   return full
 }
 

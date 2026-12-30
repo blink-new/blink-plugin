@@ -74,25 +74,11 @@ The agent will use the MCP tools to create the project, configure auth, set up t
 
 ## What's Included
 
-### Skills (15)
+### Skills (1)
 
-Skills teach your agent how to use each Blink feature end-to-end:
+- **blink** — When to use Blink Cloud, and how to load the guide for each topic: database, auth, storage, AI, backend, queue, deploy, domains and the rest
 
-- **blink** — Start here: how to connect, which key goes where, how to recover from a Blink error, and which skill to load
-- **blink-full-stack** — End-to-end guide: scaffold → auth → DB → backend → deploy → domain
-- **blink-database** — SQL database operations, schema design, migrations
-- **blink-auth** — Authentication providers, managed and headless modes, email sign-up settings, which modules need a signed-in user
-- **blink-backend** — Hono server patterns, environment variables, deployment
-- **blink-storage** — File uploads, CDN URLs, public/private files
-- **blink-queue** — Background tasks, cron schedules, dead letter queue
-- **blink-deploy** — Build and deploy pipeline, preview vs production, going back to an earlier deploy
-- **blink-domains** — Custom domains, DNS setup, SSL, buying and connecting a domain
-- **blink-ai** — AI gateway: one address and key for text, image, video and speech models, with the OpenAI and Anthropic SDKs
-- **blink-realtime** — WebSocket pub/sub, channels, presence
-- **blink-rag** — Knowledge base, semantic search, document upload
-- **blink-notifications** — Email and SMS delivery
-- **blink-connectors** — OAuth integrations (38 providers)
-- **blink-github** — Clone, push, open PRs and issues through the Blink GitHub App
+The guides themselves are not copied onto your computer, where they would go out of date. Your agent reads them from the tool it uses, always in the matching version: `blink skills get <topic>` in the CLI, `blink_guide` in the MCP server, or [blink.new](https://blink.new/.well-known/skills.json).
 
 ### Agents (4)
 
@@ -107,24 +93,25 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (117)
+### MCP Tools (169)
 
-117 tools across 22 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-117).
+169 tools across 30 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-169).
 
 | Category | Tools |
 |----------|-------|
 | Project | create, list, get, update, delete, publishable key |
-| Database | query (SQL), list tables, live or staging |
+| Database | SQL queries, schema inspection, export, restore, CSV import, staging |
 | Data spaces | list, create, connect, disconnect, rename, delete |
 | Auth | get config, set config (providers, BYOC) |
 | Backend | deploy, status, logs |
 | Environment | list, set, delete secrets |
+| Deploys | deploy a folder, list, roll back, make a preview live |
 | Hosting | status, activate, deactivate, reactivate |
 | Domains | list, add, verify, remove, search, connect, page to buy one |
 | Queue | enqueue, cancel, schedules, named queues, stats, dead tasks |
 | Workspace | list, create, switch, members, credits, usage, security, CORS |
 | AI Gateway | find a model; text, image, video, speech, transcription, embeddings, reranking, decisions; calls and spending; batches; presets; balance; phone calls |
-| Storage | list, get URL, delete |
+| Storage | upload, download, list, get URL, move, rename, make public or private, delete |
 | Realtime | publish to channel |
 | RAG | search, list collections |
 | Notifications | send email, send SMS |

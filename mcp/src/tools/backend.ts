@@ -23,7 +23,7 @@ export const backendTools = {
       appRequest(at`/api/v1/projects/${projectId}/backend/status`),
   },
   blink_backend_logs: {
-    description: 'View recent backend request logs.',
+    description: 'Requests of the backend, or of one function. blink_logs has these and the console lines, jobs and deploys, with filters: use that one first.',
     inputSchema: z.object({
       projectId: z.string(),
       slug: z.string().default('index'),

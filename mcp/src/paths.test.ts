@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import type { z } from 'zod'
 import { appRequest, forgetDataSpace } from './lib/api'
 import { allTools } from './tools/index'
@@ -7,9 +10,12 @@ import { allTools } from './tools/index'
 const WRONG = ['..', '.', '', '../..', '../../OTHER', '..\\..', '%2e%2e', '.\t.', 'a/b', 'a\\b', 'a?b', 'a#b']
 const realFetch = globalThis.fetch
 const realKey = process.env.BLINK_API_KEY
+/** What a tool saves goes here, and not into this repository. */
+const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'blink-mcp-paths-'))), realDir = process.env.BLINK_PROJECT_DIR
 const sent: string[] = []
 beforeAll(() => {
   process.env.BLINK_API_KEY = 'blnk_ak_test'
+  process.env.BLINK_PROJECT_DIR = folder
   globalThis.fetch = (async (url: string, init: RequestInit = {}) => {
     sent.push(`${init.method ?? 'GET'} ${new URL(url).pathname}`)
     if (url.includes('only=id')) return Response.json({ dataSpaceId: new URL(url).pathname.split('/')[3] })
@@ -20,6 +26,9 @@ afterAll(() => {
   globalThis.fetch = realFetch
   if (realKey === undefined) delete process.env.BLINK_API_KEY
   else process.env.BLINK_API_KEY = realKey
+  if (realDir === undefined) delete process.env.BLINK_PROJECT_DIR
+  else process.env.BLINK_PROJECT_DIR = realDir
+  rmSync(folder, { recursive: true, force: true })
 })
 
 type Tool = { inputSchema: z.ZodObject<Record<string, z.ZodType>>; execute: (input: any) => Promise<unknown> }
@@ -63,7 +72,7 @@ describe('no id leads a tool to another address', () => {
     }
   })
   it('finds ids in addresses at all', async () => {
-    expect(await requestsOf(allTools.blink_env_delete as unknown as Tool, { projectId: 'p', secretId: 'sec_1' })).toEqual(['DELETE /api/projects/p/secrets/sec_1'])
+    expect(await requestsOf(allTools.blink_queue_cancel as unknown as Tool, { projectId: 'p', taskId: 'task_1' })).toEqual(['DELETE /api/project/p/queue/tasks/task_1'])
   })
 })
 
