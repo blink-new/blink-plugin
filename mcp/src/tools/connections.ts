@@ -44,13 +44,23 @@ const byocInput = z.object({
   secret: z.string().optional().describe('The client secret or .p8 private key itself. Leave both out to keep the saved one'),
 })
 
+/** Credentials saved for a provider that is off leave it off. They are saved by now, so settings that can't be read are no failure. */
+async function isSwitchedOff(id: string, name: string): Promise<boolean> {
+  const { auth } = await appRequest(authPath(id)).catch(() => ({})) as { auth?: { providers?: Record<string, boolean | { disabled?: boolean }> } }
+  const setting = auth?.providers?.[name]
+  return typeof setting === 'object' ? !!setting.disabled : setting === false
+}
+
 async function saveCredentials({ projectId: id, provider: name, ...input }: z.infer<typeof byocInput>) {
   const secret = await secretOf(input.secret, input.secretFile)
   const body = name === 'apple'
     ? { service_id: input.serviceId, team_id: input.teamId, key_id: input.keyId, private_key: secret }
     : { client_id: input.clientId, client_secret: secret }
   await appRequest(`${authPath(id)}/byoc`, { body: { provider: name, ...named({ ...body, tenant_id: input.tenantId }) } })
-  return { success: true, provider: name, redirect_url: `https://blink.new/api/auth/${name}/callback`, next: 'redirect_url has to be the redirect or return URL in the user\'s own app at the provider.' }
+  const next = 'redirect_url has to be the redirect or return URL in the user\'s own app at the provider.'
+  const saved = { success: true, provider: name, redirect_url: `https://blink.new/api/auth/${name}/callback`, next }
+  if (!await isSwitchedOff(id, name)) return saved
+  return { ...saved, enabled: false, next: `${next} Sign-in with ${name} is off. Turn it on: blink_auth_set_config with ${JSON.stringify({ projectId: id, provider: name, enabled: true })}.` }
 }
 
 type Side = 'read' | 'write'

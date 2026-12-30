@@ -305,6 +305,23 @@ describe('sign-in methods', () => {
     expect(changes().map((s) => s.body)).toEqual([{ ...body, tenant_id: 'acme.com' }, { ...body, tenant_id: '' }, body])
   })
 
+  it.each(['google', 'github', 'microsoft', 'apple'])('own credentials: %s says that it is off and how to turn it on, and nothing when it is on or unknown', async (provider) => {
+    const app = provider === 'apple' ? { serviceId: 's', teamId: 'T', keyId: 'K', secret: 'p8' } : { clientId: 'x', secret: 'y' }
+    const save = (setting: unknown, status = 200) => {
+      replies[`GET ${AUTH}`] = { status, body: { auth: { providers: { [provider]: setting } } } }
+      return call('blink_auth_credentials_set', { projectId: APP, provider, ...app })
+    }
+    const off = await save({ client_id: 'x', has_secret: true, disabled: true })
+    expect(off).toMatchObject({ success: true, enabled: false })
+    expect(off.next).toEndWith(`Sign-in with ${provider} is off. Turn it on: blink_auth_set_config with {"projectId":"${APP}","provider":"${provider}","enabled":true}.`)
+    for (const answer of [await save({ client_id: 'x', has_secret: true }), await save({ disabled: true }, 503)]) {
+      expect(answer).toMatchObject({ success: true, provider })
+      expect(answer).not.toHaveProperty('enabled')
+      expect(answer.next).not.toContain('is off')
+    }
+    expect(changes().every((s) => s.method === 'POST')).toBe(true)
+  })
+
   it.each([['/etc/hosts', 'OUTSIDE_PROJECT'], ['.env', 'HIDDEN_FILE'], ['nothing-here', 'FILE_NOT_FOUND']])('own credentials: %s is no file to take a secret from', async (secretFile, code) => {
     process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
     writeFileSync(join(process.env.BLINK_PROJECT_DIR, '.env'), 'KEY=1\n')
