@@ -58,7 +58,9 @@ The AI SDK takes the same address through `createOpenAICompatible` from `@ai-sdk
 Don't guess a name or copy one from memory. The list is public, and each entry has its price, abilities and `required_plan`:
 
 ```bash
-curl "https://core.blink.new/api/v1/ai/models?type=image&sort=newest"
+blink ai models --type text --supports tools --sort price   # or: curl "https://core.blink.new/api/v1/ai/models?type=language&sort=price"
+blink ai models --type image --allowed                      # only what your plan, key and workspace rules let you call
+blink ai models google/gemini-3-pro-image                   # everything about one: options, sizes, every price
 ```
 
 `type` is `language`, `image`, `video`, `speech`, `transcription`, `embedding`, `reranking` or `realtime`. `~anthropic/claude-sonnet-latest` is always the newest of a line, and `blink/auto` picks a model for each request.
@@ -141,16 +143,52 @@ More: https://blink.new/docs/reference/api-gateway (embeddings, reranking, live 
 
 ```bash
 blink ai text "Summarize quantum computing" --system "Be brief"
-blink ai image "A sunset over mountains" --output ./sunset.jpg
-blink ai image-edit "make it night" https://example.com/photo.jpg
-blink ai video "A cooking scene" --aspect 9:16
+blink ai text "What is on this receipt?" --file receipt.jpg --schema schema.json   # an answer in JSON by your schema
+blink ai text "Plan a trip" --chat trip.json                                       # run it again to go on talking
+blink ai image "A sunset over mountains" --model google/gemini-3-pro-image --aspect 16:9 --output ./sunset.png
+blink ai image-edit "make it night" ./photo.jpg --output ./night.png
+blink ai video "A cooking scene" --model google/veo-3.1-lite-generate-001 --aspect 9:16 --output cooking.mp4
 blink ai animate "slow zoom out" ./photo.jpg
 blink ai speech "Hello world" --voice nova --output hello.mp3
-blink ai transcribe ./recording.mp3
+blink ai transcribe ./recording.mp3 --model openai/whisper-1 --format srt --output recording.srt
+blink ai embed --file products.txt --output vectors.json
+blink ai rerank "how do I get a refund" --file articles.txt --top 3
+blink ai decide @ticket.txt --choose "Which team?=billing,technical" --ask "Is the customer angry?"
+blink ai extract "Read the invoice" --file invoice.pdf --field total:number --field due:date
 blink ai call "+14155551234" "Confirm the appointment at 3pm" --voice openai:nova
 ```
 
-`--model` picks another model and `--json` prints the whole answer. A call needs a phone number in the workspace: see `blink skills get notifications`.
+- The answer goes to stdout, its cost and id to stderr. `--json` prints the whole answer, cost included.
+- A video takes minutes. `--no-wait` prints its id; `blink ai videos <id> --wait --output clip.mp4` comes back for it. Never start it again because a command was stopped: it goes on and is charged.
+- **Save files with `--output`.** Links of a model you name open for 24 hours, so never put one into an app.
+- `--tools tools.json` lets a model call your functions: it prints what it wants to call, you answer with `--chat c.json --tool-result <id>=<value>`.
+- `blink ai realtime "Hi" --output answer.wav` talks to a live voice model, and `blink ai realtime --secret` makes the secret a browser opens a session with.
+- What has no command: `blink ai request POST /responses --data @body.json`.
+- A phone call needs a phone number in the workspace: see `blink skills get notifications`.
+
+### What was called, and what it cost
+
+```bash
+blink ai spend --by model,day --since 7d          # or key, project, app, person, tag:<name>
+blink ai calls --status failed --since 24h
+blink ai calls <id> --content                     # one call; its words only if the workspace keeps prompts
+blink ai sessions
+blink ai balance                                  # dollars and credits left, and this key's own limit
+```
+
+A key reads the calls of the person it belongs to. Tag calls (`--tag team=search`, or `metadata` in a request) to split the numbers your own way.
+
+### Batches and presets
+
+```bash
+blink ai batch create questions.txt --model openai/gpt-6-luna --system "One word" --output answers.jsonl
+blink ai batch create requests.jsonl              # prints an id; then: blink ai batch get <id> --wait
+blink ai batch results <id> --output answers.jsonl
+blink ai presets save support-reply --model anthropic/claude-haiku-4.5 --system @support.md
+blink ai text "Where is my order?" --preset support-reply
+```
+
+A batch takes up to 1,000 requests, answers within 24 hours and costs less. Not every model can run one: `blink ai models --batch`. Saving a preset changes it for every call that uses it, at once; `blink ai presets restore support-reply --to 3` goes back.
 
 ## The web, from a terminal
 
