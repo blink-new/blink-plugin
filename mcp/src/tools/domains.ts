@@ -83,8 +83,8 @@ export const domainTools = {
     },
   },
   blink_domains_search: {
-    description: 'Search available domains to buy, with their prices',
-    inputSchema: z.object({ query: z.string() }),
+    description: 'Search domains to buy, with their prices. A whole name (acme.com) comes first in the results, marked exact, free or taken; then the same word under other endings.',
+    inputSchema: z.object({ query: z.string().describe('A name (acme.com) or a word (acme)') }),
     execute: async ({ query }: { query: string }) =>
       appRequest(at`/api/domains/search?q=${query}`),
   },
