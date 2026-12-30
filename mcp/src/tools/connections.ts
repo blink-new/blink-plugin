@@ -166,7 +166,7 @@ export const connectionTools = {
     execute: async ({ projectId: id }: { projectId: string }) => appRequest(`${securityPath(id)}/check`),
   },
   blink_security_table: {
-    description: 'Set who can read and write one database table from the app. A side you leave out keeps its rule. The backend always reads and writes everything. A new table without a rule follows the rule for all others (blink_security_get).',
+    description: 'Set who can read and write one database table from the app. A side you leave out keeps its rule. The backend always reads and writes everything. A new table without a rule follows the rule for all others (blink_security_get). read public and write public_insert open it to people without an account, which takes the key\'s permission `admin`: without it the answer is one link for the user.',
     inputSchema: tableInput,
     execute: saveTableRule,
   },
