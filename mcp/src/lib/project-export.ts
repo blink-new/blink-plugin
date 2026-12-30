@@ -51,10 +51,10 @@ const NOTHING = ['DATABASE_NOT_FOUND', 'DEPLOY_NOT_FOUND', 'NO_SOURCE_YET', 'DAT
 // ─── Files on this computer ────────────────────────────────────────────────
 
 const sizeOf = (file: string) => statSync(file, { throwIfNoEntry: false })?.size
-/** Where a path of the project goes, or null when it would leave the folder. */
+/** Where a path of the project goes, or null when it would leave the folder, or make a .git folder whose settings git would obey. */
 function placeOf(folder: string, name: string): string | null {
   const to = path.resolve(folder, name)
-  return to.startsWith(path.resolve(folder) + path.sep) ? to : null
+  return to.startsWith(path.resolve(folder) + path.sep) && !/(^|[\\/])\.git([\\/]|$)/i.test(name) ? to : null
 }
 /** Only this user can read what is written: it holds other people's data. */
 function write(file: string, text: string): void {

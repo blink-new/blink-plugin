@@ -45,11 +45,11 @@ async function requestsOf(tool: Tool, input: Record<string, unknown>): Promise<s
   return [...sent]
 }
 
-// Those that start something on this computer or wait for a while do not put ids into paths.
-const tools = Object.entries(allTools as unknown as Record<string, Tool>).filter(([name]) => !['blink_guide', 'blink_needs_person_status'].includes(name))
+// Those that start something on this computer or wait for a while do not put ids into paths. The path is what blink_ai_request is asked for: ai.test.ts tries that one.
+const tools = Object.entries(allTools as unknown as Record<string, Tool>).filter(([name]) => !['blink_guide', 'blink_needs_person_status', 'blink_ai_request'].includes(name))
 
 describe('no id leads a tool to another address', () => {
-  it.each(tools)('%s', async (_name, tool) => {
+  it.each(tools)('%s', async (toolName, tool) => {
     const shape = tool.inputSchema.shape
     const input = Object.fromEntries(Object.entries(shape).map(([name, field]) => [name, example(name, field)]))
     const usual = await requestsOf(tool, input)
@@ -62,6 +62,8 @@ describe('no id leads a tool to another address', () => {
       const { [field]: _, ...rest } = input
       const without = new Set(shape[field].isOptional() ? await requestsOf(tool, rest) : [])
       for (const wrong of WRONG) {
+        // The id of a model is maker/model.
+        if (toolName === 'blink_ai_models' && wrong === 'a/b') continue
         const strange = (await requestsOf(tool, { ...input, [field]: wrong })).filter((request) => !others.has(request) && !(wrong === '' && without.has(request)))
         // A name a person chose may hold a slash and the like; then it stays one encoded part of the same address.
         const same = usual.map((request) => request.replace(encodeURIComponent(value), encodeURIComponent(wrong)))

@@ -59,6 +59,15 @@ describe('projects', () => {
   })
 })
 
+it('a route this server does not have is told from a thing it did not find', async () => {
+  const mocked = globalThis.fetch
+  for (const [status, body, said] of [[404, '<!DOCTYPE html>', "HTTP 404: Blink's server doesn't offer this yet"], [405, '', 'HTTP 405'], [404, '{"error":"Route not found"}', "doesn't offer this yet"], [404, '{"error":"Project not found"}', 'Project not found']] as const) {
+    globalThis.fetch = (async () => new Response(body, { status })) as unknown as typeof fetch
+    await expect(call('blink_env_list', { projectId: APP })).rejects.toThrow(said)
+  }
+  globalThis.fetch = mocked
+})
+
 describe('data spaces', () => {
   const SPACE = 'shop-data-k3m9x2p7'
   const list = [{ id: SPACE, name: 'Shop data', region: 'us', apps: [] }]
