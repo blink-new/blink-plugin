@@ -44,14 +44,14 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (209)
+## MCP Tools (224)
 
-40 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+41 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Guides        | `blink_guide`, `blink_submit_feedback`                                                                                                    |
-| Account       | `blink_needs_person_status`                                                                                                         |
+| Account       | `blink_login`, `blink_logout`, `blink_whoami`, `blink_account_get`, `_update`, `_delete`, `blink_connected_apps`, `blink_connected_app_disconnect`, `blink_ai_app_allow`, `blink_needs_person_status` |
 | Support       | `blink_support_open`, `_list`, `_get`, `_reply` (general help only, never facts about an account) |
 | Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
 | Project team  | `blink_project_team_list`, `_invite`, `_change` |
@@ -60,6 +60,8 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`, `_requests`, `_deploys`, `_redeploy`, `_download`, `_set`, `_domain` |
 | Watching      | `blink_logs`, `blink_analytics` |
 | Database      | `blink_db_query`, `_create`, `_schema`, `_table_change`, `_export`, `_restore`, `_kept`, `_import_csv`, `_staging`, `_staging_apply`, `_staging_copy_rows`, `_staging_delete` |
+
+| API keys      | `blink_api_key_list`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                                    |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
 | Connections   | `blink_auth_brand`, `blink_auth_credentials_set`, `_remove`, `blink_security_check`, `_table`, `_rls` |
@@ -128,6 +130,9 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **A tool that spends the plan's credits** spreads `creditInput` and starts with `priceFirst` (`lib/credits.ts`): the price first, then `confirm` and the price the user agreed to. Send the price along where the route takes it.
 - **A tool that waits** spreads `waitInput` and asks through `askUntil` (`lib/wait-until.ts`): at most 50 seconds a call, because clients end a call after a minute.
 - **What an app's users sent or wrote** (`blink_logs`, `blink_email_sent`, realtime messages) comes a page at a time, and addresses only when the call names them.
+- **The login** (`lib/login.ts`, `lib/device-login.ts`) is the CLI's: the same `config.toml` and `login.json`, so both are signed in and switched together. Change the format in both repos or in none. A tool that changes the login calls `workWith()`, which also drops the project keys looked up with the one before. No answer of a tool ever holds a key.
+- **The login** (`lib/login.ts`, `lib/device-login.ts`) is the CLI's: the same `config.toml` and `login.json`, so both are signed in and switched together. Change the format in both repos or in none. A tool that changes the login calls `workWith()`, which also drops the project keys looked up with the one before. No answer of a tool ever holds a key: `blink_api_key_create` saves the new one in `~/.config/blink/new-keys/` and answers with the path.
+- **A bare 401 of blink.new** is asked about at `/api/v1/me` once (`appRequest`), so a paused key or a new network says so.
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
 - Builder versions (`blink_versions_*`) are not site deployments (`blink_deployments`, `blink_rollback`). Don't mix the words.

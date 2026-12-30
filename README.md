@@ -29,7 +29,7 @@ This plugin teaches your coding agent to use Blink Cloud and gives it the tools:
 
 Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
 
-- Run `npx @blinkdotnew/cli@latest login`. The MCP server uses the login the CLI saves, so you can leave `BLINK_API_KEY` out of the config below.
+- Ask your agent to sign in to Blink. It shows you a link and a code (`blink_login`), from any computer or cloud, so you can leave `BLINK_API_KEY` out of the config below. `npx @blinkdotnew/cli@latest login` does the same, and the MCP server uses that login too.
 - Create a key on the [API keys](https://developers.blink.new/api-keys) page and put it in `BLINK_API_KEY`. It wins over a saved login.
 
 ### 2. Add to Your Editor
@@ -93,9 +93,9 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (209)
+### MCP Tools (224)
 
-209 tools across 40 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-209).
+224 tools across 41 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-224).
 
 | Category | Tools |
 |----------|-------|

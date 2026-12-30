@@ -76,10 +76,11 @@ Same config in `.mcp.json` at your project root.
 
 Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
 
-- **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server reads the login the CLI saves in `~/.config/blink/config.toml`, so you can leave `BLINK_API_KEY` out of the config. It works at once, without a restart.
+- **Ask your agent to sign in to Blink.** `blink_login` gives it a link and a code to show you; you open the link in any browser. It works from a server or a cloud agent too, at once and without a restart, and `BLINK_API_KEY` stays out of the config.
+- **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (209)
+## Tools (224)
 
 ### Guides
 
@@ -87,6 +88,15 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_submit_feedback` — Tell the Blink team what is wrong or missing
 
 ### Your account
+- `blink_login` — Sign in from any computer: a link and a code for you, and it goes on when you are done
+- `blink_logout` — Sign out and end the login's key everywhere
+- `blink_whoami` — Person, workspace, plan, role, and what the key may do
+- `blink_account_get` — Your profile and preferences
+- `blink_account_update` — Change them
+- `blink_account_delete` — The page where you delete your account; the tool deletes nothing
+- `blink_connected_apps` — Apps such as Claude that you let into this workspace
+- `blink_connected_app_disconnect` — End what one of them may do
+- `blink_ai_app_allow` — The page where you let an app run AI at your cost
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
 
 ### Support
@@ -94,6 +104,13 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_support_list` — The tickets your agents opened
 - `blink_support_get` — A ticket and its answers
 - `blink_support_reply` — Write again on a ticket
+### API keys
+- `blink_api_key_list` — What each key may do, its limits, what it spent, and what stops it
+- `blink_api_key_create` — Make a key, with limits; it is saved in a private file, never shown
+- `blink_api_key_update` — Rename, limit, pause or resume a key
+- `blink_api_key_delete` — End a key, and the ones it made if you say so
+- `blink_api_key_permission` — A link for you to let a key buy or manage access, or take that away
+- `blink_api_key_allow_network` — A link for the owner to let a key work on a new network
 
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
@@ -329,18 +346,18 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_versions_restore` — Put the builder's files back to a version
 
 ### Workspace, credits and security
-- `blink_workspace_list` — List workspaces
+- `blink_workspace_list` — The workspace in use, and those this computer has a login to
 - `blink_credits` — Credits left, and what you used this month
 - `blink_security_get` — Get the security policy
 - `blink_security_set` — Say whether a module needs sign-in, and what one person may spend on AI a day
 - `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
-- `blink_cors_set` — Set the websites that need no key
-- `blink_workspace_create` — Create a workspace
-- `blink_workspace_switch` — Switch workspace
-- `blink_workspace_members` — List members and open invitations
-- `blink_workspace_invite` — Invite people
+- `blink_cors_set` — Set allowed websites
+- `blink_workspace_create` — Create a workspace, with a saved login to it
+- `blink_workspace_switch` — Work in another workspace from now on
+- `blink_workspace_members` — List members
+- `blink_workspace_invite` — Invite a person
 - `blink_workspace_invitation` — Send an invitation again, or cancel it
 - `blink_workspace_invite_link` — The link that lets people join: show, set, renew, off
 - `blink_workspace_member_change` — Change a role, or remove a member
