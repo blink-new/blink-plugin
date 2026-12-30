@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { at } from '../shared/api-path.js'
 
 // Uses the management API (blink.new/api/v1/projects/{id}/databases/sql) which accepts
 // workspace API keys (blnk_ak_*). This avoids requiring a project secret key for DB queries.
@@ -13,7 +14,7 @@ function dbRequest(projectId: string, sql: string, env?: DatabaseEnv) {
   if (Buffer.byteLength(JSON.stringify({ sql })) > MAX_BODY_BYTES) {
     throw new Error('This SQL is over 1 MB, the most one call takes. Nothing ran. Save it to a file and run `blink db exec <file.sql>`: the CLI (0.13 or newer) sends a large file in parts.')
   }
-  return appRequest(`/api/v1/projects/${projectId}/databases/sql${env === 'staging' ? '?env=staging' : ''}`, { body: { sql } })
+  return appRequest(at`/api/v1/projects/${projectId}/databases/sql` + (env === 'staging' ? '?env=staging' : ''), { body: { sql } })
 }
 
 export const databaseTools = {
