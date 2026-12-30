@@ -131,8 +131,10 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **Read the route before you write a body.** The queue reads `queue`, `delay`, `retries`, `timeout` and `timezone` only from `options`; `/api/domains/connect` takes an id, not a name; `/api/v1/phone-numbers` takes an exact number.
 - **A plan claim names the lowest plan that works** ("Needs the Starter plan or higher"), from `src/lib/tiers/capabilities.ts` and `blink-apis/api/middleware/project-auth.ts` in auto-engineer. Say nothing where the server asks for no plan.
 - **What only a person can do, a tool hands over.** `blink_domains_purchase` returns the page's address and `purchased: false`.
-- **A refusal with `needs_person`** (the page a person opens) becomes an ordinary answer in `index.ts` (`lib/person.ts`), so no tool handles it. The agent shows the link and asks `blink_needs_person_status`.
+- **An error keeps everything** (`lib/answer.ts`): `structuredContent.error` holds `code`, `hint`, `fix`, `docs`, `request_id`, `retryable`, `status` and `details`. Let the `ApiError` through; a new `Error` around it loses them.
+- **A refusal with `needs_person`** (the page a person opens) becomes an ordinary answer there too, so no tool handles it. The agent shows the link and asks `blink_needs_person_status`.
 - **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer.
+- **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
 - Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
 

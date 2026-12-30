@@ -48,6 +48,13 @@ export class ApiError extends Error {
   }
 }
 
+/** A tool that stopped by itself: nothing was sent. */
+export class ToolRefusal extends Error {
+  constructor(readonly code: string, message: string, readonly hint: string) {
+    super(message)
+  }
+}
+
 function jsonObject(text: string): Record<string, unknown> | undefined {
   try {
     const parsed: unknown = JSON.parse(text)
