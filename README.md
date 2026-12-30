@@ -107,9 +107,9 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (91)
+### MCP Tools (92)
 
-91 tools across 20 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-91).
+92 tools across 21 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-92).
 
 | Category | Tools |
 |----------|-------|
