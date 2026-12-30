@@ -4,7 +4,7 @@ name: Guides
 # `sync` opens a PR when a new CLI is out.
 on:
   pull_request:
-    paths: ['mcp/guides/**', 'scripts/sync-guides.mjs', '.github/workflows/guides.yml']
+    paths: ['mcp/guides/**', 'skills/**', 'scripts/sync-guides.mjs', '.github/workflows/guides.yml']
   schedule:
     - cron: '47 13 * * *'
   workflow_dispatch:
@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add mcp/guides
+          git add mcp/guides skills/blink
           if git diff --cached --quiet; then echo "Already the guides of the published CLI."; exit 0; fi
           git checkout -b "$BRANCH"
           git commit -m "chore(mcp): the guides of $(node -p "const s=require('./mcp/guides/source.json'); s.package+'@'+s.version")"

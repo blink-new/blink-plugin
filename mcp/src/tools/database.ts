@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { appRequest } from '../lib/api.js'
+import { appRequest, ToolRefusal } from '../lib/api.js'
 import { at } from '../shared/api-path.js'
 
 // Uses the management API (blink.new/api/v1/projects/{id}/databases/sql) which accepts
@@ -8,7 +8,7 @@ import { at } from '../shared/api-path.js'
 const MAX_BODY_BYTES = 1024 * 1024
 
 type DatabaseEnv = 'production' | 'staging'
-const env = z.enum(['production', 'staging']).optional().describe('staging uses the staging database, a separate copy made on the Database page of the console. Default: production, the live database')
+const env = z.enum(['production', 'staging']).optional().describe('staging uses the staging database, a second one made with blink_db_staging. Default: production, the live database')
 
 function dbRequest(projectId: string, sql: string, env?: DatabaseEnv) {
   if (Buffer.byteLength(JSON.stringify({ sql })) > MAX_BODY_BYTES) {
@@ -29,9 +29,13 @@ export const databaseTools = {
       dbRequest(input.projectId, input.sql, input.env),
   },
   blink_db_schema: {
-    description: "List all tables in the project database. To inspect columns for a specific table, use blink_db_query with: PRAGMA table_info('tablename')",
-    inputSchema: z.object({ projectId: z.string(), env }),
-    execute: async (input: { projectId: string; env?: DatabaseEnv }) =>
-      dbRequest(input.projectId, "SELECT name, sql FROM sqlite_master WHERE type='table' ORDER BY name", input.env),
+    description: 'Every table, or one, with its columns, types, defaults, primary and foreign keys, indexes, and in access who of the app’s users may read and write its rows',
+    inputSchema: z.object({ projectId: z.string(), table: z.string().optional().describe('Only this table'), env }),
+    execute: async (input: { projectId: string; table?: string; env?: DatabaseEnv }) => {
+      const reply = await appRequest(at`/api/v1/projects/${input.projectId}/databases/schema?details=1` + (input.env === 'staging' ? '&env=staging' : '')) as { details?: boolean; schema: { tables: { name: string }[]; views?: { name: string }[] } }
+      const all = [...reply.schema.tables, ...(reply.schema.views ?? [])], tables = input.table === undefined ? all : all.filter((t) => t.name.toLowerCase() === input.table!.toLowerCase())
+      if (input.table !== undefined && !tables.length) throw new ToolRefusal('TABLE_NOT_FOUND', `There is no table ${input.table} in this database.`, all.length ? `Tables: ${all.map((t) => t.name).join(', ')}` : 'It has no tables yet. Make one with blink_db_query and CREATE TABLE.')
+      return { tables, ...(reply.details === false && { note: 'Indexes, foreign keys and access could not be read just now. Call the tool again.' }) }
+    },
   },
 }

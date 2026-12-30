@@ -103,11 +103,15 @@ export const projectTools = {
     description: 'Create an empty Blink project under exactly this name. No AI runs and no credits are spent.',
     inputSchema: z.object({
       name: z.string().describe('Project name, kept as typed'),
+      mobile: z.boolean().optional().describe('true for an Expo app. Default: a web app'),
+      region: z.enum(['us', 'eu']).optional().describe('Where the database is. It cannot be moved later. eu needs a plan that has it. Default: us'),
+      visibility: z.enum(['public', 'private']).optional().describe('Default: private on paid plans, public on free'),
+      description: z.string().optional(),
       dataSpaceId: z.string().optional().describe('A data space the project starts with, so it shares its tables, users and files. Default: its own, empty'),
     }),
-    execute: async ({ name, dataSpaceId }: { name: string; dataSpaceId?: string }) => {
+    execute: async ({ mobile, dataSpaceId, ...plain }: { name: string; mobile?: boolean; region?: 'us' | 'eu'; visibility?: 'public' | 'private'; description?: string; dataSpaceId?: string }) => {
       try {
-        const reply = await appRequest('/api/v1/projects', { body: { name, ...(dataSpaceId && { data_space_from: dataSpaceId }) } }) as { project?: unknown }
+        const reply = await appRequest('/api/v1/projects', { body: { ...plain, ...(mobile && { tech_stack: 'expo-react-native' }), ...(dataSpaceId && { data_space_from: dataSpaceId }) } }) as { project?: unknown }
         return reply.project ?? reply
       } catch (error) {
         // Never the older /api/projects/create: it charges a credit and lets AI pick the name.

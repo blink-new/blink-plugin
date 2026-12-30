@@ -56,37 +56,31 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
-    description: 'Set require_auth for a specific module (db, ai, storage, realtime, rag)',
+    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table.',
     inputSchema: z.object({
       projectId: z.string(),
-      module: z.string().describe('db, ai, storage, realtime, rag'),
-      requireAuth: z.boolean(),
+      module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
+      requireAuth: z.boolean().optional(),
+      dailyAiCredits: z.number().int().positive().optional(),
     }),
-    execute: async (input: { projectId: string; module: string; requireAuth: boolean }) => {
-      // The security PUT endpoint requires the full policy object (version + defaults + modules).
-      // Fetch current policy, merge the module change, then PUT the complete valid policy.
-      const current = await appRequest(at`/api/project/${input.projectId}/security`) as any
-      const base = current?.policy ?? { version: 1, defaults: { require_auth: true }, modules: {} }
-      const merged = {
-        ...base,
-        version: 1,
-        defaults: base.defaults ?? { require_auth: true },
-        modules: {
-          ...base.modules,
-          [input.module]: { ...(base.modules?.[input.module] ?? {}), require_auth: input.requireAuth },
-        },
-      }
+    execute: async (input: { projectId: string; module?: string; requireAuth?: boolean; dailyAiCredits?: number }) => {
+      if (!input.module !== (input.requireAuth === undefined)) throw new Error('module and requireAuth go together. Nothing was changed.')
+      if (!input.module && !input.dailyAiCredits) throw new Error('Name what to change. Nothing was changed.')
+      // PATCH leaves everything it does not name as it is stored. The policy a GET shows can differ from the stored one, so it never goes back whole.
       return appRequest(at`/api/project/${input.projectId}/security`, {
-        method: 'PUT',
-        body: { policy: merged },
+        method: 'PATCH',
+        body: {
+          ...(input.module && { module: input.module, require_auth: input.requireAuth }),
+          ...(input.dailyAiCredits && { ai_daily_credits_per_user: input.dailyAiCredits }),
+        },
       })
     },
   },
   blink_cors_set: {
-    description: 'Set allowed CORS origins for a project',
+    description: "Replace the list of web addresses whose requests Blink accepts without a key. The list is no lock: a request with the project's publishable key or a signed-in person's token is accepted from any address, and the security rules protect the data. Blink's sign-in may also send people back to these addresses, signed in, so name only sites the user controls.",
     inputSchema: z.object({
       projectId: z.string(),
-      origins: z.array(z.string()).describe('Allowed origin URLs'),
+      origins: z.array(z.string()).describe('Every address to keep, with https and without a path. An empty list removes them all'),
     }),
     execute: async (input: { projectId: string; origins: string[] }) =>
       appRequest(at`/api/project/${input.projectId}/cors`, {
@@ -139,7 +133,7 @@ export const workspaceTools = {
       appRequest(at`/api/workspaces/${input.workspaceId}/invites`, { body: { emails: [input.email], role: input.role } }),
   },
   blink_cors_get: {
-    description: 'Get CORS configuration for a project',
+    description: 'List the web addresses whose requests Blink accepts without a key. An empty list lets nobody else in, and the list is no lock',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/cors`),
