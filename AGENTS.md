@@ -44,14 +44,15 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (192)
+## MCP Tools (196)
 
-36 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+37 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Guides        | `blink_guide`                                                                                                                             |
 | Account       | `blink_needs_person_status`                                                                                                         |
+| Support       | `blink_support_open`, `_list`, `_get`, `_reply` (general help only, never facts about an account) |
 | Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
 | Project team  | `blink_project_team_list`, `_invite`, `_change` |
 | App users     | `blink_users_list`, `_get`, `_add`, `_action`, `_delete` |
