@@ -2,6 +2,10 @@ import { z } from 'zod'
 import { resourcesRequest } from '../lib/api.js'
 import { transformConnectorResponse } from '../lib/connector-transform.js'
 
+// No tool can do it: the person signs in at the service. The console leaves out what a backend can't call.
+const CONNECT = "A person connects an account and turns it on for the project in the browser, at https://developers.blink.new/project/<projectId>/connectors. "
+  + "GitHub, Linear, Jira, Zoom, Asana, Calendly, Typeform, Mailchimp, Pipedrive, Attio and Etsy are not on that page: they connect them at https://blink.new/settings?tab=connectors and turn them on in the Blink app builder, under Dashboard > Connectors."
+
 export const connectorTools = {
   blink_connector_exec: {
     description: 'Execute an API call on a connected OAuth provider (e.g. Google, Notion, Slack, GitHub, Stripe, Jira). Responses are optimized for agent consumption: Gmail bodies decoded to text; GitHub file contents decoded from base64; binary attachments stripped to metadata.',
@@ -22,13 +26,13 @@ export const connectorTools = {
     },
   },
   blink_connector_linked: {
-    description: 'List all connected OAuth providers for a project',
+    description: 'List the connected accounts that are on for a project, with their IDs. One is missing? blink_connector_status says where a person connects it.',
     inputSchema: z.object({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       resourcesRequest(`/v1/connectors/linked?project_id=${projectId}`),
   },
   blink_connector_status: {
-    description: 'Check connection status for a specific provider',
+    description: `Check whether an account of one provider is connected and on for the project. ${CONNECT}`,
     inputSchema: z.object({ projectId: z.string(), provider: z.string().describe('Provider name') }),
     execute: async (input: { projectId: string; provider: string }) =>
       resourcesRequest(`/v1/connectors/${input.provider}/status?project_id=${input.projectId}`),

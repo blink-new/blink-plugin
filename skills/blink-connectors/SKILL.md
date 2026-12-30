@@ -26,7 +26,9 @@ blink connector exec slack /conversations.list GET
 
 ## Prerequisites
 
-**Initial OAuth connection must be done in the browser** at `blink.new/settings?tab=connectors`. Users authorize each provider once, then switch it on for each project that may use it, on the project's Connectors page (`https://developers.blink.new/project/<project id>/connectors`). After that CLI/MCP/SDK can make API calls.
+**A person connects an account in the browser**, on the project's Connectors page: `https://developers.blink.new/project/<project id>/connectors` (`blink open connectors`). They sign in at the service, come back to that page, and switch the connector on for each project that may use it. After that the CLI, MCP and SDK can make API calls.
+
+The page leaves out what a backend can't call: GitHub, Linear, Jira, Zoom, Asana, Calendly, Typeform, Mailchimp, Pipedrive, Attio and Etsy. Connect those at `https://blink.new/settings?tab=connectors`, then switch them on in the Blink app builder: open the project at `https://blink.new`, then **Dashboard > Connectors**.
 
 ## SDK Usage
 
@@ -208,7 +210,7 @@ blink connector exec composio_googleads /v23/customers/CUSTOMER_ID/campaigns:mut
 | `CONNECTOR_ACCOUNT_CONFLICT` | The call named two different accounts. Pass `account_id` once |
 | `CONNECTOR_ACCOUNT_MISPLACED` | On `/v1`, `account_id` stood inside `params`. Move it to the top level of the body |
 | `CONNECTOR_ACCOUNT_WRONG_ROUTE` | The named account works, but not on this older route. Call `/v1/connectors/{provider}/execute`, as the hint says |
-| `CONNECTOR_DISABLED` | Switched off for this project. A person switches it on at `https://developers.blink.new/project/<project id>/connectors`, or in the builder under Project > Dashboard > Connectors |
+| `CONNECTOR_DISABLED` | Switched off for this project. A person switches it on at `https://developers.blink.new/project/<project id>/connectors`. GitHub, Linear, Jira and the others that page leaves out: see Prerequisites |
 | `MISSING_SCOPE` | Reconnect with additional permissions |
 | `*_API_ERROR` | Upstream API error (e.g. `SLACK_API_ERROR`) |
 

@@ -62,7 +62,7 @@ export const domainTools = {
       appRequest(`/api/project/${input.projectId}/domains/${input.domainId}`, { method: 'DELETE' }),
   },
   blink_domains_purchase: {
-    description: "Get the address of the page where a person buys a domain. This tool can't buy: a domain needs its owner's contact details and a card payment. Needs the Starter plan or higher.",
+    description: "Get the address of the page on blink.new where a person buys a domain. This tool can't buy: a domain needs its owner's contact details and a card payment. Needs the Starter plan or higher.",
     inputSchema: z.object({
       domain: z.string(),
       projectId: z.string().optional().describe('The project the domain is for'),
