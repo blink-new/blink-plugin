@@ -13,7 +13,7 @@ blink connector providers
 blink connector status slack
 
 # Execute an API call
-blink connector exec slack /conversations GET
+blink connector exec slack /conversations.list GET
 ```
 
 ## MCP Tools
@@ -70,36 +70,40 @@ sent.account_id // the account that answered (SDK 3.0.9 and 2.12.13 on; not part
 - **CLI:** `--account <id>`. **MCP:** `accountId`. **HTTP (`/v1/connectors/<provider>/execute`):** `account_id` at the top level of the body, not inside `params`.
 - An account that isn't connected fails. Blink never uses another one instead.
 - With two or more connected, always name one before a write, or a message can leave from the wrong account.
-- The IDs: `blink connector linked --json`, or the project's Connectors page, `https://developers.blink.new/project/<project id>/connectors`.
+- The IDs: `blink connector status --json`, MCP's `blink_connector_linked`, or the project's Connectors page, `https://developers.blink.new/project/<project id>/connectors`.
 
 ## Available Providers
 
-| Provider | ID | Common Endpoints |
-|----------|-----|-----------------|
-| **Slack** | `slack` | `/conversations`, `/chat/postMessage`, `/users` |
-| **Discord** | `discord` | `/user`, `/guilds`, `/channels/{id}/messages` |
-| **Notion** | `notion` | `/search`, `/databases`, `/pages` |
-| **Google Drive** | `google_drive` | `/files` |
-| **Google Calendar** | `google_calendar` | `/events` |
-| **Google Sheets** | `google_sheets` | `/spreadsheets/{id}/values/{range}` |
-| **Google Docs** | `google_docs` | `/documents` |
-| **Google Slides** | `google_slides` | `/presentations` |
-| **LinkedIn** | `linkedin` | `/userinfo`, `/ugcPosts` |
-| **HubSpot** | `hubspot` | `/contacts`, `/companies`, `/deals` |
-| **Salesforce** | `salesforce` | `/query`, `/sobjects/{type}` |
-| **GitHub** | `github` | `/user`, `/repos`, `/issues` — see `blink-github` skill for clone/push/PR |
-| **Stripe** | `stripe` | `/customers`, `/charges`, `/subscriptions` |
-| **Jira** | `jira` | `/search`, `/issue`, `/project` |
-| **Microsoft** | `microsoft` | `/me`, `/messages`, `/events` |
-| **Airtable** | `airtable` | `/bases`, `/records` |
+**The CLI, MCP and HTTP take the service's own API path. `blink.connectors` in a backend has paths of its own for some services.** A path of the wrong kind gets a 404 or an "unknown method".
 
-Plus 20+ more — run `blink connector providers` for the full list.
+| Provider | In a backend: name and paths | CLI, MCP and HTTP: name and paths |
+|----------|-----|-----------------|
+| **Slack** | `slack`: `/conversations`, `/users`, `/chat/postMessage` | `slack`: `/conversations.list`, `/users.list`, `/chat.postMessage` |
+| **Discord** | `discord`: `/guilds`, `/guilds/{id}/channels`, `/channels/{id}/messages` | `discord`: `/users/@me/guilds`, `/guilds/{id}/channels`, `/channels/{id}/messages` |
+| **Notion** | `notion`: `/search`, `/databases/{id}/query`, `/pages` | `notion`: the same |
+| **Google Sheets** | `google_sheets`: `/spreadsheets/{id}/values/{range}` | `google_sheets`: the same |
+| **Google Docs** | `google_docs`: `/documents/{id}` | `google_docs`: the same |
+| **Google Slides** | `google_slides`: `/presentations/{id}` | `google_slides`: the same |
+| **LinkedIn** | `linkedin`: `/userinfo`, `/ugcPosts` | `linkedin`: the same |
+| **HubSpot** | `hubspot`: `/contacts`, `/companies`, `/deals` | `hubspot`: `/crm/v3/objects/contacts`, `/crm/v3/objects/companies`, `/crm/v3/objects/deals` |
+| **Airtable** | `airtable`: `/bases`, `/bases/{id}/records/{table}` | `airtable`: `/meta/bases`, `/{baseId}/{table}` |
+| **Microsoft** | `microsoft`: `/mail/messages`, `/calendar/events`, `/drive/root/children`, `/teams` | `microsoft`: `/me/messages`, `/me/events`, `/me/drive/root/children`, `/me/joinedTeams` |
+| **Gmail** | `composio_gmail`: `/users/me/messages` | `google_gmail`: the same |
+| **Google Drive** | `composio_drive`: `/files` | `google_drive`: the same |
+| **Google Calendar** | `composio_calendar`: `/calendars/primary/events` | `google_calendar`: the same |
+| **Stripe** | `composio_stripe`: `/customers`, `/charges`, `/subscriptions` | `stripe`: the same |
+| **Salesforce** | `composio_salesforce`: `/query`, `/sobjects/{type}` | `salesforce`: the same |
+| **GitHub** | Not from a backend (404) | `github`: `/user/repos`, `/repos/{owner}/{repo}/issues`. Clone, push and PRs: `blink-github` skill |
+| **Jira** | Not from a backend (404) | `jira`: `/myself`, `/issue/{key}`, `/search/jql` |
+| **Linear** | Not from a backend (404) | `linear`: a GraphQL query in place of the path |
+
+Plus 20+ more. `blink connector providers` lists the names for the CLI. The project's Connectors page shows the name and a first call for a backend.
 
 ## CLI Examples
 
 ```bash
 # Slack: list channels
-blink connector exec slack /conversations GET
+blink connector exec slack /conversations.list GET
 
 # Notion: search pages
 blink connector exec notion /search POST '{"query":"meeting notes"}'
@@ -108,7 +112,7 @@ blink connector exec notion /search POST '{"query":"meeting notes"}'
 blink connector exec google_sheets "/spreadsheets/SHEET_ID/values/Sheet1!A1:D10" GET
 
 # HubSpot: list contacts
-blink connector exec hubspot /contacts GET '{"limit":50}'
+blink connector exec hubspot /crm/v3/objects/contacts GET '{"limit":50}'
 
 # Salesforce: SOQL query
 blink connector exec salesforce /query GET '{"q":"SELECT Id,Name FROM Account LIMIT 10"}'
@@ -118,7 +122,7 @@ blink connector exec salesforce /query GET '{"q":"SELECT Id,Name FROM Account LI
 
 ## Method Path Rules
 
-1. **Paths start with `/`** — `/conversations` not `conversations`
+1. **Paths start with `/`** — `/users` not `users`
 2. **Dynamic IDs go in the path** — `/channels/${channelId}/messages`
 3. **Provider IDs use underscores** — `google_drive`, `google_calendar`, `google_sheets`
 4. **GET params** become query parameters; **POST params** become JSON body
