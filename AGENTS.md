@@ -44,9 +44,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (92)
+## MCP Tools (117)
 
-21 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+22 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -62,14 +62,15 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Domains       | `blink_domains_list`, `_add`, `_verify`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`                                             |
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_schedules`, `_dlq`, `_create_queue`, `_list_queues`, `_delete_queue`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq_retry` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `_members`, `_invite`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
-| AI Gateway    | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_speech`, `_transcribe`, `_call`, `_call_status`                         |
+| AI models     | `blink_ai_text`, `_image`, `_image_edit`, `_video`, `_animate`, `_video_status`, `_speech`, `_transcribe`, `_call`, `_call_status`          |
+| AI gateway    | `blink_ai_models`, `_embed`, `_rerank`, `_decide`, `_extract`, `_realtime_secret`, `_request`, `_history`, `_sessions`, `_spend`, `_charts`, `_batch_create`, `_batches`, `_batch_results`, `_batch_cancel`, `_batch_delete`, `_presets`, `_preset_save`, `_preset_restore`, `_preset_delete`, `_balance` |
 | Storage       | `blink_storage_list`, `_url`, `_delete`                                                                                                   |
 | Realtime      | `blink_realtime_publish`                                                                                                                  |
 | RAG           | `blink_rag_search`, `_collections`                                                                                                        |
 | Notifications | `blink_notify_email`, `blink_sms_send`                                                                                                    |
 | Connectors    | `blink_connector_exec`, `_linked`, `_status`                                                                                              |
-| Web           | `blink_web_search`, `_fetch`                                                                                                              |
-| Phone         | `blink_phone_list`, `_buy`, `_release`                                                                                                    |
+| Web           | `blink_web_search`, `_fetch`, `_scrape`                                                                                                              |
+| Phone         | `blink_phone_list`, `_search`, `_buy`, `_label`, `_release`                                                                                                    |
 | Versions      | `blink_versions_list`, `_save`, `_restore`                                                                                                |
 
 ## Guides
@@ -137,6 +138,10 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **A tool that does what can't be undone** spreads `confirmInput` and starts with `confirmed('This deletes …', input)` (`lib/confirm.ts`).
 - **A tool that takes something live away refuses first** and names the input that allows it (`replaceDeployedSite`, `moveFromOtherProject`).
 - Builder versions (`blink_versions_*`) are not site deployments (`blink deployments`, `blink rollback`). Don't mix the words.
+
+## Files of the user's computer
+
+`mcp/src/lib/media.ts` is the one way in and out. **`readMedia` goes by the bytes and takes pictures, recordings, videos and PDFs only**, so an agent that was talked into naming a key file sends nothing. `placeFor` runs before a call that costs money: it refuses an ending that isn't media or data, and a file that is there. A result that is a file never goes into the answer: a path, or a link.
 
 ## Adding a New Tool
 

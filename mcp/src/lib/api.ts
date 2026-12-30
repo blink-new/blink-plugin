@@ -26,7 +26,9 @@ function getToken(path: string): string {
 
 interface RequestOpts {
   method?: string
+  /** JSON, or a form with files. */
   body?: unknown
+  headers?: Record<string, string>
 }
 
 // Blink's agent-error fields; an agent needs `code` and `retryable` to decide its next step.
@@ -65,13 +67,27 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
 }
 
 async function request(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<unknown> {
+  const res = await send(baseUrl, path, opts, authToken)
+  const ct = res.headers.get('content-type') ?? ''
+  if (ct.includes('application/json')) return res.json()
+  return res.text()
+}
+
+/** core's AI routes answer as OpenAI does, `{ error: { message, code } }`. The code goes where Blink's own errors have it. */
+function envelopeOf(text: string): Record<string, unknown> | undefined {
+  const parsed = jsonObject(text)
+  const inner = parsed?.error
+  if (!inner || typeof inner !== 'object') return parsed
+  const { code, message } = inner as Record<string, unknown>
+  return { ...parsed, ...(typeof code === 'string' && { code }), ...(typeof message === 'string' && { error: message, message }) }
+}
+
+async function send(baseUrl: string, path: string, opts: RequestOpts, authToken?: string): Promise<Response> {
   const token = authToken ?? getToken(path)
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
-  let body: string | undefined
-  if (opts.body) {
-    headers['Content-Type'] = 'application/json'
-    body = JSON.stringify(opts.body)
-  }
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, ...opts.headers }
+  const form = opts.body instanceof FormData ? opts.body : undefined
+  if (opts.body && !form) headers['Content-Type'] = 'application/json'
+  const body = form ?? (opts.body ? JSON.stringify(opts.body) : undefined)
   const res = await fetch(`${baseUrl}${path}`, {
     method: opts.method ?? (body ? 'POST' : 'GET'),
     headers,
@@ -79,11 +95,10 @@ async function request(baseUrl: string, path: string, opts: RequestOpts = {}, au
   })
   if (!res.ok) {
     const text = await res.text()
-    throw new ApiError(res.status, describeFailure(res.status, text), jsonObject(text))
+    const envelope = envelopeOf(text)
+    throw new ApiError(res.status, describeFailure(res.status, envelope ? JSON.stringify(envelope) : text), envelope)
   }
-  const ct = res.headers.get('content-type') ?? ''
-  if (ct.includes('application/json')) return res.json()
-  return res.text()
+  return res
 }
 
 function describeFailure(status: number, text: string): string {
@@ -121,6 +136,9 @@ export async function needsPersonStatus(id: string): Promise<'waiting' | 'done' 
   const status = jsonObject(await res.text())?.status
   return status === 'done' || status === 'waiting' ? status : 'expired'
 }
+
+/** The answer itself, for a file or a header. */
+export const resourcesFetch = (path: string, opts: RequestOpts = {}): Promise<Response> => send(API_URL, path, opts)
 
 export function resourcesRequest(path: string, opts: RequestOpts = {}) {
   return request(API_URL, path, opts)
