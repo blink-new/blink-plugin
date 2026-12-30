@@ -58,3 +58,9 @@ it('there is one address for API keys', () => {
   expect(stdout.toString()).toBe('')
   expect(exitCode).toBe(1)
 })
+
+it("no tool sends a person to the app builder's settings for what the console can do", () => {
+  const { stdout } = Bun.spawnSync(['git', 'grep', '-lE', 'blink\\.new/settings|Go to blink\\.new|Dashboard', '--', 'mcp/src', ':!*.test.ts'], { cwd: root })
+  // Connectors the console doesn't list, and buying a domain. Everything else has a page on developers.blink.new.
+  expect(stdout.toString().trim().split('\n')).toEqual(['mcp/src/tools/connectors.ts', 'mcp/src/tools/domains.ts'])
+})

@@ -179,7 +179,7 @@ async function issueSecretKey(dataSpaceId: string): Promise<{ key: string; expir
   }) as any
   const key = res?.key
   if (!key || typeof key !== 'string') {
-    throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Go to blink.new and ensure the project exists.`)
+    throw new Error(`Could not obtain the secret key for ${dataSpaceId}. Check that the project is there: https://developers.blink.new`)
   }
   return { key, expiresAt: res.expires_at ? Date.parse(res.expires_at) : Infinity }
 }
