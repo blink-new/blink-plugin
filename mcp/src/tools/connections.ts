@@ -36,6 +36,7 @@ const byocInput = z.object({
   projectId,
   provider,
   clientId: z.string().optional().describe('Google, GitHub, Microsoft: OAuth client ID'),
+  tenantId: z.string().optional().describe("Microsoft: the Directory (tenant) ID from the app's Overview page in Azure. Needed only when the app signs in people of one organization. An empty text takes a saved one away"),
   serviceId: z.string().optional().describe('Apple: Services ID'),
   teamId: z.string().optional().describe('Apple: Team ID'),
   keyId: z.string().optional().describe('Apple: Key ID'),
@@ -48,7 +49,7 @@ async function saveCredentials({ projectId: id, provider: name, ...input }: z.in
   const body = name === 'apple'
     ? { service_id: input.serviceId, team_id: input.teamId, key_id: input.keyId, private_key: secret }
     : { client_id: input.clientId, client_secret: secret }
-  await appRequest(`${authPath(id)}/byoc`, { body: { provider: name, ...named(body) } })
+  await appRequest(`${authPath(id)}/byoc`, { body: { provider: name, ...named({ ...body, tenant_id: input.tenantId }) } })
   return { success: true, provider: name, redirect_url: `https://blink.new/api/auth/${name}/callback`, next: 'redirect_url has to be the redirect or return URL in the user\'s own app at the provider.' }
 }
 

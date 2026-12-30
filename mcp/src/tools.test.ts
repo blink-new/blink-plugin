@@ -298,6 +298,13 @@ describe('sign-in methods', () => {
     expect(JSON.stringify(answer)).not.toContain('hush')
   })
 
+  it('own credentials: the tenant of a Microsoft app is sent when it is named, also an empty one', async () => {
+    const app = { projectId: APP, provider: 'microsoft', clientId: 'ms' }
+    for (const tenant of [{ tenantId: 'acme.com' }, { tenantId: '' }, {}]) await call('blink_auth_credentials_set', { ...app, ...tenant })
+    const body = { provider: 'microsoft', client_id: 'ms' }
+    expect(changes().map((s) => s.body)).toEqual([{ ...body, tenant_id: 'acme.com' }, { ...body, tenant_id: '' }, body])
+  })
+
   it.each([['/etc/hosts', 'OUTSIDE_PROJECT'], ['.env', 'HIDDEN_FILE'], ['nothing-here', 'FILE_NOT_FOUND']])('own credentials: %s is no file to take a secret from', async (secretFile, code) => {
     process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
     writeFileSync(join(process.env.BLINK_PROJECT_DIR, '.env'), 'KEY=1\n')
