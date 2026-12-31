@@ -53,7 +53,7 @@ async function send(path: string, { message, files }: MessageInput, body: Record
 async function inTicket<T>(id: string, run: () => Promise<T>): Promise<T> {
   try { return await run() } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'SUPPORT_OPEN_A_NEW_TICKET') throw error
-    throw new ToolRefusal(error.code, `${String(error.body?.error ?? error.message)} Nothing was sent.`, `Call blink_support_open with aboutTicket: "${id}", so support sees both. Don't try this again.`)
+    throw new ToolRefusal(error.code, 'The user goes on in this ticket, so a key reads it and writes no more. Nothing was sent.', `Call blink_support_open with aboutTicket: "${id}", so support sees both. Don't try this again.`)
   }
 }
 

@@ -123,10 +123,10 @@ describe('with the permission admin', () => {
   })
 
   it('where the user writes, it names the tool that opens another ticket, and never says to solve this one', async () => {
-    const refusal = { status: 409, body: { error: 'The person goes on in this ticket.', code: 'SUPPORT_OPEN_A_NEW_TICKET' } }
+    const refusal = { status: 409, body: { error: 'Open a new one with about_ticket: "stk_1". POST /api/v1/support/tickets opens it.', code: 'SUPPORT_OPEN_A_NEW_TICKET' } }
     replies[`POST ${TICKETS}/stk_1/messages`] = refusal
     replies[`PATCH ${TICKETS}/stk_1`] = refusal
-    const refused = { code: 'SUPPORT_OPEN_A_NEW_TICKET', hint: expect.stringContaining('aboutTicket: "stk_1"') }
+    const refused = { code: 'SUPPORT_OPEN_A_NEW_TICKET', message: expect.not.stringMatching(/about_ticket|POST/), hint: expect.stringContaining('aboutTicket: "stk_1"') }
     await expect(call('blink_support_reply', { ticketId: 'stk_1', message: 'x' })).rejects.toMatchObject(refused)
     await expect(call('blink_support_solve', { ticketId: 'stk_1', seen: 'msg_1' })).rejects.toMatchObject(refused)
     reply = { ticket: { ...thread, answered: true, opened_with: 'person', messages: [{ id: 'msg_1', from: 'support', text: 'Hello' }] } }
