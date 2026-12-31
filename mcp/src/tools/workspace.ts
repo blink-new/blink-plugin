@@ -67,22 +67,22 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
-    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
+    description: 'Say whether a module needs a signed-in user, or how many of your credits one person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
     inputSchema: z.object({
       projectId: z.string(),
       module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
       requireAuth: z.boolean().optional(),
-      dailyAiCredits: z.number().int().positive().optional(),
+      dailyAiCredits: z.number().int().min(0).optional().describe("0: the app's users can't use AI, only the user's own server can"),
     }),
     execute: async (input: { projectId: string; module?: string; requireAuth?: boolean; dailyAiCredits?: number }) => {
       if (!input.module !== (input.requireAuth === undefined)) throw new Error('module and requireAuth go together. Nothing was changed.')
-      if (!input.module && !input.dailyAiCredits) throw new Error('Name what to change. Nothing was changed.')
+      if (!input.module && input.dailyAiCredits === undefined) throw new Error('Name what to change. Nothing was changed.')
       // PATCH leaves everything it does not name as it is stored. The policy a GET shows can differ from the stored one, so it never goes back whole.
       return appRequest(at`/api/project/${input.projectId}/security`, {
         method: 'PATCH',
         body: {
           ...(input.module && { module: input.module, require_auth: input.requireAuth }),
-          ...(input.dailyAiCredits && { ai_daily_credits_per_user: input.dailyAiCredits }),
+          ...(input.dailyAiCredits !== undefined && { ai_daily_credits_per_user: input.dailyAiCredits }),
         },
       })
     },
