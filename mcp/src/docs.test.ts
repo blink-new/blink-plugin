@@ -69,7 +69,7 @@ it('one file of the server knows the address of Blink Cloud: anything else takes
   expect(stdout.toString()).toBe('')
 })
 
-it('no text sends anybody to a page of blink.new that Blink Cloud has itself', () => {
+it('no text sends anybody to a page of blink.new', () => {
   // Addresses of machines stay there: its API, /mcp, .well-known and the redirect address of a sign-in.
   const { stdout } = Bun.spawnSync(['git', 'grep', '-nE', '[^.]blink\\.new/(w/|u/|pricing|support|settings|activate|docs)', '--', '.', ':!mcp/guides', ':!*.test.ts'], { cwd: root })
   expect(stdout.toString()).toBe('')
