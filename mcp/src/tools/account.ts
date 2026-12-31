@@ -5,6 +5,7 @@ import { CONSOLE_URL } from '../lib/console.js'
 import { signIn } from '../lib/device-login.js'
 import { currentLogin, forgetLogin } from '../lib/login.js'
 import { fetchMe, refuseWithNamedKey, workWith } from '../lib/me.js'
+import { whoAmI } from '../lib/whoami.js'
 import { askWhetherDone, personDoes } from '../lib/person.js'
 import { at } from '../shared/api-path.js'
 
@@ -97,9 +98,9 @@ export const accountTools = {
     },
   },
   blink_whoami: {
-    description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy), manage keys, people and access (admin) and use the connected accounts (accounts). from_before: the key was made without permissions, so it may do more than they say',
+    description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy), manage keys, people and access (admin) and use the connected accounts (accounts). from_before: the key was made without permissions, so it may do more than they say. Without a login: the projects started here without an account, each with its own key, which opens that project alone (works: whether Blink takes it now)',
     inputSchema: z.strictObject({}),
-    execute: async () => ({ ...await fetchMe(), key_source: keyFromEnv() ? 'BLINK_API_KEY of this MCP server' : 'login on this computer' }),
+    execute: whoAmI,
   },
   blink_account_get: {
     description: "The user's profile and preferences",

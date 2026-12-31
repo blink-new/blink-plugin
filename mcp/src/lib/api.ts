@@ -1,7 +1,8 @@
 import { CONSOLE_URL } from './console.js'
 import { storedLogin } from './login.js'
-import { signupFor } from './signups.js'
+import { openSignups, readSignups, signupFor, type Signup } from './signups.js'
 import { at, missingRoute, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
+import { aboutProjectKey, keyProbe, stateOfRefused } from '../shared/key-refused.js'
 
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
@@ -20,6 +21,8 @@ function getToken(path: string): string {
   const signup = signupFor(path)
   if (signup && (!login || !signup.claimed)) return signup.api_key
   if (login) return login
+  const own = openSignups().map((one) => one.project_id)
+  if (own.length) throw new ToolRefusal('LOGIN_NEEDED', `This needs a login, and there is none here. Nothing was sent. The projects started on this computer open with a key of their own, which does nothing else: ${own.slice(0, 5).join(', ')}.`, 'Give one of these ids as projectId, or ask the user to sign in: call blink_login.')
   throw new Error('No Blink key found, so nothing was sent. No account is needed to start: call blink_project_start, and the user claims the project later. '
     + 'For an account, ask the user to do one of these: '
     + '(1) sign in: call blink_login, which gives you a link and a code to show them. It works from any computer. '
@@ -78,7 +81,7 @@ function envelopeOf(text: string): Record<string, unknown> | undefined {
   return { ...parsed, ...(typeof code === 'string' && { code }), ...(typeof message === 'string' && { error: message, message }) }
 }
 
-/** Cloudflare and Vercel, which stand in front of Blink, ask some networks to prove a browser. No program can, whatever its key. */
+/** The protection against bots in front of Blink asks some networks to prove a browser. No program can, whatever its key. */
 function refuseBrowserCheck(res: Response, url: string): void {
   if (!['cf-mitigated', 'x-vercel-mitigated'].some((name) => res.headers.get(name) === 'challenge')) return
   throw new ToolRefusal('NETWORK_CHECKED', `${new URL(url).host} asked for a browser check, which this server can't pass. Blink's protection against bots does that to some networks, such as those in China. Nothing was done, and the key is fine.`, 'Tell the user to try again from another network.')
@@ -133,10 +136,23 @@ const aboutTheKey = (message: string) => /^(unauthori[sz]ed|authentication|autho
  * its owner has to allow. /api/v1/me says which, with the page that helps, so a bare 401 is asked about there once.
  */
 async function whyRefused(error: unknown, path: string, key: string): Promise<unknown> {
+  const signup = Object.values(readSignups()).find((one) => one.api_key === key)
+  if (signup && error instanceof ApiError && error.status === 401) return projectKeyRefused(error, path, signup)
   if (!(error instanceof ApiError) || error.status !== 401 || (error.code && error.code !== 'UNAUTHORIZED') || !key.startsWith('blnk_ak_') || path.startsWith('/api/v1/') || !aboutTheKey(error.message)) return error
   const why = await request(APP_URL, '/api/v1/me', {}, key).then(() => null, (e: unknown) => e)
-  if (why === null) return new ApiError(401, 'This key works, but Blink does not let a key do this. It needs a person who is signed in on blink.new.', error.body)
+  if (why === null) return new ApiError(401, `This key works, but Blink doesn't take a key for this request (${path.split('?')[0]}). It needs a person who is signed in at ${CONSOLE_URL}.`, error.body)
   return why instanceof ApiError && why.status === 401 && why.code && why.code !== 'UNAUTHORIZED' ? why : error
+}
+
+/** The key of one project got a 401. That can mean the key or only this request, so Blink is asked about the key once. */
+async function projectKeyRefused(error: ApiError, path: string, { project_id, api_key, claimed, key_ends_at }: Signup): Promise<ApiError> {
+  const probe = path === keyProbe(project_id) ? error : await request(APP_URL, keyProbe(project_id), {}, api_key).then(() => null, (e: unknown) => e)
+  if (probe && !(probe instanceof ApiError && probe.status === 401)) return error
+  const state = probe instanceof ApiError ? stateOfRefused(probe.code, key_ends_at) : 'works'
+  const { says, next } = !claimed && state !== 'works'
+    ? { says: "Blink doesn't take the key of this project any more.", next: `Somebody may have claimed the project, or its 72 hours are over: call blink_project_claim with projectId "${project_id}".` }
+    : aboutProjectKey(state, { path, endsAt: key_ends_at, signIn: 'blink_login', keys: `${CONSOLE_URL}/api-keys` })
+  return new ApiError(401, `${says} ${next}`, { ...error.body, hint: next })
 }
 
 /** The answer itself, for a route that sends a file with facts about it in its headers. `key`: for one that is not the key in use. */

@@ -90,7 +90,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 ### Your account
 - `blink_login` — Sign in from any computer: a link and a code for you, and it goes on when you are done
 - `blink_logout` — Sign out and end the login's key everywhere
-- `blink_whoami` — Person, workspace, plan, role, and what the key may do
+- `blink_whoami` — Person, workspace, plan, role, and what the key may do. Without a login, the projects started here and whether their own key works
 - `blink_account_get` — Your profile and preferences
 - `blink_account_update` — Change them
 - `blink_account_delete` — The page where you delete your account; the tool deletes nothing
