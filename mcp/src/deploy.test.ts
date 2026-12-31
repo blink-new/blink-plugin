@@ -102,7 +102,7 @@ describe('blink_deploy', () => {
   it.each([
     ['nobody has paid yet', { state: 'ready' }, /has not chosen a plan yet/],
     ['a newer version waits while an older one is live', { state: 'ready', live: READY.public_address }, /has not chosen a plan yet.*the older version/],
-    ['the plan came by another way', { state: 'ready', needs_plan: false }, /one click is left.*"Go live"\.$/],
+    ['the plan came by another way', { state: 'ready', needs_plan: false }, /one click is left.*"Go live"\. Until it is live, every new preview replaces the build that goes live\.$/],
     ['they paid while the build was still uploading', { state: 'going', needs_plan: false, preview: null }, /^It is paid, and the site is going live by itself/],
     ['the payment is being confirmed', { state: 'confirming' }, /^The payment is being confirmed.*do not send the build again/],
     ['it is on its way', { state: 'going', needs_plan: false }, /^It is paid, and the site is going live/],
