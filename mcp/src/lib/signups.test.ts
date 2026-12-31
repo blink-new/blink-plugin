@@ -43,7 +43,7 @@ it('starts without a key, works with the project key, and switches to the new on
   const deploy = () => script(`d.blink_deploy.execute({ projectId: '${ID}' })`, { BLINK_PROJECT_DIR: join(home, 'app') })
   expect((await deploy()).tell_the_user).toMatch(/^Send this to anyone: https:\/\/p\nOnly for you: claim it before .*link#clk_2$/)
   claimed = true
-  expect(await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`)).toMatchObject({ status: 'claimed', claimed_by: 'k…@gmail.com', shared_link: { url: 'https://p' }, tell_the_user: expect.stringContaining('k…@gmail.com claimed the project') })
+  expect(await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`)).toMatchObject({ status: 'claimed', claimed_by: 'k…@gmail.com', shared_link: { url: 'https://p', note: 'x' }, tell_the_user: expect.stringContaining('k…@gmail.com claimed the project') })
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`)
   expect(await deploy()).not.toHaveProperty('tell_the_user')
   await script(`t.blink_project_get.execute({ projectId: '${ID}' })`, { BLINK_API_KEY: 'blnk_ak_named' }) // a key somebody set always wins

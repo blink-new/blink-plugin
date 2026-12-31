@@ -28,11 +28,10 @@ export const claimLink = (signup: Signup) => ({
 
 /** For the answer of a deploy, once something is there to look at. */
 export const bothLinks = (signup: Signup, preview: string) => ({
-  share: { url: preview, note: `For anyone. It opens after a short notice until ${deadline(signup.expires_at)}, also once somebody has claimed the project.` },
+  share: { url: preview, note: `For anyone. It opens after a short notice until ${deadline(signup.expires_at)}, and once somebody has claimed the project it shows the version from before that.` },
   claim: { url: signup.claim_link, project_ends_at: signup.expires_at, note: 'Only for the user. Whoever opens it first can take the project.' },
   tell_the_user: `${SHARE}: ${preview}\n${claimWords(signup)}`,
 })
 
-/** After the claim: the link that strangers still have, and until when. Nothing once it is over. */
-export const stillShared = (link: SharedLink | undefined) =>
-  (link && Date.parse(link.until) > Date.now() ? { shared_link: { ...link, note: `Anyone with this link can open the app until ${deadline(link.until)}. blink_project_shared_link closes it.` } } : {})
+/** After the claim: the link that strangers still have, in Blink's own words. Nothing once it is over. */
+export const stillShared = (link: SharedLink | undefined) => (link && Date.parse(link.until) > Date.now() ? { shared_link: link } : {})

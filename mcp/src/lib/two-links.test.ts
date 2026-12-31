@@ -21,7 +21,8 @@ it('names both links, says who each is for, and holds no secret', () => {
 })
 
 it('speaks of the shared link after the claim only while it opens', () => {
-  expect(stillShared({ url: 'https://x', until: inHours(5.5) })).toMatchObject({ shared_link: { url: 'https://x', note: expect.stringContaining('(in 5 hours)') } })
+  const link = { url: 'https://x', until: inHours(5.5), note: 'In the words of Blink.' }
+  expect(stillShared(link)).toEqual({ shared_link: link })
   expect(stillShared({ url: 'https://x', until: inHours(-1) })).toEqual({})
   expect(stillShared(undefined)).toEqual({})
 })

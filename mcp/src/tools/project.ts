@@ -109,7 +109,7 @@ export const projectTools = {
         const claimed: Signup = {
           ...signup, api_key: reply.access_token, claimed: true,
           ...(reply.claimed_by && { claimed_by: reply.claimed_by }), ...(reply.expires_in && { key_ends_at: new Date(Date.now() + reply.expires_in * 1000).toISOString() }),
-          ...(reply.shared_link && { shared_link: { url: reply.shared_link.url, until: reply.shared_link.until } }),
+          ...(reply.shared_link && { shared_link: { url: reply.shared_link.url, until: reply.shared_link.until, note: reply.shared_link.note } }),
         }
         saveSignup(claimed)
         return claimedReply(claimed)
@@ -124,7 +124,7 @@ export const projectTools = {
     },
   },
   blink_project_shared_link: {
-    description: 'The link of a claimed project that anyone may still open, in the first 72 hours of a project started without an account, and until when. null: only members open the preview. close: true closes it for good. It also ends when the app is published or made private.',
+    description: 'The link of a claimed project that anyone may still open, in the first 72 hours of a project started without an account, and until when. It shows the version from before the claim. null: only members open the preview. close: true closes it for good. It also ends when the app is published or made private.',
     inputSchema: z.strictObject({ projectId: z.string(), close: z.boolean().optional(), ...confirmInput }),
     execute: async ({ projectId, close, confirm }: { projectId: string; close?: boolean; confirm?: boolean }) => {
       const path = at`/api/project/${projectId}/shared-link`
