@@ -3,6 +3,7 @@ import { hostname } from 'node:os'
 import { openRequest, ToolRefusal } from './api.js'
 import type { SavedLogin } from './login.js'
 import { blinkFile, savePrivate } from './private-file.js'
+import { LOGIN_MAY } from '../shared/login-may.js'
 
 /**
  * Signing in from anywhere (RFC 8628): Blink gives a link and a code, the user opens the link in any browser, and this
@@ -52,9 +53,6 @@ async function poll(login: Started): Promise<Polled> {
   if (reply.error === 'authorization_pending' || reply.error === 'slow_down' || status === 429 || status >= 500) return { state: 'waiting' }
   throw new ToolRefusal('LOGIN_FAILED', reply.error_description ?? `The login failed (HTTP ${status}).`, 'Call blink_login again.')
 }
-
-/** Said before anybody signs in: a login may more than a key made any other way, and the page is where that is chosen. */
-const LOGIN_MAY = 'The login may buy, manage access and use connected accounts, unless that is switched off on the page. Keys made otherwise start without.'
 
 const askUser = ({ url, code, expires_at }: Started) => ({
   signed_in: false as const,
