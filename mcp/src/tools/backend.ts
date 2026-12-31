@@ -5,7 +5,7 @@ import { at } from '../shared/api-path.js'
 
 export const backendTools = {
   blink_backend_deploy: {
-    description: `Deploy backend files to Cloudflare Workers. Send all backend/*.ts files as source code. Needs ${PRO_PLANS}.`,
+    description: `Deploy the project's backend, a server in TypeScript written with Hono that Blink runs. Send all backend/*.ts files as source code: they replace the ones that run now. Needs ${PRO_PLANS}.`,
     inputSchema: z.strictObject({
       projectId: z.string(),
       files: z.array(z.strictObject({

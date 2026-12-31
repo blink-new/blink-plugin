@@ -80,3 +80,18 @@ it('nothing here names its old address, but the test of old links', () => {
   const { stdout } = Bun.spawnSync(['git', 'grep', '-nE', 'developers?\\.blink\\.new', '--', '.', ':!mcp/guides', ':!mcp/src/lib/console.ts', ':!mcp/src/docs.test.ts', ':!mcp/src/api-keys.test.ts'], { cwd: root })
   expect(stdout.toString()).toBe('')
 })
+
+/** Whose services Blink runs on is nobody's business but ours, and changes. The CLI has the same test for the guides and its help. */
+const VENDORS = /turso|libsql|cloudflare|workers for platforms|\bcf workers?\b|vercel|\baws\b|amazon|cloudfront|\blambda\b|\bs3\b|\be2b\b|blinkvm|railway|fly\.io|upstash|twilio|composio|opensrs|firebase|firestore/i
+
+it('nothing in this repository names the vendors that Blink runs on', () => {
+  const files = Bun.spawnSync(['git', 'ls-files', '--', '.', ':!*.test.ts', ':!mcp/guides', ':!*package-lock.json', ':!assets'], { cwd: root }).stdout.toString().trim().split('\n')
+  expect(files.length).toBeGreaterThan(50)
+  const named = files.flatMap((file) => read(file)
+    .replace(/composio_\w*/g, '') // the name of a service in a request
+    .replace(/GoDaddy(?:,| or) Cloudflare/g, '') // who runs the customer's DNS
+    .replace(/x-vercel-mitigated/g, '')
+    .replace(/## Why Blink\n[\s\S]*?\n## /g, '') // the comparison with other clouds
+    .split('\n').filter((line) => VENDORS.test(line)).map((line) => `${file}: ${line.trim().slice(0, 160)}`))
+  expect(named).toEqual([])
+})

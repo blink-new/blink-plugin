@@ -19,7 +19,7 @@ function dbRequest(projectId: string, sql: string, env?: DatabaseEnv) {
 
 export const databaseTools = {
   blink_db_query: {
-    description: 'Run SQL against the project database (SQLite/libSQL): one statement or several, as one change. Up to 1 MB a call.',
+    description: 'Run SQL against the project database (SQLite): one statement or several, as one change. Up to 1 MB a call.',
     inputSchema: z.strictObject({
       projectId: z.string(),
       sql: z.string().describe('SQL query to execute'),

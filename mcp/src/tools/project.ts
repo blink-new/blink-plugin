@@ -134,7 +134,7 @@ export const projectTools = {
     },
   },
   blink_project_list: {
-    description: 'List the projects of the workspace, the last changed first, up to 100 at once. `count` says how many there are in all; while there are more, `next` says how to read on.',
+    description: 'List the projects of the workspace, the last changed first, up to 100 at once. live_url is the public address of a live site, preview_url the newest preview, which only members open; the one a project does not have is null. `count` says how many there are in all; while there are more, `next` says how to read on.',
     inputSchema: z.strictObject({
       limit: z.number().int().min(1).max(PROJECTS_AT_ONCE).optional().default(PROJECTS_AT_ONCE), offset: z.number().int().min(0).optional().default(0).describe('How many to pass over: 100 for the second hundred'),
     }),
