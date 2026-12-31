@@ -96,8 +96,6 @@ const TYPES: Record<string, string> = {
   woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
 }
 
-export const typeOfFile = (name: string): string => TYPES[extname(name).slice(1).toLowerCase()] ?? 'application/octet-stream'
-
 export interface UploadInput { file?: string; content?: string; name?: string; folder?: string; public: boolean }
 async function bytesOf({ file, content }: UploadInput): Promise<Uint8Array<ArrayBuffer>> {
   if ((file === undefined) === (content === undefined)) throw new ToolRefusal('FILE_NEEDED', 'Nothing was uploaded.', 'Give either file, a path on this computer, or content, the text of the file.')
@@ -111,7 +109,7 @@ async function bytesOf({ file, content }: UploadInput): Promise<Uint8Array<Array
 export async function uploadFile(projectId: string, input: UploadInput) {
   const bytes = await bytesOf(input), name = basename(input.name ?? input.file ?? 'file.txt')
   const form = new FormData()
-  form.append('file', new Blob([bytes], { type: typeOfFile(name) }), name)
+  form.append('file', new Blob([bytes], { type: TYPES[extname(name).slice(1).toLowerCase()] ?? 'application/octet-stream' }), name)
   form.append('public', String(input.public))
   const folder = storedPath(input.folder ?? '').replace(/\/+$/, '')
   if (folder) form.append('path', folder)

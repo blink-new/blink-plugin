@@ -5,14 +5,14 @@ import { attach } from '../lib/support-files.js'
 import { at } from '../shared/api-path.js'
 
 interface Message { id: string }
-interface Thread { id: string; status: string; messages: Message[]; answered: boolean; only_for_the_person: number; closed_as?: string; note?: string; needs_person: { url: string } }
+interface Thread { id: string; status: string; messages: Message[]; answered: boolean; only_for_the_person: number; closed_as?: string; note?: string; /** Whether support may answer the newest message of a key with facts about the account. */ about_account?: boolean; needs_person: { url: string } }
 
 const TICKETS = '/api/v1/support/tickets'
 const pathOf = (id: string) => TICKETS + at`/${id}`
 const ticketId = z.string().describe('Starts with stk_')
 const messageInput = {
   message: z.string().describe('What happened, what the user expected and what you tried. Up to 10,000 characters. No passwords, no keys'),
-  files: z.array(z.string()).max(5).optional().describe('Paths of files in the project to attach, such as a screenshot. Each up to 10 MB. Needs a key with the permission admin'),
+  files: z.array(z.string()).max(5).optional().describe('Paths of files in the project to attach: pictures, PDF, Word, Excel, ZIP or any text, such as a log. Each up to 10 MB. Needs a key with the permission admin'),
   account: z.boolean().optional().describe('true: it is about the account, such as a charge. Support may then answer with facts, and changes nothing. Needs a key with the permission admin'),
 }
 const WHO = 'Any key gets general help. A key with the permission admin also gets facts about the account; without it the answer is one link where the user allows it once.'
@@ -21,7 +21,7 @@ const nextFor = (t: Thread): string => {
   if (t.closed_as) return 'Tell the user what the note says.'
   if (!t.answered) return `No answer yet. Most come within a few minutes: call blink_support_get with ticketId "${t.id}" later, and go on with something else until then.`
   const last = t.messages.at(-1)
-  return `Tell the user what support says.${last && t.status !== 'closed' ? ` When they say it is solved: blink_support_solve with seen: "${last.id}".` : ''}`
+  return `Tell the user what support says.${t.about_account === false ? ' It is general help: for facts about the account, such as a charge, reply with account: true.' : ''}${last && t.status !== 'closed' ? ` When they say it is solved: blink_support_solve with seen: "${last.id}".` : ''}`
 }
 
 /** The ticket, and what to do with it. What a key doesn't get is said, so nobody waits for it. */

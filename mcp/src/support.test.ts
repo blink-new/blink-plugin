@@ -78,6 +78,8 @@ describe('with the permission admin', () => {
   beforeEach(() => {
     writeFileSync(path.join(dir, 'shot.png'), 'picture')
     writeFileSync(path.join(dir, '.env'), 'KEY=1')
+    writeFileSync(path.join(dir, 'app.bin'), Buffer.from([1, 0, 2]))
+    writeFileSync(path.join(dir, 'deploy.log'), 'text ✓')
     reply = { ticket: thread }
     replies['POST /api/v1/support/uploads'] = { body: { upload: { url: 'https://store.example/put', method: 'PUT', headers: { 'content-type': 'image/png' } }, attachment } }
   })
@@ -95,10 +97,17 @@ describe('with the permission admin', () => {
     const open = (file: string) => call('blink_support_open', { subject: 'x', message: 'y', files: ['shot.png', file] })
     await expect(open('.env')).rejects.toMatchObject({ code: 'HIDDEN_FILE' })
     await expect(open('/etc/hosts')).rejects.toMatchObject({ code: 'OUTSIDE_PROJECT' })
+    await expect(open('app.bin')).rejects.toMatchObject({ code: 'FILE_NOT_TAKEN' })
     expect(sent).toEqual([])
     replies['PUT /put'] = { status: 403 }
     await expect(open('shot.png')).rejects.toThrow('the message was not sent either')
     expect(sent.some((s) => s.path === TICKETS)).toBe(false)
+  })
+
+  it('a log goes as plain text, with its size in bytes; general help is called that', async () => {
+    reply = { ticket: { ...thread, answered: true, about_account: false } }
+    expect((await call('blink_support_open', { subject: 'x', message: 'y', files: ['deploy.log'] })).next).toContain('general help')
+    expect(sent[0]!.body).toMatchObject({ filename: 'deploy.log', content_type: 'text/plain', size: 8 })
   })
 
   it('gives the user the page for a question that only they can ask, and nothing to wait for', async () => {
