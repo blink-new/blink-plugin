@@ -27,16 +27,41 @@ function filesOf(folder: string, project: string) {
 }
 
 /**
- * A finished site that waits for the user to choose a plan. Its build is stored, and paying puts it live by itself, so the
- * usual "call this tool again" would send it all once more.
+ * A finished site that waits for the user to choose a plan: good news with one link, never an error. Paying puts it live by
+ * itself, so the usual "call this tool again" would only send it all once more. blink_go_live_status takes its place.
  */
-function readyToGoLive(error: unknown) {
+function readyToGoLive(error: unknown, projectId: string) {
   const asked = error instanceof ApiError && error.code === 'READY_TO_GO_LIVE' ? needsPersonResult(error) : null
   if (!asked) return null
-  const { deployment_id, url, public_address } = (error as ApiError).body ?? {}
+  const { error: news, deployment_id, url: preview, public_address } = (error as ApiError).body ?? {}
   return {
-    status: 'ready_to_go_live', deployment_id, preview_url: url, public_address, ...asked,
-    next: `Show the user the link and the preview now. The build is stored and goes live by itself once they are done: do not deploy it again. blink_needs_person_status${asked.needs_person.id ? ` with id "${asked.needs_person.id}"` : ''} says when. The site is then at public_address, and blink_deployments shows it as current_production.`,
+    status: 'ready_to_go_live', ...(deployment_id !== undefined && { deployment_id }), public_address, preview_url: preview, needs_person: asked.needs_person,
+    tell_the_user: `${news}\nGo live: ${asked.needs_person.url}\nLook at it first, as a member of the project: ${preview}`,
+    next: `Show the user both links now. The site goes live by itself once they are done, so do not send it again. Then call blink_go_live_status with projectId "${projectId}" and waitSeconds: 50.`,
+  }
+}
+
+/** Runs what puts a site live. One that waits for a plan is an answer, not a failure. */
+async function orReady<T>(projectId: string, run: () => Promise<T>) {
+  try { return await run() } catch (error) {
+    const ready = readyToGoLive(error, projectId)
+    if (!ready) throw error
+    return ready
+  }
+}
+
+const POLL_MS = 3_000, MOST_SECONDS = 50
+interface GoLive { live: string | null; going?: boolean; problem?: string | null; needs_plan?: boolean }
+
+/** Clients end a tool call after a minute, so it never waits longer than that. */
+async function goLiveStatus(projectId: string, waitSeconds = 0) {
+  const until = Date.now() + Math.min(waitSeconds, MOST_SECONDS) * 1000
+  for (;;) {
+    const now = await appRequest(at`/api/project/${projectId}/go-live`) as GoLive
+    if (now.live) return { ...now, next: 'It is live: tell the user the address in live.' }
+    if (now.problem) return { ...now, next: 'Tell the user what the problem says.' }
+    if (Date.now() + POLL_MS > until) return { ...now, next: now.needs_plan ? 'The user has not chosen a plan yet. Ask again in a while, or go on with something else.' : 'It is not live yet. Ask again in a while.' }
+    await new Promise((done) => setTimeout(done, POLL_MS))
   }
 }
 
@@ -54,16 +79,16 @@ export const deployTools = {
       const { files, skipped } = filesOf(folder, project)
       const commit = await gitDeployInfo(folder)
       const told = { folder, files: files.length, ...(skipped.length && { skipped }) }
-      let result
-      try { result = await sendBuild(appRequest, input.projectId, files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git }) } catch (error) {
-        const waiting = readyToGoLive(error)
-        if (!waiting) throw error
-        return { ...waiting, ...told }
-      }
+      const result = await orReady(input.projectId, () => sendBuild(appRequest, input.projectId, files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git }))
       // Blink says so by the header that skips the notice: this project has no owner yet.
       const signup = result.open_without_notice ? readSignups()[input.projectId] : undefined
       return { ...result, ...(signup && !signup.claimed && bothLinks(signup, String(result.url))), ...told }
     },
+  },
+  blink_go_live_status: {
+    description: 'Whether a site that waited for a plan is live now, and at which address. Call it after blink_deploy or blink_promote answered ready_to_go_live and you showed the user the link. Nothing is sent again.',
+    inputSchema: z.strictObject({ projectId: z.string(), waitSeconds: z.number().min(0).max(MOST_SECONDS).optional().describe('How long to wait for the user') }),
+    execute: async ({ projectId, waitSeconds }: { projectId: string; waitSeconds?: number }) => goLiveStatus(projectId, waitSeconds),
   },
   blink_deployments: {
     description: 'List past deployments of the site, newest first: name, commit, status, whether Blink still has the files (files_kept). current_production is what the live address shows. With deploymentId, one deployment with its whole error.',
@@ -84,13 +109,14 @@ export const deployTools = {
     },
   },
   blink_promote: {
-    description: "Make the project's newest preview the live site, with the files as they are and without a build. The database and the backend stay as they are.",
+    description: "Make the project's newest preview the live site, with the files as they are and without a build. The database and the backend stay as they are. Like blink_deploy it can answer ready_to_go_live.",
     inputSchema: z.strictObject({ projectId: z.string(), deploymentId: deploymentId.describe('Default: the newest finished preview. No older one can be made live') }),
     execute: async ({ projectId, deploymentId: id }: { projectId: string; deploymentId?: string }) => {
       const deployment = id ? await one(projectId, id) : newestPreview(await list(projectId, 100))
       if (!deployment) throw new Error('There is no preview to make live. Send one with blink_deploy.')
       if (isLiveDeploy(deployment)) throw new Error(`${deployment.id} is a production deployment. Go back to it with blink_rollback.`)
-      return { promoted: true, ...(await goLive(projectId, deployment.id, 'promote')), deployment }
+      const done = await orReady(projectId, () => goLive(projectId, deployment.id, 'promote'))
+      return { promoted: done.status !== 'ready_to_go_live', ...done, deployment }
     },
   },
 }

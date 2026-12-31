@@ -80,7 +80,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (256)
+## Tools (257)
 
 ### Guides
 
@@ -197,6 +197,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 ### Deploys
 - `blink_deploy` — Send a built folder of your project to a preview or the live address
 - `blink_deployments` — List past deployments, or read one with its whole error
+- `blink_go_live_status` — Whether a site that waited for a plan is live now
 - `blink_rollback` — Put an earlier production deployment live again, without a build
 - `blink_promote` — Make the newest preview live, without a build
 
