@@ -20,8 +20,8 @@ askRootsWith(async () => {
   return (await server.server.listRoots(undefined, { timeout: 5000 })).roots.map((root) => root.uri)
 })
 
-refuseUnknownFields()
 for (const [name, tool] of Object.entries(allTools)) {
+  refuseUnknownFields(tool.inputSchema as z.ZodType)
   // The schema whole, not its shape: from a shape the SDK makes one that drops what it doesn't know.
   server.registerTool(name, { description: tool.description, inputSchema: tool.inputSchema as z.ZodType }, async (input: unknown) => {
     try {
