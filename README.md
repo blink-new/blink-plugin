@@ -4,7 +4,7 @@
 
 This plugin teaches your coding agent to use Blink Cloud and gives it the tools: a database, sign-in, files, a backend, jobs, custom domains and hosting for any codebase, without leaving your editor.
 
-[Blink Cloud](https://cloud.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) · [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
+[Blink Cloud](https://cloud.blink.new) · [Documentation](https://cloud.blink.new/docs) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) · [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
 
 ## What You Get
 
@@ -139,7 +139,7 @@ See [@blinkdotnew/cli on npm](https://www.npmjs.com/package/@blinkdotnew/cli).
 ## Links
 
 - [Blink Cloud](https://cloud.blink.new) — Sign up and open the console
-- [Documentation](https://blink.new/docs/cloud)
+- [Documentation](https://cloud.blink.new/docs)
 - [MCP Package](https://www.npmjs.com/package/@blinkdotnew/mcp)
 - [CLI Package](https://www.npmjs.com/package/@blinkdotnew/cli)
 - [SDK Package](https://www.npmjs.com/package/@blinkdotnew/sdk)

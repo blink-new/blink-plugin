@@ -33,7 +33,7 @@ async function endKey(key: string): Promise<boolean> {
 const PROFILE = ['name', 'username', 'bio', 'location', 'website', 'photo_url'] as const
 const profile = {
   name: z.string().min(1).optional(),
-  username: z.string().min(1).optional().describe('blink.new/u/<username>'),
+  username: z.string().min(1).optional().describe('A short name, unique on Blink'),
   bio: z.string().optional(), location: z.string().optional(), website: z.string().optional(),
   photo_url: z.string().optional().describe('A picture at Blink, Google or GitHub'),
 }

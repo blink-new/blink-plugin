@@ -63,7 +63,7 @@ export const workspacePeopleTools = {
     },
   },
   blink_workspace_update: {
-    description: `Rename the workspace, change its address (blink.new/w/<slug>) or its logo. ${NEEDS_ADMIN}`,
+    description: `Rename the workspace, change its short name (slug) or its logo. ${NEEDS_ADMIN}`,
     inputSchema: z.object({ workspaceId, name: z.string().optional(), slug: z.string().optional(), logoFile: z.string().optional().describe('Path of a PNG, JPEG or WebP in the project, or "none" to remove the logo') }),
     execute: async (input: { workspaceId?: string; name?: string; slug?: string; logoFile?: string }) => {
       const { name, slug, logoFile } = input

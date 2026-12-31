@@ -4,7 +4,7 @@
 
 This server gives your AI coding agent direct access to production-grade cloud infrastructure — SQL databases, user authentication, file storage, serverless backends, task queues, custom domains, and hosting — without requiring you to configure infrastructure or deal with DevOps.
 
-[Website](https://cloud.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
+[Website](https://cloud.blink.new) · [Documentation](https://cloud.blink.new/docs) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
 
 ## Why Blink
 
@@ -425,7 +425,7 @@ Backend is TypeScript/JavaScript only (Hono).
 ## Links
 
 - [Blink Cloud](https://cloud.blink.new) — Sign up and open the console
-- [Documentation](https://blink.new/docs/cloud)
+- [Documentation](https://cloud.blink.new/docs)
 - [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) — Terminal companion
 - [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) — Client-side SDK
 
