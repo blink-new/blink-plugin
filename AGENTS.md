@@ -1,13 +1,13 @@
 # AGENTS.md — blink-plugin
 
-Blink plugin for Cursor, Claude Code, and Codex. Build and host full-stack apps with managed database, auth, storage, backend, queue, and custom domains.
+Blink plugin for Grok Build (formerly Cursor), Claude Code, and Codex. Build and host full-stack apps with managed database, auth, storage, backend, queue, and custom domains.
 
 **Public repo**: [github.com/blink-new/blink-plugin](https://github.com/blink-new/blink-plugin)
 
 ## Structure
 
 ```
-.cursor-plugin/plugin.json    Cursor manifest (skills + rules + MCP)
+.cursor-plugin/plugin.json    Grok Build manifest, formerly Cursor (skills + rules + MCP)
 .claude-plugin/plugin.json    Claude Code manifest (skills + MCP; `agents/` is found by itself, and naming it breaks the install)
 .claude-plugin/marketplace.json  Lets Claude Code and Codex install the plugin straight from this repo
 .codex-plugin/plugin.json     Codex manifest (skills + MCP)
@@ -22,8 +22,8 @@ mcp/                          MCP server npm package (@blinkdotnew/mcp)
 skills/                       1 SKILL.md file: when to use Blink, and how to load a guide (see Skills)
 mcp/guides/                   The guides of the blink CLI, copied from npm. Never edit them here (see Guides)
 scripts/                      sync-guides.mjs (see Guides)
-agents/                       4 agent personas (Claude Code subagents, also works in Cursor)
-rules/                        Persistent coding rules (.mdc for Cursor)
+agents/                       4 agent personas (Claude Code subagents, also works in Grok Build)
+rules/                        Persistent coding rules (.mdc for Grok Build)
 .claude/rules/                Same rules as .md for Claude Code
 assets/                       logo.svg
 ```
@@ -161,6 +161,6 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 
 ## Marketplace Submission
 
-- **Cursor**: Submit repo URL at [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish)
+- **Grok Build (formerly Cursor)**: Submit repo URL at [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish)
 - **Claude Code**: Submit at [claude.ai/settings/plugins/submit](https://claude.ai/settings/plugins/submit)
 - **Codex**: Submit to official Codex plugin directory (coming soon)

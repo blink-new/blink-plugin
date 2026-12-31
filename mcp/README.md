@@ -36,9 +36,9 @@ The server tells your agent to call `blink_guide` before it starts, so you don't
 
 Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again; within an hour after the claim it says who claimed the project and picks up the new key, which ends after 30 days. How it works: https://blink.new/auth.md
 
-## Use with Cursor
+## Use with Grok Build (formerly Cursor)
 
-Add to your Cursor settings or project `mcp.json`:
+Add to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in your project. The app and `grok` in the terminal both read these files:
 
 ```json
 {

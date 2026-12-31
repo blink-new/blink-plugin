@@ -1,4 +1,4 @@
-# Blink Cloud for Cursor, Claude Code, and Codex
+# Blink Cloud for Grok Build (formerly Cursor), Claude Code, and Codex
 
 **The agentic cloud.** Your agent writes the app. Blink Cloud runs it.
 
@@ -48,7 +48,7 @@ codex plugin marketplace add blink-new/blink-plugin
 codex plugin add blink@blink
 ```
 
-**Cursor**: install from the Cursor Marketplace, or add this to `.cursor/mcp.json` in your project:
+**Grok Build (formerly Cursor)**: install from its marketplace, or add this to `.cursor/mcp.json` in your project. The app and `grok` in the terminal both read that file:
 
 ```json
 {
@@ -82,7 +82,7 @@ The guides themselves are not copied onto your computer, where they would go out
 
 ### Agents (4)
 
-Specialized subagents that can be delegated to for focused work (Claude Code + Cursor):
+Specialized subagents that can be delegated to for focused work (Claude Code + Grok Build):
 
 - **full-stack-builder** — Builds complete apps end-to-end on Blink
 - **frontend-developer** — UI components, layouts, styling, routing
