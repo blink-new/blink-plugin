@@ -33,9 +33,9 @@ function filesOf(folder: string, project: string) {
 function readyToGoLive(error: unknown, projectId: string) {
   const asked = error instanceof ApiError && error.code === 'READY_TO_GO_LIVE' ? needsPersonResult(error) : null
   if (!asked) return null
-  const { error: news, deployment_id, url: preview, public_address } = (error as ApiError).body ?? {}
+  const { error: news, name, deployment_id, url: preview, public_address } = (error as ApiError).body ?? {}
   return {
-    status: 'ready_to_go_live', ...(deployment_id !== undefined && { deployment_id }), public_address, preview_url: preview, needs_person: asked.needs_person,
+    status: 'ready_to_go_live', ...(name !== undefined && { name }), ...(deployment_id !== undefined && { deployment_id }), public_address, preview_url: preview, needs_person: asked.needs_person,
     tell_the_user: `${news}\nGo live: ${asked.needs_person.url}\nLook at it first, as a member of the project: ${preview}`,
     next: `Show the user both links now. The site goes live by itself once they are done, so do not send it again. Then call blink_go_live_status with projectId "${projectId}" and waitSeconds: 50.`,
   }
@@ -51,7 +51,13 @@ async function orReady<T>(projectId: string, run: () => Promise<T>) {
 }
 
 const POLL_MS = 3_000, MOST_SECONDS = 50
-interface GoLive { live: string | null; going?: boolean; problem?: string | null; needs_plan?: boolean }
+/** `empty`: nothing was deployed. `ready`: it waits for a plan. `going`: paid, and on its way. */
+interface GoLive { live: string | null; state?: 'empty' | 'ready' | 'going' | 'live'; problem?: string | null }
+const NOT_YET: Record<string, string> = {
+  empty: 'Nothing was deployed yet. Send the build with blink_deploy.',
+  ready: 'The user has not chosen a plan yet. Ask again in a while, or go on with something else. Do not send the build again.',
+  going: 'It is going live now. Ask again in a moment, and do not send the build again.',
+}
 
 /** Clients end a tool call after a minute, so it never waits longer than that. */
 async function goLiveStatus(projectId: string, waitSeconds = 0) {
@@ -60,14 +66,14 @@ async function goLiveStatus(projectId: string, waitSeconds = 0) {
     const now = await appRequest(at`/api/project/${projectId}/go-live`) as GoLive
     if (now.live) return { ...now, next: 'It is live: tell the user the address in live.' }
     if (now.problem) return { ...now, next: 'Tell the user what the problem says.' }
-    if (Date.now() + POLL_MS > until) return { ...now, next: now.needs_plan ? 'The user has not chosen a plan yet. Ask again in a while, or go on with something else.' : 'It is not live yet. Ask again in a while.' }
+    if (now.state === 'empty' || Date.now() + POLL_MS > until) return { ...now, next: NOT_YET[now.state ?? 'ready'] ?? NOT_YET.ready }
     await new Promise((done) => setTimeout(done, POLL_MS))
   }
 }
 
 export const deployTools = {
   blink_deploy: {
-    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. With production: true it goes live for everyone, which needs the Starter plan or higher: tell the user what that costs before you use it on Free. Without the plan the build is stored and the answer is ready_to_go_live with one link for the user; it is no error, and nothing has to be deployed again. A site that was live on Free before January 2, 2027 stays live and is updated as before. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
+    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. When the answer has a note, tell the user that too. With production: true it goes live for everyone, which needs the Starter plan or higher: tell the user what that costs before you use it on Free. Without the plan the build is stored and the answer is ready_to_go_live with one link for the user; it is no error, and nothing has to be deployed again. A site that was live on Free before January 2, 2027 stays live and is updated as before. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
     inputSchema: z.strictObject({
       projectId: z.string(),
       folder: z.string().optional().describe('The build output, such as ./dist. Default: the only one of dist, build and out in the project'),

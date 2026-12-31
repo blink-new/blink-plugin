@@ -64,18 +64,24 @@ describe('blink_deploy', () => {
   })
 
   const READY = {
-    status: 'ready_to_go_live', code: 'READY_TO_GO_LIVE', deployment_id: 'dep-7', url: 'https://shop.blinkusercontent.com', public_address: 'https://shop.blinkpowered.com',
+    status: 'ready_to_go_live', code: 'READY_TO_GO_LIVE', name: 'Shop', deployment_id: 'dep-7', url: 'https://shop.blinkusercontent.com', public_address: 'https://shop.blinkpowered.com',
     error: 'Shop is ready to go live at https://shop.blinkpowered.com.', hint: 'x', needs_person: { id: 'np1.live', url: `https://cloud.blink.new/go-live/${APP}`, why: 'Picks a plan.', expires_at: null },
   }
 
   it('a site that waits for a plan is good news with both links, and is never sent again', async () => {
     replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: READY }
     const answer = await call('blink_deploy', { production: true })
-    expect(answer).toMatchObject({ status: 'ready_to_go_live', deployment_id: 'dep-7', preview_url: READY.url, public_address: READY.public_address, needs_person: READY.needs_person, files: 1 })
+    expect(answer).toMatchObject({ status: 'ready_to_go_live', name: 'Shop', deployment_id: 'dep-7', preview_url: READY.url, public_address: READY.public_address, needs_person: READY.needs_person, files: 1 })
     expect(answer.tell_the_user).toMatch(/^Shop is ready to go live[^\n]*\nGo live: https:\/\/cloud\.blink\.new\/go-live\/.*\n.*https:\/\/shop\.blinkusercontent\.com$/)
     expect(answer.next).toContain('do not send it again')
     expect(answer.next).toContain('blink_go_live_status')
     expect(JSON.stringify(answer)).not.toMatch(/call this tool again|blink_needs_person_status/)
+  })
+
+  it('passes on what Blink says of who can open a preview', async () => {
+    const note = 'Only you and the people in the project can open this preview. To show it to everyone: https://cloud.blink.new/go-live/shop'
+    replies[`POST /api/project/${APP}/deploy`] = { body: { deployment_id: 'dep-1', url: 'https://p', status: 'deployed', note, go_live: 'https://cloud.blink.new/go-live/shop' } }
+    expect(await call('blink_deploy')).toMatchObject({ note, go_live: 'https://cloud.blink.new/go-live/shop' })
   })
 
   it('promote says the same, and that nothing was promoted yet', async () => {
@@ -87,11 +93,15 @@ describe('blink_deploy', () => {
 
   it('says when it is live, and what stands in the way', async () => {
     const path = `GET /api/project/${APP}/go-live`
-    replies[path] = { body: { live: null, needs_plan: true, going: false, problem: null } }
+    replies[path] = { body: { live: null, state: 'ready', needs_plan: true, problem: null } }
     expect((await call('blink_go_live_status')).next).toContain('has not chosen a plan yet')
-    replies[path] = { body: { live: null, needs_plan: false, going: false, problem: 'The safety check refused it.' } }
+    replies[path] = { body: { live: null, state: 'going', needs_plan: false, problem: null } }
+    expect((await call('blink_go_live_status')).next).toContain('It is going live now')
+    replies[path] = { body: { live: null, state: 'empty', needs_plan: true, problem: null } }
+    expect((await call('blink_go_live_status', { waitSeconds: 50 })).next).toContain('Nothing was deployed yet')
+    replies[path] = { body: { live: null, state: 'ready', needs_plan: false, problem: 'The safety check refused it.' } }
     expect((await call('blink_go_live_status', { waitSeconds: 50 })).next).toContain('what the problem says')
-    replies[path] = { body: { live: READY.public_address, needs_plan: false, going: false, problem: null } }
+    replies[path] = { body: { live: READY.public_address, state: 'live', needs_plan: false, problem: null } }
     expect(await call('blink_go_live_status', { waitSeconds: 50 })).toMatchObject({ live: READY.public_address, next: expect.stringContaining('It is live') })
     expect(sent.every((s) => s.method === 'GET')).toBe(true)
   })
