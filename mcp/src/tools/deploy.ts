@@ -7,6 +7,7 @@ import { bothLinks } from '../lib/two-links.js'
 import { collectBuildFiles } from '../shared/build-folder.js'
 import { gitDeployInfo } from '../shared/git-info.js'
 import { goBackCommands, isLiveDeploy, newestPreview, previousProduction, type Deployment, type DeploymentList } from '../shared/site-history.js'
+import { onItsWay, stoppedBy, type GoLive } from '../shared/site-launch.js'
 import { sendBuild } from '../shared/site-upload.js'
 import { at } from '../shared/api-path.js'
 
@@ -51,22 +52,27 @@ async function orReady<T>(projectId: string, run: () => Promise<T>) {
 }
 
 const POLL_MS = 3_000, MOST_SECONDS = 50
-/** `empty`: nothing was deployed. `ready`: it waits for a plan. `going`: paid, and on its way. */
-interface GoLive { live: string | null; state?: 'empty' | 'ready' | 'going' | 'live'; problem?: string | null }
-const NOT_YET: Record<string, string> = {
-  empty: 'Nothing was deployed yet. Send the build with blink_deploy.',
-  ready: 'The user has not chosen a plan yet. Ask again in a while, or go on with something else. Do not send the build again.',
-  going: 'It is going live now. Ask again in a moment, and do not send the build again.',
+const stopped = (now: GoLive) => stoppedBy(now, 'blink_deploy and production: true')
+
+/** Only `state` says that it is done: `live` is filled too while an older version is public. */
+function nextOf(now: GoLive): string {
+  const stop = stopped(now)
+  if (stop) return `${stop.says} Tell the user so. ${stop.next}`
+  if (now.state === 'live') return 'It is live: tell the user the address in live.'
+  if (now.state === 'empty') return 'Nothing was deployed yet. Send the build with blink_deploy.'
+  if (now.state !== 'ready') return `${onItsWay(now)} Tell the user so, ask again in a moment, and do not send the build again.`
+  const older = now.live ? ' Until then the address in live shows the older version.' : ''
+  if (!now.needs_plan) return `The plan is there, and one click is left: the user opens the same link and presses "Go live".${older}`
+  return `The user has not chosen a plan yet. Ask again in a while, or go on with something else. Do not send the build again.${older}`
 }
 
 /** Clients end a tool call after a minute, so it never waits longer than that. */
 async function goLiveStatus(projectId: string, waitSeconds = 0) {
   const until = Date.now() + Math.min(waitSeconds, MOST_SECONDS) * 1000
   for (;;) {
-    const now = await appRequest(at`/api/project/${projectId}/go-live`) as GoLive
-    if (now.live) return { ...now, next: 'It is live: tell the user the address in live.' }
-    if (now.problem) return { ...now, next: 'Tell the user what the problem says.' }
-    if (now.state === 'empty' || Date.now() + POLL_MS > until) return { ...now, next: NOT_YET[now.state ?? 'ready'] ?? NOT_YET.ready }
+    // `preview` stays out: its address carries a token that opens the members' preview, made for the console's own page.
+    const { preview: _, ...now } = await appRequest(at`/api/project/${projectId}/go-live`) as GoLive & { preview?: unknown }
+    if (['live', 'empty'].includes(now.state) || stopped(now) || Date.now() + POLL_MS > until) return { ...now, next: nextOf(now) }
     await new Promise((done) => setTimeout(done, POLL_MS))
   }
 }

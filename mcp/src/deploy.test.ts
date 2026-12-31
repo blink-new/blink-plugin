@@ -91,19 +91,33 @@ describe('blink_deploy', () => {
     expect(await call('blink_promote', { deploymentId: 'dep-p' })).toMatchObject({ promoted: false, status: 'ready_to_go_live', needs_person: READY.needs_person })
   })
 
-  it('says when it is live, and what stands in the way', async () => {
-    const path = `GET /api/project/${APP}/go-live`
-    replies[path] = { body: { live: null, state: 'ready', needs_plan: true, problem: null } }
-    expect((await call('blink_go_live_status')).next).toContain('has not chosen a plan yet')
-    replies[path] = { body: { live: null, state: 'going', needs_plan: false, problem: null } }
-    expect((await call('blink_go_live_status')).next).toContain('It is going live now')
-    replies[path] = { body: { live: null, state: 'empty', needs_plan: true, problem: null } }
-    expect((await call('blink_go_live_status', { waitSeconds: 50 })).next).toContain('Nothing was deployed yet')
-    replies[path] = { body: { live: null, state: 'ready', needs_plan: false, problem: 'The safety check refused it.' } }
-    expect((await call('blink_go_live_status', { waitSeconds: 50 })).next).toContain('what the problem says')
-    replies[path] = { body: { live: READY.public_address, state: 'live', needs_plan: false, problem: null } }
-    expect(await call('blink_go_live_status', { waitSeconds: 50 })).toMatchObject({ live: READY.public_address, next: expect.stringContaining('It is live') })
-    expect(sent.every((s) => s.method === 'GET')).toBe(true)
+  it.each([
+    ['nobody has paid yet', { state: 'ready' }, /has not chosen a plan yet/],
+    ['a newer version waits while an older one is live', { state: 'ready', live: READY.public_address }, /has not chosen a plan yet.*the older version/],
+    ['the plan came by another way', { state: 'ready', needs_plan: false }, /one click is left.*"Go live"\.$/],
+    ['the payment is being confirmed', { state: 'confirming' }, /^The payment is being confirmed.*do not send the build again/],
+    ['it is on its way', { state: 'going', needs_plan: false }, /^It is paid, and the site is going live/],
+    ['Blink failed and tries again', { state: 'going', needs_plan: false, problem: 'failed' }, /went wrong on Blink's side. Blink keeps trying/],
+  ])('says how far it is: %s', async (_, now, next) => {
+    replies[`GET /api/project/${APP}/go-live`] = { body: { live: null, needs_plan: true, problem: null, ...now } }
+    const answer = await call('blink_go_live_status')
+    expect(answer).toMatchObject({ state: now.state })
+    expect(answer.next).toMatch(next)
+    expect(answer.next).not.toContain('It is live')
+    if (now.state !== 'ready' || now.needs_plan === false) expect(answer.next).not.toContain('chosen a plan')
+  })
+
+  it.each([
+    ['it is live', { state: 'live', live: READY.public_address, needs_plan: false }, /^It is live/],
+    ['nothing was deployed', { state: 'empty' }, /^Nothing was deployed yet/],
+    ['the safety check stopped it', { state: 'going', needs_plan: false, problem: 'refused' }, /safety check stopped this site.*Don't deploy it again/],
+    ['the build is gone', { state: 'going', needs_plan: false, problem: 'files_gone' }, /is gone\. Send it once more with blink_deploy and production: true/],
+  ])('waits no longer when %s', async (_, now, next) => {
+    replies[`GET /api/project/${APP}/go-live`] = { body: { live: null, needs_plan: true, problem: null, preview: { id: 'dep-7', url: `${READY.url}?__bpt=token` }, ...now } }
+    const answer = await call('blink_go_live_status', { waitSeconds: 50 })
+    expect(answer.next).toMatch(next)
+    expect(JSON.stringify(answer)).not.toContain('__bpt')
+    expect(sent.map((s) => s.method)).toEqual(['GET'])
   })
 
   it('never uploads secrets, dotfiles, git or packages, and names what it left out', async () => {
