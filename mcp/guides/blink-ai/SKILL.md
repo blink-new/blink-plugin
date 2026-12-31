@@ -208,6 +208,17 @@ blink ai apps                                     # apps that run AI at your cos
 
 Anyone in the workspace reads the rules and labels. Changing them, and everything about exports, takes an owner or admin and a key with the `admin` permission. Without it the command prints a link and exits with 9: show the user the link, then run the same command again. `--budget none` and `--allow-models any` lift a rule. Letting a new app in is always a person's step.
 
+**Four limits, and each stops something else.** Ask the user which cost they mean before you set one:
+
+| Limit | What it stops |
+|---|---|
+| `blink ai rules set --budget 200` | AI calls with any key of the workspace, all together, in a month |
+| `blink api-keys create "CI" --limit 20` | AI calls with this one key |
+| `blink security set --daily-ai-credits 20` | AI in the app for one of its users, in a day |
+| `blink credits reload on --max-monthly 100` | Only the automatic charges to the card: calls go on while there are credits |
+
+None of them stops phone calls, email or web data.
+
 ## The web, from a terminal
 
 ```bash

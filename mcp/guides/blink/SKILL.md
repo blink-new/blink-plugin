@@ -3,7 +3,7 @@ name: blink
 description: Start here for any Blink Cloud task (blink.new). How to connect with the CLI, the MCP server or the SDK, which key goes where, what to do when a call fails or needs a person, and which guide covers database, auth, storage, AI, backend, queue, deploy or domains. Use when a project uses @blinkdotnew/sdk, the blink CLI, a blnk_ key or core.blink.new.
 metadata:
   short: "Connect, keys, errors, claims (start here)"
-  commands: "init claim link unlink status open use login logout whoami project workspace account keys api-keys credits usage feedback support skills agent"
+  commands: "init claim link unlink status open use login logout whoami project workspace account keys api-keys credits usage feedback support skills agent code"
 ---
 
 # Blink Cloud

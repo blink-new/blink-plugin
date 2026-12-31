@@ -35,7 +35,7 @@ blink connector accounts                 # Every account with its ID, and what i
 blink connector on gmail                 # Let this project's code use it
 blink connector off gmail                # Refuse its calls again; the account stays connected
 blink connector default gmail ada@acme.com   # The account a call gets that names none
-blink connector disconnect gmail ada@acme.com --yes   # Ends it for every project of the workspace
+blink connector disconnect gmail ada@acme.com --yes   # Ends it for every project and AI agent of the workspace
 ```
 
 `connect` works for every service, also for GitHub, Linear and Jira. **Only a person can sign in at the service.** As an agent you get exit code 9 and the link in `error.needs_person.url`: show the whole link to the user, and run the same command again when they say it is done. The link opens a page of Blink that names the service, the project and the key that asked; its button goes on to the service. It then says which account came. `--besides ada@acme.com` asks for one more account.

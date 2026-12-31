@@ -37,7 +37,7 @@ blink rollback <deployment_id>     # ...or this one
 blink promote                      # make the newest preview live, without a build
 ```
 
-Both change the live site within a minute. The database and the backend stay as they are, so check that the older site still fits them. To undo a rollback, roll back to the newer deploy.
+Both change the live site within a minute. **Site and backend go back separately:** the database and the backend stay as they are, so check that the older site still fits them. To take the backend back too: `blink backend deploys`, then `blink backend redeploy <deploy_id>`. To undo a rollback, roll back to the newer deploy.
 
 Blink keeps the files of the last 10 production deploys, up to 1 GB. For an older one `blink rollback` changes nothing and prints the commands to deploy its code again (with `--json`: `"rolled_back": false` and `commands`). Run them.
 
