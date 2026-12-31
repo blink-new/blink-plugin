@@ -80,7 +80,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (254)
+## Tools (255)
 
 ### Guides
 
@@ -100,10 +100,11 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
 
 ### Support
-- `blink_support_open` — Ask Blink support. You get each answer by email too
-- `blink_support_list` — The tickets your agents opened
+- `blink_support_open` — Ask Blink support, with files and about a charge too. You get each answer by email as well
+- `blink_support_list` — The tickets your agents opened, or yours too
 - `blink_support_get` — A ticket and its answers
 - `blink_support_reply` — Write again on a ticket
+- `blink_support_solve` — Close a ticket that is solved
 ### API keys
 - `blink_api_key_list` — What each key may do, its limits, what it spent, and what stops it
 - `blink_api_key_log` — What a key did with its permissions, and what it was refused
