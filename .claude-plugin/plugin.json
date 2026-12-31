@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "description": "Build and host full-stack apps with managed database, auth, storage, backend, queue, and custom domains — all from your editor.",
   "author": { "name": "Blink", "email": "kai@blink.new" },
-  "homepage": "https://developers.blink.new",
+  "homepage": "https://cloud.blink.new",
   "repository": "https://github.com/blink-new/blink-plugin",
   "license": "MIT",
   "skills": "./skills/",

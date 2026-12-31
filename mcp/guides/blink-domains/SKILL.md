@@ -42,7 +42,7 @@ The certificate comes by itself once the DNS is right. That is usually minutes, 
 ## Buy a domain
 
 ```bash
-blink domains search myapp            # what is free, and its price
+blink domains search myapp.com        # is it free, what it costs, and myapp under other endings
 blink domains buy myapp.com           # the price; at a terminal it asks, then buys
 blink domains buy myapp.com --yes --max-price 14.30 --connect --wait   # buys it and points it at the project
 ```

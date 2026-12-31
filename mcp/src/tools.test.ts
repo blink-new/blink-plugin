@@ -298,6 +298,30 @@ describe('sign-in methods', () => {
     expect(JSON.stringify(answer)).not.toContain('hush')
   })
 
+  it('own credentials: the tenant of a Microsoft app is sent when it is named, also an empty one', async () => {
+    const app = { projectId: APP, provider: 'microsoft', clientId: 'ms' }
+    for (const tenant of [{ tenantId: 'acme.com' }, { tenantId: '' }, {}]) await call('blink_auth_credentials_set', { ...app, ...tenant })
+    const body = { provider: 'microsoft', client_id: 'ms' }
+    expect(changes().map((s) => s.body)).toEqual([{ ...body, tenant_id: 'acme.com' }, { ...body, tenant_id: '' }, body])
+  })
+
+  it.each(['google', 'github', 'microsoft', 'apple'])('own credentials: %s says that it is off and how to turn it on, and nothing when it is on or unknown', async (provider) => {
+    const app = provider === 'apple' ? { serviceId: 's', teamId: 'T', keyId: 'K', secret: 'p8' } : { clientId: 'x', secret: 'y' }
+    const save = (setting: unknown, status = 200) => {
+      replies[`GET ${AUTH}`] = { status, body: { auth: { providers: { [provider]: setting } } } }
+      return call('blink_auth_credentials_set', { projectId: APP, provider, ...app })
+    }
+    const off = await save({ client_id: 'x', has_secret: true, disabled: true })
+    expect(off).toMatchObject({ success: true, enabled: false })
+    expect(off.next).toEndWith(`Sign-in with ${provider} is off. Turn it on: blink_auth_set_config with {"projectId":"${APP}","provider":"${provider}","enabled":true}.`)
+    for (const answer of [await save({ client_id: 'x', has_secret: true }), await save({ disabled: true }, 503)]) {
+      expect(answer).toMatchObject({ success: true, provider })
+      expect(answer).not.toHaveProperty('enabled')
+      expect(answer.next).not.toContain('is off')
+    }
+    expect(changes().every((s) => s.method === 'POST')).toBe(true)
+  })
+
   it.each([['/etc/hosts', 'OUTSIDE_PROJECT'], ['.env', 'HIDDEN_FILE'], ['nothing-here', 'FILE_NOT_FOUND']])('own credentials: %s is no file to take a secret from', async (secretFile, code) => {
     process.env.BLINK_PROJECT_DIR = mkdtempSync(join(tmpdir(), 'blink-mcp-'))
     writeFileSync(join(process.env.BLINK_PROJECT_DIR, '.env'), 'KEY=1\n')
@@ -383,13 +407,39 @@ describe('who may read and write', () => {
 
   it('a module, the daily AI limit and the rule for all tables change nothing else', async () => {
     await call('blink_security_set', { projectId: APP, module: 'db', requireAuth: true })
-    await call('blink_security_set', { projectId: APP, dailyAiCredits: 20 })
+    for (const dailyAiCredits of [20, 0]) await call('blink_security_set', { projectId: APP, dailyAiCredits })
     await call('blink_security_rls', { projectId: APP, mode: 'owner', ownerField: 'author_id' })
     expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
       { method: 'PATCH', body: { module: 'db', require_auth: true } },
       { method: 'PATCH', body: { ai_daily_credits_per_user: 20 } },
+      { method: 'PATCH', body: { ai_daily_credits_per_user: 0 } },
       { method: 'PATCH', body: { rls_mode: 'owner', owner_field: 'author_id' } },
     ])
+  })
+
+  it('a whole policy is looked at first, and saved only as it was shown', async () => {
+    const policy = { version: 1, defaults: { require_auth: true }, modules: { db: { tables: { posts: { read: 'public' } } } } }
+    const plan = { changes: [{ path: 'modules.db.tables.posts.read', from: null, to: 'public' }, { path: 'modules.ai.daily_credits_per_user', from: 20, to: null, means: 'the usual limit: 1,000 credits per person a day' }], opens: 'the table "posts"', version: 'v1', data_space_id: 'space-1' }
+    replies[`POST ${PATH}/plan`] = { body: plan }
+    const saves = () => changes().filter(({ method }) => method === 'PUT')
+
+    const shown = await call('blink_security_apply', { projectId: APP, policy }) as { plan: string }
+    expect(shown).toMatchObject({ saved: false, changes: plan.changes, people_without_an_account_then_reach: 'the table "posts"', next: expect.stringContaining('Show the user') })
+    // The version blink_security_get gives is no plan, so nobody skips the look with it.
+    for (const wrong of ['v1', '']) await expect(call('blink_security_apply', { projectId: APP, policy, plan: wrong })).rejects.toThrow('Nothing was changed')
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, version: 'v2' } }
+    await expect(call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).rejects.toThrow('Nothing was changed')
+    expect(saves()).toEqual([])
+
+    // The same changes in another order are the same plan.
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, changes: [...plan.changes].reverse() } }
+    replies[`PUT ${PATH}`] = { body: { success: true, version: 'v3' } }
+    expect(await call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).toMatchObject({ saved: true, version: 'v3' })
+    expect(saves()).toMatchObject([{ path: `${PATH}?data_space=space-1`, body: { policy, version: 'v1' } }])
+
+    replies[`POST ${PATH}/plan`] = { body: { ...plan, changes: [], opens: null } }
+    expect(await call('blink_security_apply', { projectId: APP, policy, plan: shown.plan })).toMatchObject({ saved: false, changes: [] })
+    expect(saves()).toHaveLength(1)
   })
 
   it('a table gets the side that is named', async () => {
@@ -432,7 +482,7 @@ describe('credits', () => {
 
   it('says where the balance is when the server does not send it', async () => {
     replies['GET /api/usage/summary'] = { body: { data: [] } }
-    expect(await call('blink_credits')).toMatchObject({ credits_left: null, see: 'https://developers.blink.new/usage' })
+    expect(await call('blink_credits')).toMatchObject({ credits_left: null, see: 'https://cloud.blink.new/usage' })
   })
 })
 

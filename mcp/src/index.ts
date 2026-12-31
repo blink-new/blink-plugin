@@ -9,7 +9,7 @@ import { allTools } from './tools/index.js'
 
 const server = new McpServer({
   name: 'blink',
-  version: '1.11.0',
+  version: '1.12.0',
 }, { instructions: instructions() })
 
 // A client that opened a project says which folder it is; one that can't leaves it to where this server was started.

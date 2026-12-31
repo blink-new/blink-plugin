@@ -15,6 +15,7 @@ mcp.json                      MCP server config (STDIO: npx @blinkdotnew/mcp)
 mcp/                          MCP server npm package (@blinkdotnew/mcp)
   src/index.ts                STDIO entry — registers all tools
   src/lib/api.ts              HTTP client (blink.new + core.blink.new)
+  src/lib/console.ts          Blink Cloud's address (cloud.blink.new), in no other file
   src/lib/login.ts            The key `blink login` saved
   src/tools/                  Tool definitions, one file per category; index.ts is the list of all
   src/*.test.ts               bun test; docs.test.ts keeps every count and tool name in the docs true
@@ -44,9 +45,9 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (239)
+## MCP Tools (254)
 
-46 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
+49 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
 | Category      | Tools                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,10 +61,10 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Backend       | `blink_backend_deploy`, `_status`, `_logs`, `_requests`, `_deploys`, `_redeploy`, `_download`, `_set`, `_domain` |
 | Watching      | `blink_logs`, `blink_analytics` |
 | Database      | `blink_db_query`, `_create`, `_schema`, `_table_change`, `_export`, `_restore`, `_kept`, `_import_csv`, `_staging`, `_staging_apply`, `_staging_copy_rows`, `_staging_delete` |
-| API keys      | `blink_api_key_list`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                                    |
+| API keys      | `blink_api_key_list`, `_log`, `_create`, `_update`, `_delete`, `_permission`, `_allow_network`                                            |
 | Data spaces   | `blink_data_space_list`, `_create`, `_connect`, `_disconnect`, `_rename`, `_delete`                                                       |
 | Auth          | `blink_auth_get_config`, `_set_config`                                                                                                    |
-| Connections   | `blink_auth_brand`, `blink_auth_credentials_set`, `_remove`, `blink_security_check`, `_table`, `_rls` |
+| Connections   | `blink_auth_brand`, `blink_auth_credentials_set`, `_remove`, `blink_security_check`, `_table`, `_rls`, `_apply` |
 | Connector accounts | `blink_connector_accounts`, `_connect`, `_switch`, `_disconnect` |
 | GitHub link   | `blink_github_link`, `_branch`, `_sync`, `_auto_push`, `_unlink` |
 | Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
@@ -73,6 +74,8 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Queue         | `blink_queue_enqueue`, `_schedule`, `_list`, `_stats`, `_cancel`, `_get`, `_rerun`, `_schedules`, `_schedule_run`, `_schedule_pause`, `_schedule_resume`, `_schedule_delete`, `_dlq`, `_dlq_retry`, `_dlq_delete`, `_create_queue`, `_list_queues`, `_delete_queue` |
 | Workspace people | `blink_workspace_members`, `_invite`, `_invitation`, `_invite_link`, `_member_change`, `_update`, `_hand_over`, `_leave`, `_delete` |
 | Workspace     | `blink_workspace_list`, `_create`, `_switch`, `blink_credits`, `blink_usage`, `blink_security_get`, `_set`, `blink_cors_get`, `_set` |
+| Balances      | `blink_credits_buy`, `blink_credits_reload`, `blink_ai_balance_add`, `blink_ai_balance_reload`, `blink_project_credits` |
+| Plan and billing | `blink_plan`, `_upgrade`, `_link`, `blink_billing_invoices`, `_purchases`, `_pay`, `_details`, `_cards` |
 | Storage       | `blink_storage_list`, `_upload`, `_download`, `_url`, `_move`, `_delete`                                                                  |
 | Realtime      | `blink_realtime_publish`, `_presence`, `_messages` |
 | RAG           | `blink_rag_search`, `_collections`, `_collection_create`, `_collection_delete`, `_documents`, `_upload`, `_document_delete`                                                                                                        |
@@ -125,6 +128,7 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 - **An error keeps everything** (`lib/answer.ts`): `structuredContent.error` holds `code`, `hint`, `fix`, `docs`, `request_id`, `retryable`, `status` and `details`. Let the `ApiError` through; a new `Error` around it loses them.
 - **A refusal with `needs_person`** (the page a person opens) becomes an ordinary answer there too, so no tool handles it. The agent shows the link and asks `blink_needs_person_status`.
 - **A tool that buys** spreads `purchaseInput` into its schema and buys only what `agreedPurchase` returns (`lib/purchase.ts`): the price first, then `confirm`, the price the user agreed to and the id from the first answer. Where the server compares the price itself (`max_price_usd`, as for domains), `agreed` does without a second quote, so a call that is repeated after it worked is answered with the purchase and not with "taken".
+- **A link that ends in a decision** (keeping the plan, or a card that was there already) takes `askedInput` and runs in `answeredBy(code, …)` (`lib/person.ts`): the next call sends the id of that very step back as `asked`, or the person would be asked again. A permission's link is another step and sends nothing back.
 - **A tool that spends the plan's credits** spreads `creditInput` and starts with `priceFirst` (`lib/credits.ts`): the price first, then `confirm` and the price the user agreed to. Send the price along where the route takes it.
 - **A tool that waits** spreads `waitInput` and asks through `askUntil` (`lib/wait-until.ts`): at most 50 seconds a call, because clients end a call after a minute.
 - **What an app's users sent or wrote** (`blink_logs`, `blink_email_sent`, realtime messages) comes a page at a time, and addresses only when the call names them.

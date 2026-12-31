@@ -5,7 +5,7 @@ import { currentLogin, useLogin, type SavedLogin } from './login.js'
 export interface Me {
   person: { id: string; email: string; name: string | null; [field: string]: unknown }
   workspace: { id: string; name: string; plan: string; role: string }
-  key: { id: string; name: string; permissions: string[]; expires_at: string | null }
+  key: { id: string; name: string; permissions: string[]; /** Made without permissions, so it may do more than they say. */ from_before?: boolean; expires_at: string | null }
 }
 
 /** `key`: a saved login that is not the one in use. */

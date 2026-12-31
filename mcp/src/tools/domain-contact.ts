@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
+import { CONSOLE_URL } from '../lib/console.js'
 import { ownedDomain, pathOf } from '../lib/owned-domain.js'
 
-const PAGE = 'https://developers.blink.new/domain-contact'
+const PAGE = `${CONSOLE_URL}/domain-contact`
 /** Each input and the field of auto-engineer's `/api/domains/contact` it is. */
 const FIELDS = {
   firstName: 'first_name', lastName: 'last_name', company: 'org_name', email: 'email', phone: 'phone', country: 'country',

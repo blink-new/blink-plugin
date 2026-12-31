@@ -178,7 +178,8 @@ blink security table posts --read default --write default          # takes the r
 - Name only the tables you mean: every other rule stays. A change is in force within a minute or so, at the latest after five.
 - `owner` looks at one column in the whole project, `user_id`. `blink security rls owner --owner-field author_id` changes it for every table, so give a new table a `user_id` instead.
 - Code with the secret key is your server: no rule stops it. Filter by the caller yourself.
-- MCP: `blink_security_get`, `blink_security_set`.
+- **All rules as one file:** `blink security get --json > policy.json`, edit the `policy` in it, `blink security apply policy.json --dry-run` shows what would change, and without `--dry-run` it asks and saves. The file is the whole policy: a table's rule that is not in it is taken away. A field Blink does not know is refused by its name, and nothing is saved.
+- MCP: `blink_security_get`, `blink_security_set`, `blink_security_table`.
 
 **Check a rule** as a stranger and as two people before you say it holds: a client with only the publishable key must be refused (`DB_SIGN_IN_REQUIRED`) or read only what is public, and Bo must not change Ana's row. `blink skills get auth` says how to make test people.
 

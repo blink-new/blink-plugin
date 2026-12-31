@@ -86,7 +86,7 @@ sent.account_id // the account that answered (SDK 3.0.9 and 2.12.13 on; not part
 - **CLI:** `--account <id>`. **MCP:** `accountId`. **HTTP (`/v1/connectors/<provider>/execute`):** `account_id` at the top level of the body, not inside `params`.
 - An account that isn't connected fails. Blink never uses another one instead.
 - With two or more connected, always name one before a write, or a message can leave from the wrong account.
-- The IDs: `blink connector accounts`, MCP's `blink_connector_linked`, or the project's Connectors page, `https://developers.blink.new/project/<project id>/connectors`.
+- The IDs: `blink connector accounts`, MCP's `blink_connector_linked`, or the project's Connectors page, `https://cloud.blink.new/project/<project id>/connectors`.
 
 ## Available Providers
 

@@ -55,7 +55,7 @@ describe('which key is used', () => {
     const message = await ask().then(() => '', (e: Error) => e.message)
     expect(message).toContain('blink_login')
     expect(message).toContain('BLINK_API_KEY')
-    expect(message).toContain('https://developers.blink.new/api-keys')
+    expect(message).toContain('https://cloud.blink.new/api-keys')
     expect(auths).toEqual([])
   })
 })

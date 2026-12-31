@@ -1,10 +1,10 @@
 # Blink MCP Server
 
-**The agentic cloud.** Your agent writes the app. [Blink Cloud](https://developers.blink.new) runs it.
+**The agentic cloud.** Your agent writes the app. [Blink Cloud](https://cloud.blink.new) runs it.
 
 This server gives your AI coding agent direct access to production-grade cloud infrastructure — SQL databases, user authentication, file storage, serverless backends, task queues, custom domains, and hosting — without requiring you to configure infrastructure or deal with DevOps.
 
-[Website](https://developers.blink.new) · [Documentation](https://blink.new/docs/cloud) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
+[Website](https://cloud.blink.new) · [Documentation](https://cloud.blink.new/docs) · [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) · [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk)
 
 ## Why Blink
 
@@ -74,13 +74,13 @@ Same config in `.mcp.json` at your project root.
 
 ## Sign in
 
-Sign up at [developers.blink.new](https://developers.blink.new), then do one of these:
+Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 
 - **Ask your agent to sign in to Blink.** `blink_login` gives it a link and a code to show you; you open the link in any browser. It works from a server or a cloud agent too, at once and without a restart, and `BLINK_API_KEY` stays out of the config.
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
-- **Set a key**: create one on the [API keys](https://developers.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
+- **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (239)
+## Tools (254)
 
 ### Guides
 
@@ -106,6 +106,7 @@ Sign up at [developers.blink.new](https://developers.blink.new), then do one of 
 - `blink_support_reply` — Write again on a ticket
 ### API keys
 - `blink_api_key_list` — What each key may do, its limits, what it spent, and what stops it
+- `blink_api_key_log` — What a key did with its permissions, and what it was refused
 - `blink_api_key_create` — Make a key, with limits; it is saved in a private file, never shown
 - `blink_api_key_update` — Rename, limit, pause or resume a key
 - `blink_api_key_delete` — End a key, and the ones it made if you say so
@@ -214,7 +215,7 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_domains_verify` — Check its DNS and certificate, or wait until it opens
 - `blink_domains_set_dns` — Get its DNS records added: one link where a person signs in at the DNS provider, or the records
 - `blink_domains_set` — Make it the main address, or let the site live at www
-- `blink_domains_search` — Search domains to buy
+- `blink_domains_search` — Search domains to buy: a whole name first, then the same word under other endings
 - `blink_domains_remove` — Remove a domain
 - `blink_domains_purchase` — Buy a domain with the card on file. The price comes first (Starter plan or higher)
 - `blink_domains_connect` — Connect a domain bought on Blink, by name
@@ -368,6 +369,7 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_security_check` — Find what is open to others, before a launch
 - `blink_security_table` — Who can read and write one table
 - `blink_security_rls` — The rule for tables without one
+- `blink_security_apply` — Save the whole policy at once, after showing what it changes
 - `blink_cors_set` — Set the websites that need no key
 - `blink_workspace_create` — Create a workspace, with a saved login to it
 - `blink_workspace_switch` — Work in another workspace from now on
@@ -381,7 +383,30 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_workspace_leave` — Leave the workspace
 - `blink_workspace_delete` — Delete the workspace
 - `blink_cors_get` — List the websites that need no key
-- `blink_usage` — Your use by hour, day, week or month, or by project, model, day and call
+- `blink_usage` — Your use by hour, day, week or month, or by project, model, day and call; everybody's for the owner and admins
+
+### Filling the balances
+
+The first call gives the price, the second buys. A repeated call never buys twice. Without a card on file the answer is one link where a person pays.
+
+- `blink_credits_buy` — Buy credits with the card on file
+- `blink_credits_reload` — Read or set automatic reload of credits
+- `blink_ai_balance_add` — Add dollars to the AI balance with the card on file
+- `blink_ai_balance_reload` — Read or set automatic reload of the AI balance
+- `blink_project_credits` — Let a project that a coding agent started spend your credits
+
+### Plan and billing
+
+The first call of what is paid gives the price, the second charges it. A repeated call never charges twice. Ending the plan and typing in a card are done by a person, on one link.
+
+- `blink_plan` — The plan, what happens to it next, and the plans above it with their prices
+- `blink_plan_upgrade` — Buy a first plan, a bigger one, or a year of it, with the card on file
+- `blink_plan_link` — One link where the owner ends the plan or keeps it
+- `blink_billing_invoices` — Invoices, with links to each page, PDF and receipt
+- `blink_billing_purchases` — Everything that was paid or refunded
+- `blink_billing_pay` — Pay an open invoice with the card on file
+- `blink_billing_details` — See or change the billing email, name, address and tax IDs
+- `blink_billing_cards` — The cards on file, one link to add a card, and removing the backup card
 
 ## Supported Stacks
 
@@ -399,8 +424,8 @@ Backend is TypeScript/JavaScript only (Hono).
 
 ## Links
 
-- [Blink Cloud](https://developers.blink.new) — Sign up and open the console
-- [Documentation](https://blink.new/docs/cloud)
+- [Blink Cloud](https://cloud.blink.new) — Sign up and open the console
+- [Documentation](https://cloud.blink.new/docs)
 - [CLI](https://www.npmjs.com/package/@blinkdotnew/cli) — Terminal companion
 - [SDK](https://www.npmjs.com/package/@blinkdotnew/sdk) — Client-side SDK
 

@@ -117,6 +117,6 @@ it('a bare "Unauthorized" is explained: a key on a new network comes back with t
   save(IN_A)
   replies['GET /api/workspaces'] = () => Response.json({ error: 'Unauthorized' }, { status: 401 })
   expect((await calls([['blink_workspace_list', {}]]))[0].error.message).toContain('This key works')
-  replies['GET /api/v1/me'] = () => Response.json({ error: 'New network', code: 'credential_pending_approval', needs_person: { id: 'np1.a.b', url: 'https://developers.blink.new/api-keys?network=16509', why: 'Paused' } }, { status: 401 })
-  expect((await calls([['blink_workspace_list', {}]]))[0].needs_person.url).toBe('https://developers.blink.new/api-keys?network=16509')
+  replies['GET /api/v1/me'] = () => Response.json({ error: 'New network', code: 'credential_pending_approval', needs_person: { id: 'np1.a.b', url: 'https://cloud.blink.new/api-keys?network=16509', why: 'Paused' } }, { status: 401 })
+  expect((await calls([['blink_workspace_list', {}]]))[0].needs_person.url).toBe('https://cloud.blink.new/api-keys?network=16509')
 }, 20_000)

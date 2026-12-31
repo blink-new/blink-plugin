@@ -54,8 +54,8 @@ export const ownedDomainTools = {
   },
   blink_domains_renew: {
     description: `Pay one more year for a domain now. With auto-renew on this is not needed: it is renewed by itself. ${TWICE}`,
-    inputSchema: z.object({ domain: z.string(), again: z.boolean().optional().describe('true: another year, though it was renewed today'), ...purchaseInput }),
-    execute: async (input: PurchaseInput & { domain: string; again?: boolean }) => buyDomain({ action: 'renew', domain: input.domain, ...(input.again && { again: true }) }, input),
+    inputSchema: z.object({ domain: z.string(), again: z.string().regex(/^\d{4}-\d{2}-\d{2}/).optional().describe('Only when the user wants yet another year for a domain that was renewed today: the date it is paid until now, such as 2028-03-14, from blink_domains_my. The renewal moves that date, so the same call counts once'), ...purchaseInput }),
+    execute: async (input: PurchaseInput & { domain: string; again?: string }) => buyDomain({ action: 'renew', domain: input.domain, ...(input.again && { again: input.again.slice(0, 10) }) }, input),
   },
   blink_domains_auto_renew: {
     description: 'Renew a domain every year on the card on file, or stop that',

@@ -1,7 +1,7 @@
 {
   "name": "blink",
   "description": "Blink Cloud for coding agents",
-  "owner": { "name": "Blink", "url": "https://developers.blink.new" },
+  "owner": { "name": "Blink", "url": "https://cloud.blink.new" },
   "plugins": [
     {
       "name": "blink",

@@ -15,7 +15,7 @@ metadata:
 | A Blink app's web or mobile code | `blink.ai` of `@blinkdotnew/sdk` | the publishable key and a signed-in user |
 | One job in a terminal or a chat | `blink ai ...` or the MCP tools | your login |
 
-**Never put a `blnk_ak_` key in browser or mobile code.** The gateway needs the Starter plan or higher. The workspace's owner makes keys at https://developers.blink.new/api-keys?new=1.
+**Never put a `blnk_ak_` key in browser or mobile code.** The gateway needs the Starter plan or higher. The workspace's owner makes keys at https://cloud.blink.new/api-keys?new=1.
 
 ## The gateway
 
@@ -137,7 +137,7 @@ await ai.chat.completions.create({ model: '@preset/support-reply', messages })
 - Branch on `error.code`. Retry 429 (after `Retry-After`) and 502 to 504. Don't retry 400 to 404.
 - 402 `insufficient_quota`: out of credits. 403 `free_tier_blocked` or `model_tier_restricted`: the plan. Tell the user; don't work around it.
 
-More: https://blink.new/docs/reference/api-gateway (embeddings, reranking, live voice, provider rules, web search, activity).
+More: https://cloud.blink.new/docs/ai-gateway (embeddings, reranking, live voice, provider rules, web search, activity).
 
 ## CLI
 
@@ -174,7 +174,11 @@ blink ai calls --status failed --since 24h
 blink ai calls <id> --content                     # one call; its words only if the workspace keeps prompts
 blink ai sessions
 blink ai balance                                  # dollars and credits left, and this key's own limit
+blink ai balance add 25                           # shows the price with its fee; with --yes it charges the card on file
+blink ai balance reload                           # whether it fills up by itself; `on` or `off` changes that
 ```
+
+Adding money and automatic reload spend the user's money: say the price, and add `--yes` only after they agreed to it. Never choose the amount for them. The first time, or without the permission, the command prints one link for a person (exit code 9).
 
 A key reads the calls of the person it belongs to. `--everyone` on these commands, on `batch` and on `charts` reads the whole workspace's: for an owner or admin whose key has the `admin` permission. Tag calls (`--tag team=search`, or `metadata` in a request) to split the numbers your own way.
 

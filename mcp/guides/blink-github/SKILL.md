@@ -47,6 +47,8 @@ blink github unlink --yes                      # The repository stays as it is
 
 When Blink can't reach the repository yet, `link` answers with one link for a person (exit code 9). It opens a page of Blink that names the repository and goes on to GitHub.
 
+**When the GitHub sign-in behind the link has ended,** every one of these commands answers with one link too. Only the person who connected GitHub can renew it, with the same GitHub account, and the page says which one.
+
 **What an API key needs:** the permission `admin` for `link`, `unlink`, `switch` and `auto-push`, because every new version follows them, and `accounts` for `push` and `pull`. Without it you get a link that asks for it, also with exit code 9; `--wait` waits and goes on. If both sides changed, `push` and `pull` stop and name the two ways on. `--force` overwrites one side, so ask the user first.
 
 ## REST API (connector exec)

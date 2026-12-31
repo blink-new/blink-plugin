@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ApiError, appRequest, keyFromEnv } from '../lib/api.js'
+import { CONSOLE_URL } from '../lib/console.js'
 import { currentLogin, forgetLogin, keepLogin, savedLogin, savedLogins, type SavedLogin } from '../lib/login.js'
 import { fetchMe, loginOf, refuseWithNamedKey, workWith } from '../lib/me.js'
 import { at } from '../shared/api-path.js'
@@ -25,12 +26,14 @@ interface CreditsReply {
   balance?: { credits_left: number; plan: string; workspace: { id: string; name: string } }
 }
 
-const USAGE = { project: 'by-project', model: 'by-model', day: 'daily', call: 'history' } as const
-interface UsageInput { period?: string; by?: keyof typeof USAGE; since?: string; until?: string; limit?: number; offset?: number }
-async function usage({ period, by, since, until, limit, offset }: UsageInput) {
-  if (!by) return appRequest(at`/api/usage/summary?period=${period ?? 'month'}`)
+const USAGE = { project: 'by-project', model: 'by-model', day: 'daily', person: 'by-person', call: 'history' } as const
+interface UsageInput { period?: string; by?: keyof typeof USAGE; since?: string; until?: string; limit?: number; offset?: number; everyone?: boolean }
+async function usage({ period, by, since, until, limit, offset, everyone }: UsageInput) {
+  // The list of people has no smaller scope.
+  const scope: Record<string, string> = everyone || by === 'person' ? { scope: 'workspace' } : {}
+  if (!by) return appRequest(at`/api/usage/summary?${new URLSearchParams({ period: period ?? 'month', ...scope })}`)
   const page = by === 'call' ? { limit: limit ?? 50, offset } : {}
-  const query = Object.entries({ start_date: moment(since ?? '30d'), end_date: moment(until), ...page }).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))
+  const query = Object.entries({ start_date: moment(since ?? '30d'), end_date: moment(until), ...page, ...scope }).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]))
   const { data } = await appRequest(at`/api/usage/${USAGE[by]}?${new URLSearchParams(query)}`) as { data: unknown[] }
   return { data, ...(by === 'call' && data.length === page.limit && { next: `There may be more: call it again with offset ${(offset ?? 0) + data.length}.` }) }
 }
@@ -55,7 +58,7 @@ export const workspaceTools = {
       // A month without use has no bucket, so the newest one can be an earlier month.
       const used = data?.find((bucket) => bucket.time_bucket.startsWith(month))
       return {
-        ...(balance ?? { credits_left: null, see: 'https://developers.blink.new/usage' }),
+        ...(balance ?? { credits_left: null, see: `${CONSOLE_URL}/usage` }),
         your_use: { month, credits: used?.total_credits ?? 0, requests: used?.total_requests ?? 0 },
       }
     },
@@ -67,22 +70,22 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
-    description: 'Say whether a module needs a signed-in user, or how many of your credits one signed-in person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
+    description: 'Say whether a module needs a signed-in user, or how many of your credits one person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
     inputSchema: z.object({
       projectId: z.string(),
       module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
       requireAuth: z.boolean().optional(),
-      dailyAiCredits: z.number().int().positive().optional(),
+      dailyAiCredits: z.number().int().min(0).optional().describe("0: the app's users can't use AI, only the user's own server can"),
     }),
     execute: async (input: { projectId: string; module?: string; requireAuth?: boolean; dailyAiCredits?: number }) => {
       if (!input.module !== (input.requireAuth === undefined)) throw new Error('module and requireAuth go together. Nothing was changed.')
-      if (!input.module && !input.dailyAiCredits) throw new Error('Name what to change. Nothing was changed.')
+      if (!input.module && input.dailyAiCredits === undefined) throw new Error('Name what to change. Nothing was changed.')
       // PATCH leaves everything it does not name as it is stored. The policy a GET shows can differ from the stored one, so it never goes back whole.
       return appRequest(at`/api/project/${input.projectId}/security`, {
         method: 'PATCH',
         body: {
           ...(input.module && { module: input.module, require_auth: input.requireAuth }),
-          ...(input.dailyAiCredits && { ai_daily_credits_per_user: input.dailyAiCredits }),
+          ...(input.dailyAiCredits !== undefined && { ai_daily_credits_per_user: input.dailyAiCredits }),
         },
       })
     },
@@ -134,10 +137,11 @@ export const workspaceTools = {
       appRequest(at`/api/project/${projectId}/cors`),
   },
   blink_usage: {
-    description: 'The credits the user behind this key used in this workspace: a sum for each period, or, with by, split by project, model, day or single call. What AI calls cost in dollars is in blink_ai_spend.',
+    description: 'The credits the user behind this key used in this workspace: a sum for each period, or, with by, split by project, model, day or single call. Everybody’s (by: "person", or everyone: true) is for the owner and admins of the workspace, and a key needs the permission admin. What AI calls cost in dollars is in blink_ai_spend.',
     inputSchema: z.object({
       period: z.enum(['hour', 'day', 'week', 'month']).optional().describe('Without by. Default: month'),
-      by: z.enum(['project', 'model', 'day', 'call']).optional(),
+      by: z.enum(['project', 'model', 'day', 'person', 'call']).optional(),
+      everyone: z.boolean().optional().describe('true: the whole workspace, not only this user'),
       since: z.string().optional().describe('With by: 24h, 7d, 2w or a date. Default: 30d'), until: z.string().optional(),
       limit: z.number().int().min(1).max(200).optional().describe('With by: "call". Default 50'), offset: z.number().int().min(0).optional().describe('With by: "call": go on after this many'),
     }),

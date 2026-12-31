@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ApiError, appRequest, forgetKeys, keyFromEnv, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
+import { CONSOLE_URL } from '../lib/console.js'
 import { signIn } from '../lib/device-login.js'
 import { currentLogin, forgetLogin } from '../lib/login.js'
 import { fetchMe, refuseWithNamedKey, workWith } from '../lib/me.js'
@@ -32,7 +33,7 @@ async function endKey(key: string): Promise<boolean> {
 const PROFILE = ['name', 'username', 'bio', 'location', 'website', 'photo_url'] as const
 const profile = {
   name: z.string().min(1).optional(),
-  username: z.string().min(1).optional().describe('blink.new/u/<username>'),
+  username: z.string().min(1).optional().describe('A short name, unique on Blink'),
   bio: z.string().optional(), location: z.string().optional(), website: z.string().optional(),
   photo_url: z.string().optional().describe('A picture at Blink, Google or GitHub'),
 }
@@ -96,7 +97,7 @@ export const accountTools = {
     },
   },
   blink_whoami: {
-    description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy), manage keys, people and access (admin) and use the connected accounts (accounts)',
+    description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy), manage keys, people and access (admin) and use the connected accounts (accounts). from_before: the key was made without permissions, so it may do more than they say',
     inputSchema: z.object({}),
     execute: async () => ({ ...await fetchMe(), key_source: keyFromEnv() ? 'BLINK_API_KEY of this MCP server' : 'login on this computer' }),
   },
@@ -117,7 +118,7 @@ export const accountTools = {
   },
   blink_ai_app_allow: {
     description: 'Let an app run AI at the user\'s cost. No key can say yes, so this returns the app\'s own page, where the user sees who asks and chooses the monthly limit.',
-    inputSchema: z.object({ link: z.string().url().describe('The whole address the app sends its users to: https://developers.blink.new/auth?callback_url=...') }),
+    inputSchema: z.object({ link: z.string().url().describe(`The whole address the app sends its users to: ${CONSOLE_URL}/auth?callback_url=...`) }),
     execute: async ({ link }: { link: string }) =>
       personDoes(() => appRequest('/api/ai-gateway/apps', { body: { request: new URL(link).search.slice(1) } }), 'The app then goes on by itself: there is nothing to call again.'),
   },

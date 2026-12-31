@@ -11,7 +11,7 @@ const PERIODS = { day: 'daily', week: 'weekly', month: 'monthly', total: null } 
 type Period = keyof typeof PERIODS
 
 interface Row {
-  id: string; name: string; key_prefix: string; created_at: string; last_used_at: string | null; expires_at: string | null; paused_at: string | null; permissions?: string[]
+  id: string; name: string; key_prefix: string; created_at: string; last_used_at: string | null; expires_at: string | null; paused_at: string | null; permissions?: string[]; from_before?: boolean
   credit_limit?: number | null; limit_reset?: string | null; spent?: number | null; allowed_models?: string[]; allowed_ips?: string[]
   in_use?: boolean; keys_made?: number; pending_networks?: { asn: number; asn_org: string | null }[]
 }
@@ -24,7 +24,7 @@ function stateOf(row: Row): string {
 }
 
 const shown = (kind: 'workspace' | 'management') => (row: Row) => ({
-  id: row.id, name: row.name, kind, state: stateOf(row), key_prefix: row.key_prefix, permissions: row.permissions ?? [],
+  id: row.id, name: row.name, kind, state: stateOf(row), key_prefix: row.key_prefix, permissions: row.permissions ?? [], from_before: row.from_before ?? false,
   limit_usd: usdOf(row.credit_limit), limit_per: row.credit_limit == null ? null : (Object.keys(PERIODS) as Period[]).find((one) => PERIODS[one] === (row.limit_reset ?? null)) ?? null,
   spent_usd: usdOf(row.spent), expires_at: row.expires_at, models: row.allowed_models ?? [], networks: row.allowed_ips ?? [],
   created_at: row.created_at, last_used_at: row.last_used_at, in_use: row.in_use ?? false, keys_made: row.keys_made ?? 0, waits_for_networks: row.pending_networks ?? [],
@@ -110,14 +110,29 @@ function whatIsLost(key: Key, withMade?: boolean): string {
   return `The key "${key.name}" (${key.id}) stops working at once and for good.${key.in_use ? ' It is the one these tools are using now.' : ''}${made}`
 }
 
+interface LogPage { name: string; key_prefix: string; entries: object[]; next: string | null }
+
+/** An id goes to Blink as it is: a key that has ended is in no list, and still has its log. */
+async function readLog({ key, limit, cursor }: { key: string; limit: number; cursor?: string }) {
+  const id = /^wak_\w+$/.test(key) ? key : (await findKey(key)).id
+  const query = new URLSearchParams({ limit: String(limit), ...(cursor && { after: cursor }) })
+  const { name, key_prefix, entries, next } = await appRequest(at`/api/workspace/api-keys/${id}/log?${query}`) as LogPage
+  return { id, name, key_prefix, entries, next_cursor: next }
+}
+
 const PERMISSIONS = ['buy', 'admin', 'accounts'] as const
 const which = z.string().describe('Its id, or its name when only one key has it')
 
 export const apiKeyTools = {
   blink_api_key_list: {
-    description: "The workspace's API keys: what each may do, its limits, what it spent, and what stops it. Never the key itself.",
+    description: "The workspace's API keys: what each may do, its limits, what it spent, and what stops it. from_before: made without permissions, so it can also invite people, open files and data to visitors and read a project's permanent key; blink_api_key_permission ends that. Never the key itself.",
     inputSchema: z.object({}),
     execute: async () => ({ keys: await listKeys() }),
+  },
+  blink_api_key_log: {
+    description: 'What a key did with its permissions, and what it was refused, newest first: money, access and connected accounts. Everyday work is not listed. It goes on after the key has ended; then give its id.',
+    inputSchema: z.object({ key: which, limit: z.number().int().min(1).max(100).default(20), cursor: z.string().optional().describe('next_cursor of the page before') }),
+    execute: readLog,
   },
   blink_api_key_create: {
     description: 'Make an API key for CI, a server or another agent: one for each. The key is saved in a private file on this computer and not shown. It does everyday work; it may buy, manage access or use the connected accounts only if the user wants that and the key in use may do it too.',
@@ -151,13 +166,14 @@ export const apiKeyTools = {
     },
   },
   blink_api_key_permission: {
-    description: 'Let a key buy, manage access or use the connected accounts, or take that away. No key can give it, so allow: true returns a link for the person the key belongs to.',
-    inputSchema: z.object({ key: which, permission: z.enum(PERMISSIONS), allow: z.boolean() }),
+    description: 'Let a key buy, manage access or use the connected accounts, or take that away. No key can give it, so allow: true returns a link for the person the key belongs to. from_before with allow: false: from now on the key may do only what its permissions say.',
+    inputSchema: z.object({ key: which, permission: z.enum([...PERMISSIONS, 'from_before']), allow: z.boolean() }),
     execute: async ({ key: wanted, permission, allow }: { key: string; permission: string; allow: boolean }) => {
       const key = await findKey(wanted)
       if (key.kind === 'management') throw new ToolRefusal('MANAGEMENT_KEY_HAS_NO_PERMISSIONS', 'A management key can only make and limit AI keys.', 'Make a workspace key instead: blink_api_key_create.')
-      const body = allow ? { allow: permission } : { permissions: key.permissions.filter((one) => one !== permission) }
-      return { id: key.id, ...await appRequest(`${pathOf(key)}/permissions`, { body }) as { permissions: string[] } }
+      if (allow && permission === 'from_before') throw new ToolRefusal('FROM_BEFORE_CANT_BE_GIVEN', 'What a key made without permissions could do can only be taken away.', 'Give it admin instead: permission "admin", allow true.')
+      const body = allow ? { allow: permission } : permission === 'from_before' ? { from_before: false } : { permissions: key.permissions.filter((one) => one !== permission) }
+      return { id: key.id, ...await appRequest(`${pathOf(key)}/permissions`, { body }) as { permissions: string[]; from_before?: boolean } }
     },
   },
   blink_api_key_allow_network: {
