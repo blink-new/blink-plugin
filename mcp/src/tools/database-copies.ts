@@ -171,7 +171,7 @@ async function importCsv(input: CsvInput) {
 export const databaseCopyTools = {
   blink_db_export: {
     description: 'Save the whole database as a SQLite file of any size, now or as it was, or one table as CSV or JSON, in the project\'s folder on this computer. A large file takes several calls: go on with exportId as the answer says.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, saveTo: z.string().describe('Where in the project to write it'), table: z.string().optional().describe('Only this table, as csv (default) or json'),
       format: z.enum(['sqlite', 'csv', 'json', 'sql']).optional().describe('Default: sqlite, or csv with table. csv, json and sql hold at most 50,000 rows and 25 MB'),
       at, env, replace: z.boolean().optional().describe('true: replace the file that is there'), exportId: z.string().optional().describe('From an answer with status "downloading"'),
@@ -180,7 +180,7 @@ export const databaseCopyTools = {
   },
   blink_db_restore: {
     description: 'Put the live database back: an earlier moment (at), a SQLite file (file), or what the last restore replaced (undo). The first call changes nothing: it shows each table’s rows now and after, and gives a restoreId. Ask the user, then call again with restoreId and confirm: true, or cancel: true.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, at, file: z.string().optional().describe('A SQLite file in the project, such as one from blink_db_export'), undo: z.boolean().optional(),
       restoreId: z.string().optional().describe('From the first call'), cancel: z.boolean().optional().describe('true, with restoreId: throw the prepared one away'), ...confirmInput,
     }),
@@ -188,12 +188,12 @@ export const databaseCopyTools = {
   },
   blink_db_kept: {
     description: 'The databases that restores replaced, each kept for 90 days. With deleteId, delete one for good to make room.',
-    inputSchema: z.object({ projectId, deleteId: z.string().optional(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, deleteId: z.string().optional(), ...confirmInput }),
     execute: kept,
   },
   blink_db_import_csv: {
     description: 'Add the rows of a CSV file or text to a table. Columns go by their names, every value is checked first, and nothing is added unless all fit. A row whose key is there stops the import; nothing is replaced. check: true only looks.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, table: z.string(), file: z.string().optional().describe('A CSV file in the project'), content: z.string().optional().describe('The CSV text, instead of file'),
       match: z.record(z.string(), z.string().nullable()).optional().describe('Column of the file to column of the table, or null to leave it out. The others go by name'),
       env, check: z.boolean().optional(), fromLine: z.number().int().min(2).optional().describe('Leave out the rows before this line: go on where an import stopped'),

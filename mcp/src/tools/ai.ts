@@ -19,8 +19,8 @@ const saveInput = {
   replace: z.boolean().optional().describe('true: saveTo may replace a file that is there'),
 }
 
-const messageInput = z.object({ role: z.enum(['system', 'user', 'assistant', 'tool']), content: z.any().optional(), tool_calls: z.array(z.any()).optional(), tool_call_id: z.string().optional() })
-const textInput = z.object({
+const messageInput = z.strictObject({ role: z.enum(['system', 'user', 'assistant', 'tool']), content: z.any().optional(), tool_calls: z.array(z.any()).optional(), tool_call_id: z.string().optional() })
+const textInput = z.strictObject({
   prompt: z.string().optional().describe('What to ask. Left out only when messages end with something to answer'),
   model: modelInput('text'),
   system: z.string().optional().describe('System prompt'),
@@ -158,7 +158,7 @@ async function film(input: VideoInput, { firstFrame, lastFrame, references = [],
 
 // ── Sound ────────────────────────────────────────────────────────────────────
 
-const speechInput = z.object({
+const speechInput = z.strictObject({
   text: z.string().describe('What to say; for music and sound effects, what it should sound like'),
   voice: z.string().optional().describe('A voice of the model, e.g. alloy, nova, shimmer'),
   model: modelInput('speech'),
@@ -181,7 +181,7 @@ async function speak(input: z.infer<typeof speechInput>) {
   return given({ file: save(place, Buffer.from(await res.arrayBuffer())), cost_usd: cost === null ? undefined : Number(cost), paid_with: res.headers.get('x-paid-with') ?? undefined, call_id: res.headers.get('x-generation-id') ?? undefined, warnings: res.headers.get('x-warnings') ?? undefined })
 }
 
-const transcribeInput = z.object({
+const transcribeInput = z.strictObject({
   url: z.string().optional().describe('Link to a recording or video'),
   file: z.string().optional().describe('Or its full path on this computer'),
   language: z.string().optional().describe('en, fr, es, … Found out by itself when left out'),
@@ -224,12 +224,12 @@ export const aiTools = {
   },
   blink_ai_image: {
     description: 'Make images from a prompt. Pass saveTo to keep them as files. Without saveTo and without size, aspect, quality, background or seed the link is public and stays; otherwise it opens for 24 hours.',
-    inputSchema: z.object({ prompt: z.string(), ...imageOptions }),
+    inputSchema: z.strictObject({ prompt: z.string(), ...imageOptions }),
     execute: (input: ImageInput) => draw(input),
   },
   blink_ai_image_edit: {
     description: 'Change an image with a prompt, or put several together. Takes links and files on this computer.',
-    inputSchema: z.object({ prompt: z.string(), imageUrl: z.string().optional().describe('Link or full path of the image to edit'), images: z.array(z.string()).optional().describe('Several, instead of imageUrl'), ...imageOptions }),
+    inputSchema: z.strictObject({ prompt: z.string(), imageUrl: z.string().optional().describe('Link or full path of the image to edit'), images: z.array(z.string()).optional().describe('Several, instead of imageUrl'), ...imageOptions }),
     execute: async (input: ImageInput & { imageUrl?: string; images?: string[] }) => {
       const sources = input.images ?? (input.imageUrl ? [input.imageUrl] : [])
       if (!sources.length) throw new ToolRefusal('NO_IMAGE', 'There is no image to edit.', 'Pass imageUrl, or images for several.')
@@ -238,7 +238,7 @@ export const aiTools = {
   },
   blink_ai_video: {
     description: 'Make a video from a prompt, from pictures, or by changing or continuing another video. Takes minutes: when it isn’t ready within a minute you get its id for blink_ai_video_status.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       prompt: z.string(), ...videoOptions,
       firstFrame: z.string().optional().describe('Picture it starts with: link or full path'), lastFrame: z.string().optional().describe('Picture it ends with'),
       references: z.array(z.string()).optional().describe('Pictures, clips or recordings to go by'),
@@ -248,12 +248,12 @@ export const aiTools = {
   },
   blink_ai_animate: {
     description: 'Turn a still image into a video. Takes minutes, as blink_ai_video.',
-    inputSchema: z.object({ prompt: z.string(), imageUrl: z.string().describe('Link or full path of the image'), ...videoOptions }),
+    inputSchema: z.strictObject({ prompt: z.string(), imageUrl: z.string().describe('Link or full path of the image'), ...videoOptions }),
     execute: (input: VideoInput & { imageUrl: string }) => film(input, { firstFrame: input.imageUrl }),
   },
   blink_ai_video_status: {
     description: 'How far a video is; waits up to 45 seconds for it, and saves it with saveTo. Without an id: the videos made in the last days.',
-    inputSchema: z.object({ id: z.string().optional(), wait: z.boolean().optional().describe('false: answer at once'), ...saveInput }),
+    inputSchema: z.strictObject({ id: z.string().optional(), wait: z.boolean().optional().describe('false: answer at once'), ...saveInput }),
     execute: async (input: { id?: string; wait?: boolean; saveTo?: string; replace?: boolean }) =>
       input.id ? followVideo(input.id, input.wait !== false, await placeFor(input.saveTo, input.replace)) : resourcesRequest('/api/v1/ai/videos?limit=20'),
   },
@@ -269,7 +269,7 @@ export const aiTools = {
   },
   blink_ai_call: {
     description: 'Make an AI phone call to any number',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       phoneNumber: z.string().describe('Phone number with country code (e.g. +14155551234)'),
       systemPrompt: z.string().describe('Instructions for the AI voice agent'),
       voice: z.string().optional(),
@@ -282,7 +282,7 @@ export const aiTools = {
   },
   blink_ai_call_status: {
     description: 'Check the status of an AI phone call',
-    inputSchema: z.object({ callId: z.string() }),
+    inputSchema: z.strictObject({ callId: z.string() }),
     execute: async ({ callId }: { callId: string }) => resourcesRequest(at`/api/v1/ai/call/${callId}`),
   },
 }

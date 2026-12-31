@@ -5,7 +5,7 @@ import { at } from '../shared/api-path.js'
 export const notificationTools = {
   blink_notify_email: {
     description: 'Send an email notification',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       to: z.string().describe('Recipient email address'),
       subject: z.string(),
@@ -23,7 +23,7 @@ export const notificationTools = {
   },
   blink_sms_send: {
     description: 'Send an SMS message from your workspace phone number',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       to: z.string().describe('Phone number with country code'),
       message: z.string(),
       from: z.string().optional().describe('Sender phone number (defaults to workspace primary)'),

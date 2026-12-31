@@ -21,7 +21,7 @@ async function add({ projectId, collection, replace, ...input }: UploadInput & {
 export const ragTools = {
   blink_rag_search: {
     description: 'Search the knowledge base using semantic search',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       collection: z.string().describe('Collection name, from blink_rag_collections'),
       query: z.string(),
@@ -37,29 +37,29 @@ export const ragTools = {
   },
   blink_rag_collections: {
     description: 'List knowledge base collections',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       projectResourcesRequest(projectId, (id) => at`/api/rag/${id}/collections`),
   },
   blink_rag_collection_create: {
     description: 'Make a knowledge base collection that every user of the app can search',
-    inputSchema: z.object({ projectId, name: z.string().describe('Letters, numbers, - and _, starting with a letter'), description: z.string().optional() }),
+    inputSchema: z.strictObject({ projectId, name: z.string().describe('Letters, numbers, - and _, starting with a letter'), description: z.string().optional() }),
     execute: async (input: { projectId: string; name: string; description?: string }) => createCollection(input.projectId, input.name, input.description),
   },
   blink_rag_documents: {
     description: 'List the documents of a knowledge base, newest first, each with its state: pending, processing, ready (can be found) or error',
-    inputSchema: z.object({ projectId, collection: collection.optional(), status: z.enum(['pending', 'processing', 'ready', 'error']).optional(), limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().min(0).optional().describe('next_offset of the answer before') }),
+    inputSchema: z.strictObject({ projectId, collection: collection.optional(), status: z.enum(['pending', 'processing', 'ready', 'error']).optional(), limit: z.number().int().min(1).max(100).optional(), offset: z.number().int().min(0).optional().describe('next_offset of the answer before') }),
     execute: async ({ projectId, collection, ...filter }: { projectId: string; collection?: string; status?: string; limit?: number; offset?: number }) =>
       listDocuments(projectId, { ...filter, collection_id: collection && (await findCollection(projectId, collection)).id }),
   },
   blink_rag_upload: {
     description: 'Add a document to a knowledge base and wait until it can be found: a text, Markdown, HTML, JSON, CSV, PDF or Word file of the project, or text. The same text twice is no second document. replace: true then deletes earlier documents of the same file name.',
-    inputSchema: z.object({ projectId, collection, file: z.string().optional().describe('Path of the file in the project'), content: z.string().optional().describe('The text, instead of file'), name: z.string().optional().describe('File name to store it under. Give one with content'), replace: z.boolean().optional() }),
+    inputSchema: z.strictObject({ projectId, collection, file: z.string().optional().describe('Path of the file in the project'), content: z.string().optional().describe('The text, instead of file'), name: z.string().optional().describe('File name to store it under. Give one with content'), replace: z.boolean().optional() }),
     execute: add,
   },
   blink_rag_document_delete: {
     description: 'Delete a document, so no search finds it any more',
-    inputSchema: z.object({ projectId, documentId: z.string(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, documentId: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; documentId: string; confirm?: boolean }) => {
       const doc = await getDocument(input.projectId, input.documentId)
       confirmed(`This deletes ${doc.filename} from the knowledge base.`, input)
@@ -69,7 +69,7 @@ export const ragTools = {
   },
   blink_rag_collection_delete: {
     description: 'Delete a collection with every document in it',
-    inputSchema: z.object({ projectId, collection, ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, collection, ...confirmInput }),
     execute: async (input: { projectId: string; collection: string; confirm?: boolean }) => {
       const found = await findCollection(input.projectId, input.collection)
       const holds = found.document_count ?? 0

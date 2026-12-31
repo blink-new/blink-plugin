@@ -34,6 +34,13 @@ export function listFiles(projectId: string, { prefix, recursive, limit, page }:
   return ask(projectId, `list?${params}`)
 }
 
+/** A recursive list of the top leaves the private files out, so an empty one looks like a project without files. */
+export async function listForUser(projectId: string, input: ListInput) {
+  if (!input.recursive || storedPath(input.prefix ?? '') || input.page) return listFiles(projectId, input)
+  const [reply, left] = await Promise.all([listFiles(projectId, input), listFiles(projectId, { prefix: PRIVATE, recursive: true, limit: 1 }).then(({ data }) => !!data?.length, () => false)])
+  return left ? { ...reply, notice: `This project has private files, which are not in this list. Ask with prefix: "${PRIVATE}".` } : reply
+}
+
 /** Every file below a folder, in folders inside it too. */
 export async function filesBelow(projectId: string, folder: string): Promise<StoredFile[]> {
   if (!folder) throw new ToolRefusal('FOLDER_NEEDED', 'All files of a project at once can\'t be changed. Nothing was changed.', 'Name a folder.')

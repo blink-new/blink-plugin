@@ -53,7 +53,7 @@ const CHANGES = {
 export const domainDnsTools = {
   blink_domains_dns_list: {
     description: 'The DNS records of a domain bought on Blink or moved here. The name of the domain itself is empty. managed: true is one Blink set.',
-    inputSchema: z.object({ domain: z.string() }),
+    inputSchema: z.strictObject({ domain: z.string() }),
     execute: async ({ domain }: { domain: string }) => {
       const own = await ownedDomain(domain)
       return { domain: own.domain, records: await recordsOf(own) }
@@ -61,7 +61,7 @@ export const domainDnsTools = {
   },
   blink_domains_dns_change: {
     description: 'Add, update or delete one DNS record of a domain bought on Blink or moved here. A wrong one can take the site or its mail down, so look at blink_domains_dns_list first and tell the user what you change.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       domain: z.string(),
       action: z.enum(['add', 'update', 'delete']),
       type: z.enum(['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV']),

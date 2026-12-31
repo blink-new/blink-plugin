@@ -10,7 +10,7 @@ const page = (limit?: number, cursor?: string) => `${limit ? `&limit=${limit}` :
 export const projectTeamTools = {
   blink_project_team_list: {
     description: 'Who was invited to one project by name, its owner first, and the open invitations. Members of the workspace are not listed: use blink_workspace_members.',
-    inputSchema: z.object({ projectId: z.string(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().optional().describe('next_cursor of the page before') }),
+    inputSchema: z.strictObject({ projectId: z.string(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().optional().describe('next_cursor of the page before') }),
     execute: async ({ projectId, limit, cursor }: { projectId: string; limit?: number; cursor?: string }) => {
       const [team, open] = await Promise.all([
         appRequest(projectPath(projectId, `/users?who=team${page(limit, cursor)}`)) as Promise<object>,
@@ -21,12 +21,12 @@ export const projectTeamTools = {
   },
   blink_project_team_invite: {
     description: 'Invite people to one project by email. admin: may change the project and spends its credits. user: only gets a link to the app. Needs a key with the permission admin.',
-    inputSchema: z.object({ projectId: z.string(), emails: z.array(z.string()).min(1).max(50), role: z.enum(['admin', 'user']) }),
+    inputSchema: z.strictObject({ projectId: z.string(), emails: z.array(z.string()).min(1).max(50), role: z.enum(['admin', 'user']) }),
     execute: async ({ projectId, emails, role }: { projectId: string; emails: string[]; role: string }) => appRequest(projectPath(projectId, '/invites'), { method: 'POST', body: { emails, role } }),
   },
   blink_project_team_change: {
     description: "Change one person's role in a project, take them out (confirm), or cancel an open invitation. Needs a key with the permission admin.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       change: z.enum(['make_admin', 'make_user', 'remove', 'cancel_invitation']),
       id: z.string().describe("The person's id, or the invitation's id for cancel_invitation"),

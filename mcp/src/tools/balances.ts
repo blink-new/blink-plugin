@@ -28,27 +28,27 @@ async function reload(path: string, { on, belowUsd, amountUsd, maxMonthlyUsd }: 
 export const balanceTools = {
   blink_ai_balance_add: {
     description: `Add dollars to the AI balance with the card on file. A payment fee comes on top. ${TWICE} Needs a paid plan.`,
-    inputSchema: z.object({ ...amountInput, ...purchaseInput }),
+    inputSchema: z.strictObject({ ...amountInput, ...purchaseInput }),
     execute: async (input: Amount) => buy('/api/v1/ai-balance', { amount_usd: input.amountUsd }, input),
   },
   blink_ai_balance_reload: {
     description: `Automatic reload of the AI balance. ${LATER}`,
-    inputSchema: z.object(reloadInput),
+    inputSchema: z.strictObject(reloadInput),
     execute: async (input: ReloadInput) => reload('/api/v1/ai-balance', input),
   },
   blink_credits_buy: {
     description: `Buy credits for an amount in dollars with the card on file. Larger amounts come with a bonus; the price says how many credits it is. ${TWICE}`,
-    inputSchema: z.object({ ...amountInput, ...purchaseInput }),
+    inputSchema: z.strictObject({ ...amountInput, ...purchaseInput }),
     execute: async (input: Amount) => buy('/api/v1/credits', { amount_usd: input.amountUsd }, input),
   },
   blink_credits_reload: {
     description: `Automatic reload of credits, one setting for every workspace the owner has. ${LATER}`,
-    inputSchema: z.object({ ...reloadInput, maxMonthlyUsd: z.number().int().positive().nullable().optional().describe('The most it may charge in a month; null for no limit') }),
+    inputSchema: z.strictObject({ ...reloadInput, maxMonthlyUsd: z.number().int().positive().nullable().optional().describe('The most it may charge the card by itself in a month; null for no limit. It stops no call: what there is goes on being spent') }),
     execute: async (input: ReloadInput) => reload('/api/v1/credits', input),
   },
   blink_project_credits: {
     description: "Whether a project that a coding agent started without an account may spend the workspace's credits, and letting it. Until then AI, web data, email and background tasks answer CREDITS_OFF. Every other project may from the start.",
-    inputSchema: z.object({ projectId: z.string(), on: z.literal(true).optional().describe('true: let it. Only after the user agreed') }),
+    inputSchema: z.strictObject({ projectId: z.string(), on: z.literal(true).optional().describe('true: let it. Only after the user agreed') }),
     execute: async ({ projectId, on }: { projectId: string; on?: true }) => {
       const { off } = await appRequest(at`/api/project/${projectId}/credits`, on && { method: 'POST' }) as { off: boolean }
       return { projectId, credits_on: !off }

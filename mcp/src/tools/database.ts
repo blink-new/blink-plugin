@@ -20,7 +20,7 @@ function dbRequest(projectId: string, sql: string, env?: DatabaseEnv) {
 export const databaseTools = {
   blink_db_query: {
     description: 'Run SQL against the project database (SQLite/libSQL): one statement or several, as one change. Up to 1 MB a call.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       sql: z.string().describe('SQL query to execute'),
       env,
@@ -30,7 +30,7 @@ export const databaseTools = {
   },
   blink_db_create: {
     description: 'Make the database of a project that has none. A project made in the console, the CLI or with blink_project_create has one. Safe to call again.',
-    inputSchema: z.object({ projectId: z.string(), region: z.enum(['us', 'eu']).optional().describe('Where it is, for good. eu needs a plan that has it. Default: as the project was made') }),
+    inputSchema: z.strictObject({ projectId: z.string(), region: z.enum(['us', 'eu']).optional().describe('Where it is, for good. eu needs a plan that has it. Default: as the project was made') }),
     execute: async ({ projectId, region }: { projectId: string; region?: string }) => {
       try {
         await appRequest(at`/api/v1/projects/${projectId}/databases`, { method: 'POST', body: region ? { region } : {} })
@@ -43,7 +43,7 @@ export const databaseTools = {
   },
   blink_db_schema: {
     description: 'Every table, or one, with its columns, types, defaults, primary and foreign keys, indexes, and in access who of the app’s users may read and write its rows',
-    inputSchema: z.object({ projectId: z.string(), table: z.string().optional().describe('Only this table'), env }),
+    inputSchema: z.strictObject({ projectId: z.string(), table: z.string().optional().describe('Only this table'), env }),
     execute: async (input: { projectId: string; table?: string; env?: DatabaseEnv }) => {
       const reply = await appRequest(at`/api/v1/projects/${input.projectId}/databases/schema?details=1` + (input.env === 'staging' ? '&env=staging' : '')) as { details?: boolean; schema: { tables: { name: string }[]; views?: { name: string }[] } }
       const all = [...reply.schema.tables, ...(reply.schema.views ?? [])], tables = input.table === undefined ? all : all.filter((t) => t.name.toLowerCase() === input.table!.toLowerCase())

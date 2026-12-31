@@ -46,7 +46,7 @@ type SentField = (typeof SENT_FIELDS)[number]
 export const emailTools = {
   blink_email_domains: {
     description: "The domains a project's emails can come from, with state and senders, and what one more domain or sender costs in credits. With domain: its DNS records too, and which of them were found. This is about email only; the site's address is blink_domains_list.",
-    inputSchema: z.object({ projectId, domain: domain.optional() }),
+    inputSchema: z.strictObject({ projectId, domain: domain.optional() }),
     execute: async (input: { projectId: string; domain?: string }) => {
       const all = await loadEmailDomains(input.projectId)
       if (!input.domain) return all
@@ -56,7 +56,7 @@ export const emailTools = {
   },
   blink_email_domain_add: {
     description: `Send a project's emails from the user's own domain. If it costs credits, the first call only gives the price. The answer has the DNS records to add, by hand or with blink_domains_set_dns; for a domain bought on Blink they are set already. Then call blink_email_domain_verify. Needs ${PRO_PLANS}.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, domain: z.string(), fromAddress: z.string().describe('The first sender, such as hello@example.com'), fromName: z.string().optional().describe('The name people see beside it'),
       ownBounceAddress: z.boolean().optional().describe('Bounces come back to the domain too: two more DNS records'), ...creditInput,
     }),
@@ -76,13 +76,13 @@ export const emailTools = {
   },
   blink_email_domain_verify: {
     description: 'Look for the DNS records of an email domain. verified: true means emails can come from it. DNS can take a few hours.',
-    inputSchema: z.object({ projectId, domain, ...waitInput('it is verified') }),
+    inputSchema: z.strictObject({ projectId, domain, ...waitInput('it is verified') }),
     execute: async (input: { projectId: string; domain: string; waitSeconds?: number }) =>
       check(input.projectId, pickEmailDomain((await loadEmailDomains(input.projectId)).domains, input.domain), input.waitSeconds),
   },
   blink_email_domain_set: {
     description: 'use: true lets this project send from a domain that another project of the workspace has set up. showMainDomain: people see mail.example.com as example.com.',
-    inputSchema: z.object({ projectId, domain, use: z.literal(true).optional(), showMainDomain: z.boolean().optional() }),
+    inputSchema: z.strictObject({ projectId, domain, use: z.literal(true).optional(), showMainDomain: z.boolean().optional() }),
     execute: async (input: { projectId: string; domain: string; use?: true; showMainDomain?: boolean }) => {
       if (!input.use && input.showMainDomain === undefined) throw new Error('Say what to change: use or showMainDomain.')
       const all = await loadEmailDomains(input.projectId)
@@ -94,7 +94,7 @@ export const emailTools = {
   },
   blink_email_domain_remove: {
     description: 'Stop sending from a domain in this project. Other projects that use it go on.',
-    inputSchema: z.object({ projectId, domain, ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, domain, ...confirmInput }),
     execute: async (input: { projectId: string; domain: string; confirm?: boolean }) => {
       const d = pickEmailDomain((await loadEmailDomains(input.projectId)).domains, input.domain)
       confirmed(`Emails of ${input.projectId} no longer come from ${d.domain}.`, input)
@@ -104,12 +104,12 @@ export const emailTools = {
   },
   blink_email_sender: {
     description: "Add, change or remove an address the project sends from, on one of its email domains. Sign-in emails and the project's own come from the default one. If adding costs credits, the first call only gives the price.",
-    inputSchema: z.object({ projectId, action: z.enum(['add', 'set', 'remove']), address: z.string(), name: z.string().optional().describe('The name people see beside it'), purpose, makeDefault: z.boolean().optional(), ...creditInput }),
+    inputSchema: z.strictObject({ projectId, action: z.enum(['add', 'set', 'remove']), address: z.string(), name: z.string().optional().describe('The name people see beside it'), purpose, makeDefault: z.boolean().optional(), ...creditInput }),
     execute: async (input: SenderInput) => (input.action === 'add' ? addSender(input) : changeSender(input)),
   },
   blink_email_sent: {
     description: `The emails the project sent in the last 30 days and what became of each, newest first. Never their text: Blink doesn't keep it. Addresses and subjects are those of the app's users, so they come only when named in fields. next goes into after for the next page.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, search: z.string().optional().describe('In the address or the subject'), problemsOnly: z.boolean().optional().describe('Only those that did not arrive'),
       fields: z.array(z.enum(SENT_FIELDS)).min(1).optional().default(['id', 'sent_at', 'kind', 'status', 'reason']), limit: z.number().int().min(1).max(100).optional().default(20), after: z.string().optional(),
     }),

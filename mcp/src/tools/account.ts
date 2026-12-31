@@ -67,7 +67,7 @@ const connectedApps = async () => (await appRequest('/api/oauth/connections') as
 export const accountTools = {
   blink_needs_person_status: {
     description: 'Whether the user has finished the step another tool asked for with needs_person. Show them the link first, then call this. It can wait up to 50 seconds for them.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       id: z.string().describe('needs_person.id'),
       waitSeconds: z.number().min(0).max(50).optional().describe('How long to wait for the user before answering'),
     }),
@@ -75,7 +75,7 @@ export const accountTools = {
   },
   blink_login: {
     description: 'Sign in to the user\'s Blink account, from any computer or cloud. The first call returns a link and a code: show both to the user, then call it again with waitSeconds, and it goes on with the same login. No account yet? They can make one on that page, or use blink_project_start without one.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       workspaceId: z.string().optional().describe('The workspace to sign in to, when the user named one'),
       waitSeconds: z.number().min(0).max(50).optional().describe('Only after you showed the link: how long to wait for the user'),
     }),
@@ -86,7 +86,7 @@ export const accountTools = {
   },
   blink_logout: {
     description: 'Sign out: ends the key of the login in use, everywhere, and forgets it on this computer. The Blink CLI here is signed out too.',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => {
       const login = currentLogin()
       if (!login) return { signed_out: false, note: keyFromEnv() ? 'There is no login here. BLINK_API_KEY is set for this MCP server, and it goes on working.' : 'You were not signed in.' }
@@ -98,38 +98,38 @@ export const accountTools = {
   },
   blink_whoami: {
     description: 'Who the key in use acts as: person, workspace, plan, role, and whether it may buy (buy), manage keys, people and access (admin) and use the connected accounts (accounts). from_before: the key was made without permissions, so it may do more than they say',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => ({ ...await fetchMe(), key_source: keyFromEnv() ? 'BLINK_API_KEY of this MCP server' : 'login on this computer' }),
   },
   blink_account_get: {
     description: "The user's profile and preferences",
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: readAccount,
   },
   blink_account_update: {
     description: "Change the user's profile or preferences. They are the same in every workspace, so the key in use needs the permission admin. An empty text empties a field.",
-    inputSchema: z.object({ ...profile, preferences: z.object(preferences).optional() }),
+    inputSchema: z.strictObject({ ...profile, preferences: z.strictObject(preferences).optional() }),
     execute: updateAccount,
   },
   blink_account_delete: {
     description: 'Only the user can delete their account, signed in. Deletes nothing: returns the page that says what goes with it, where they confirm it. Afterwards the key in use opens nothing.',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => personDoes(() => appRequest('/api/v1/me', { method: 'DELETE' }), 'From then on the key in use opens nothing, so stop working with it.'),
   },
   blink_ai_app_allow: {
     description: 'Let an app run AI at the user\'s cost. No key can say yes, so this returns the app\'s own page, where the user sees who asks and chooses the monthly limit.',
-    inputSchema: z.object({ link: z.string().url().describe(`The whole address the app sends its users to: ${CONSOLE_URL}/auth?callback_url=...`) }),
+    inputSchema: z.strictObject({ link: z.string().url().describe(`The whole address the app sends its users to: ${CONSOLE_URL}/auth?callback_url=...`) }),
     execute: async ({ link }: { link: string }) =>
       personDoes(() => appRequest('/api/ai-gateway/apps', { body: { request: new URL(link).search.slice(1) } }), 'The app then goes on by itself: there is nothing to call again.'),
   },
   blink_connected_apps: {
     description: 'Apps such as Claude that the user let into this workspace',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => ({ apps: await connectedApps() }),
   },
   blink_connected_app_disconnect: {
     description: 'End what a connected app may do in this workspace',
-    inputSchema: z.object({ id: z.string().describe('From blink_connected_apps'), ...confirmInput }),
+    inputSchema: z.strictObject({ id: z.string().describe('From blink_connected_apps'), ...confirmInput }),
     execute: async ({ id, confirm }: { id: string; confirm?: boolean }) => {
       const one = (await connectedApps()).find((app) => app.id === id)
       if (!one) throw new ToolRefusal('APP_NOT_FOUND', `No connected app has the id ${id} in this workspace.`, 'blink_connected_apps lists them.')

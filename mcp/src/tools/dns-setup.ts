@@ -16,7 +16,7 @@ const NEXT = {
 export const dnsSetupTools = {
   blink_domains_set_dns: {
     description: "Get the DNS records of a domain added: Blink finds out who runs its DNS (GoDaddy, Cloudflare, ...), and where a person can sign in there and let it add them, the answer is one link for the user. Otherwise it has the records to add by hand. forEmail: true is for a domain the project sends emails from. Changes nothing by itself, so calling it again is safe.",
-    inputSchema: z.object({ projectId: z.string(), domain: z.string().describe('The name or the id'), forEmail: z.boolean().optional() }),
+    inputSchema: z.strictObject({ projectId: z.string(), domain: z.string().describe('The name or the id'), forEmail: z.boolean().optional() }),
     execute: async ({ projectId, domain, forEmail }: { projectId: string; domain: string; forEmail?: boolean }) => {
       const verify = forEmail ? 'blink_email_domain_verify' : 'blink_domains_verify'
       const mail = forEmail ? pickEmailDomain((await loadEmailDomains(projectId)).domains, domain) : undefined

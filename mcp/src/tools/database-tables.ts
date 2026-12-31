@@ -26,7 +26,7 @@ async function changeTable({ projectId, table, env, dryRun, acceptLoss, confirm,
 export const databaseTableTools = {
   blink_db_table_change: {
     description: 'Change a table with checks that plain SQL does not make: rename or delete it (its access rule goes along), add, change or delete a column, add or delete an index. Rows that would not fit, and views or rules that would break, are named and nothing is changed. To make a new table use blink_db_query.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(), table: z.string(), change: z.enum(CHANGES),
       to: z.string().optional().describe('rename: the new name. change_column: the column’s new name'),
       column: z.string().optional().describe('add_column, change_column, delete_column'),

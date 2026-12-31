@@ -185,10 +185,12 @@ blink security table posts --read default --write default          # takes the r
 
 ## Backups
 
+**Show a restore before you do it.** As an agent you get each table's rows now and after, who and what else changes, exit code 10 and `error.next`: the command that restores exactly what was shown. Show it to the user, and run it once they agree.
+
 ```bash
 blink db export --out backup.db              # the whole database as one SQLite file
-blink db restore --at 2h --yes               # the database as it was two hours ago
-blink db restore --undo --yes                # back to what the restore replaced
+blink db restore --at 2h                     # what going back two hours would change, table by table; changes nothing yet
+blink db restore --undo                      # the same for going back to what the last restore replaced
 blink db export --table orders               # one table as orders.csv; --format json for JSON
 blink db import orders.csv --check           # which column goes where, and which values don't fit
 blink db import orders.csv                   # add the rows to the table orders; nothing is ever replaced

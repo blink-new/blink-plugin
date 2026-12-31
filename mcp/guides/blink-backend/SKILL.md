@@ -144,7 +144,7 @@ blink backend domains add api.example.com             # prints the DNS records t
 blink backend domains verify api.example.com --wait   # until it answers with its certificate
 ```
 
-`redeploy` builds the version again, so it can take a few minutes. A failed build changes nothing. Ask the user before you turn a live backend off.
+`redeploy` builds the version again, so it can take a few minutes. Only the backend goes back: the site has `blink rollback`. A failed build changes nothing. Ask the user before you turn a live backend off.
 
 ## Logs and numbers
 

@@ -50,6 +50,16 @@ const call = (name: keyof typeof storageTools, input: Record<string, unknown>): 
 }
 const of = (at: string) => sent.filter((s) => s.at === at)
 
+it('a list of everything says when private files are left out', async () => {
+  stored = ['_private/a.txt']
+  expect(await call('blink_storage_list', { recursive: true })).toMatchObject({ notice: expect.stringContaining('prefix: "_private/"') })
+  stored = ['a.txt']
+  expect(await call('blink_storage_list', { recursive: true })).not.toHaveProperty('notice')
+  sent = []
+  await call('blink_storage_list', {})
+  expect(of('list')).toHaveLength(1)
+})
+
 describe('upload', () => {
   it('has to say who can read the file', () => {
     expect(() => call('blink_storage_upload', { content: 'x', name: 'a.txt' })).toThrow('public')

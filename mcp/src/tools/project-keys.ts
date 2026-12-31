@@ -43,19 +43,19 @@ async function rotate(input: RotateInput) {
 export const projectKeyTools = {
   blink_project_keys_list: {
     description: 'A project’s publishable and secret key, masked, with when each was made. For the publishable key itself call blink_project_keys.',
-    inputSchema: z.object({ projectId }),
+    inputSchema: z.strictObject({ projectId }),
     execute: async (input: { projectId: string }) => appRequest(keysOf(input.projectId)),
   },
   blink_project_keys_rotate: {
     description: 'Replace a project’s publishable or secret key. Needs an API key with the permission admin; without it the answer has the link where the user turns that on.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, type: z.enum(['publishable', 'secret']), ...whereTo, ...confirmInput,
     }),
     execute: rotate,
   },
   blink_project_webhook_secret: {
     description: 'The secret that signs the webhooks of a project’s Blink agent, for a server outside Blink. renew: true makes a new one; the old one is good for 24 more hours.',
-    inputSchema: z.object({ projectId, renew: z.boolean().optional(), ...whereTo, ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, renew: z.boolean().optional(), ...whereTo, ...confirmInput }),
     execute: async (input: WhereTo & { projectId: string; renew?: boolean; confirm?: boolean }) => {
       const where = await decided(input)
       if (input.renew) confirmed('This makes a new webhook secret. The old one works for 24 more hours; every server that checks webhooks has to get the new one in that time.', input)

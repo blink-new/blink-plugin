@@ -24,18 +24,18 @@ async function findDomain(projectId: string, hostname: string): Promise<ApiDomai
 export const backendVersionTools = {
   blink_backend_deploys: {
     description: 'List the last 20 backend deploys: id, time, what deployed it, and whether its files are kept.',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) => appRequest(deploys(projectId)),
   },
   blink_backend_redeploy: {
     description: 'Put an earlier backend deploy live again, from the files Blink kept. First call it with planOnly: true and tell the user which files change and which variables have no value. The database and the environment variables stay. A failed build changes nothing. It can take up to 5 minutes: if the call times out, look at blink_backend_status before you call again.',
-    inputSchema: z.object({ projectId: z.string(), deployId, planOnly: z.boolean().optional().describe('Only say what would change') }),
+    inputSchema: z.strictObject({ projectId: z.string(), deployId, planOnly: z.boolean().optional().describe('Only say what would change') }),
     execute: async (input: { projectId: string; deployId: string; planOnly?: boolean }) =>
       appRequest(`${deploys(input.projectId)}/${encodeURIComponent(input.deployId)}`, input.planOnly ? {} : { method: 'POST' }),
   },
   blink_backend_download: {
     description: "Save the source of a backend deploy as a ZIP in the project's folder on this computer. Never overwrites a file. It holds no environment variables.",
-    inputSchema: z.object({ projectId: z.string(), deployId: deployId.optional().describe('Default: the newest'), file: z.string().optional().describe('Where to save it, inside the project') }),
+    inputSchema: z.strictObject({ projectId: z.string(), deployId: deployId.optional().describe('Default: the newest'), file: z.string().optional().describe('Where to save it, inside the project') }),
     execute: async (input: { projectId: string; deployId?: string; file?: string }) => {
       const named = input.file && await fileToWrite(input.file)
       const res = await appAnswer(`${deploys(input.projectId)}/download${input.deployId ? `?deployId=${encodeURIComponent(input.deployId)}` : ''}`)
@@ -47,7 +47,7 @@ export const backendVersionTools = {
   },
   blink_backend_set: {
     description: "Turn the backend off or on again, or let only the CLI, MCP and API deploy it (so the Blink builder's copy never replaces it). Off stops its API, webhooks and jobs; code, variables and data stay. On starts the code that ran last. Both can take a minute until they count everywhere.",
-    inputSchema: z.object({ projectId: z.string(), enabled: z.boolean().optional(), cliDeploysOnly: z.boolean().optional(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), enabled: z.boolean().optional(), cliDeploysOnly: z.boolean().optional(), ...confirmInput }),
     execute: async (input: { projectId: string; enabled?: boolean; cliDeploysOnly?: boolean; confirm?: boolean }) => {
       if (input.enabled === undefined && input.cliDeploysOnly === undefined) throw new Error('Say what to change: enabled or cliDeploysOnly.')
       if (input.enabled === false) confirmed('This turns off the backend: its API, webhooks and jobs stop until it is turned on again.', input)
@@ -60,7 +60,7 @@ export const backendVersionTools = {
   },
   blink_backend_domain: {
     description: "The backend's own address, such as api.example.com: list, add, verify or remove it. add answers the DNS records to set, or added: false with a TXT record that proves the domain is the user's. verify says whether it answers with its certificate.",
-    inputSchema: z.object({ projectId: z.string(), action: z.enum(['list', 'add', 'verify', 'remove']), hostname: z.string().optional().describe('For all but list'), ...waitInput('it answers (verify)'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), action: z.enum(['list', 'add', 'verify', 'remove']), hostname: z.string().optional().describe('For all but list'), ...waitInput('it answers (verify)'), ...confirmInput }),
     execute: async (input: { projectId: string; action: string; hostname?: string; waitSeconds?: number; confirm?: boolean }) => {
       const path = `${backend(input.projectId)}/domains`
       if (input.action === 'list') return appRequest(path)

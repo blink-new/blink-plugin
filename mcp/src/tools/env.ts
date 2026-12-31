@@ -56,13 +56,13 @@ async function exportFile({ projectId, saveTo: asked, replace }: { projectId: st
 export const envTools = {
   blink_env_list: {
     description: 'List the names of a project’s environment variables (secrets). Values stay hidden.',
-    inputSchema: z.object({ projectId }),
+    inputSchema: z.strictObject({ projectId }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(vault(projectId)),
   },
   blink_env_set: {
     description: 'Create or replace an environment variable. For a secret that is in a file, give valueFile, so the value never passes through this conversation.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId,
       key: z.string().describe('Variable name (UPPER_SNAKE_CASE)'),
       value: z.string().optional().describe('Variable value'),
@@ -72,7 +72,7 @@ export const envTools = {
   },
   blink_env_reveal: {
     description: 'Show the value of ONE environment variable. It becomes part of this conversation, so call it only when the user asks to see the value; to use the values in a local file, call blink_env_export.',
-    inputSchema: z.object({ projectId, key: z.string() }),
+    inputSchema: z.strictObject({ projectId, key: z.string() }),
     execute: async (input: { projectId: string; key: string }) => {
       const found = (await stored(input.projectId, `?reveal=1&key=${encodeURIComponent(input.key)}`)).find((s) => s.key === input.key)
       if (!found) throw new ToolRefusal('NOT_FOUND', `There is no variable ${input.key} in this project.`, 'See the names with blink_env_list.')
@@ -81,17 +81,17 @@ export const envTools = {
   },
   blink_env_import: {
     description: 'Save every variable of a .env file in the project. Names that are there get the new value. The file is checked whole first; the answer holds names only.',
-    inputSchema: z.object({ projectId, file: z.string().optional().describe('Path of the .env file in the project'), content: z.string().optional().describe('Its text, instead of file') }),
+    inputSchema: z.strictObject({ projectId, file: z.string().optional().describe('Path of the .env file in the project'), content: z.string().optional().describe('Its text, instead of file') }),
     execute: importFile,
   },
   blink_env_export: {
     description: 'Write all environment variables with their values into a .env file on this computer. The answer holds names only.',
-    inputSchema: z.object({ projectId, saveTo: z.string().describe('Path in the project, such as .env.local'), replace: z.boolean().optional().describe('true: replace the file that is there') }),
+    inputSchema: z.strictObject({ projectId, saveTo: z.string().describe('Path in the project, such as .env.local'), replace: z.boolean().optional().describe('true: replace the file that is there') }),
     execute: exportFile,
   },
   blink_env_delete: {
     description: 'Delete an environment variable, by its name',
-    inputSchema: z.object({ projectId, key: z.string().optional().describe('Its name'), secretId: z.string().optional().describe('Its id (sec_xxx), instead of key'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, key: z.string().optional().describe('Its name'), secretId: z.string().optional().describe('Its id (sec_xxx), instead of key'), ...confirmInput }),
     execute: remove,
   },
 }

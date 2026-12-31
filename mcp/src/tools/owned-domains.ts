@@ -38,7 +38,7 @@ async function transferCode(input: { authCode?: string; authCodeFile?: string })
 export const ownedDomainTools = {
   blink_domains_purchase: {
     description: `Buy a domain with the card on file. ${TWICE} The card is charged only when the registry has issued the domain. The first time, the answer may be a link where a person types in who the domain belongs to, or pays. Needs the Starter plan or higher.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       domain: z.string(),
       years: z.number().int().min(1).max(10).optional().describe('1 when left out'),
       autoRenew: autoRenewInput,
@@ -54,12 +54,12 @@ export const ownedDomainTools = {
   },
   blink_domains_renew: {
     description: `Pay one more year for a domain now. With auto-renew on this is not needed: it is renewed by itself. ${TWICE}`,
-    inputSchema: z.object({ domain: z.string(), again: z.string().regex(/^\d{4}-\d{2}-\d{2}/).optional().describe('Only when the user wants yet another year for a domain that was renewed today: the date it is paid until now, such as 2028-03-14, from blink_domains_my. The renewal moves that date, so the same call counts once'), ...purchaseInput }),
+    inputSchema: z.strictObject({ domain: z.string(), again: z.string().regex(/^\d{4}-\d{2}-\d{2}/).optional().describe('Only when the user wants yet another year for a domain that was renewed today: the date it is paid until now, such as 2028-03-14, from blink_domains_my. The renewal moves that date, so the same call counts once'), ...purchaseInput }),
     execute: async (input: PurchaseInput & { domain: string; again?: string }) => buyDomain({ action: 'renew', domain: input.domain, ...(input.again && { again: input.again.slice(0, 10) }) }, input),
   },
   blink_domains_auto_renew: {
     description: 'Renew a domain every year on the card on file, or stop that',
-    inputSchema: z.object({ domain: z.string(), on: z.boolean() }),
+    inputSchema: z.strictObject({ domain: z.string(), on: z.boolean() }),
     execute: async ({ domain, on }: { domain: string; on: boolean }) => {
       const own = await ownedDomain(domain)
       await appRequest(pathOf(own), { method: 'PATCH', body: { auto_renew: on } })
@@ -68,7 +68,7 @@ export const ownedDomainTools = {
   },
   blink_domains_transfer_in: {
     description: `Move a domain bought elsewhere to Blink, with its DNS records and one more year. ${TWICE} Before the second call the user unlocks the domain at its current registrar and gets the transfer code there. It takes 5 to 7 days.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       domain: z.string(),
       authCodeFile: z.string().optional().describe('A file of the project that holds only the transfer code. Delete it afterwards'),
       authCode: z.string().optional().describe('The transfer code, only when the user already wrote it in the chat'),
@@ -84,7 +84,7 @@ export const ownedDomainTools = {
   },
   blink_domains_transfer_out: {
     description: "Start moving a domain to another registrar: unlocks it for 15 days and emails its transfer code to the domain's owner. The code is never in the answer. For 30 days after the owner's address changed, or after the domain came here, the user asks for it on a page: the answer has the link.",
-    inputSchema: z.object({ domain: z.string() }),
+    inputSchema: z.strictObject({ domain: z.string() }),
     execute: async ({ domain }: { domain: string }) => {
       const own = await ownedDomain(domain)
       const sent = await appRequest(`${pathOf(own)}/transfer`, { body: { action: 'request_auth_code' } }) as { success?: boolean; message?: string }

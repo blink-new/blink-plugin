@@ -56,17 +56,17 @@ async function apply(input: { projectId: string; compareId: string; confirm?: bo
 export const databaseStagingTools = {
   blink_db_staging: {
     description: `The staging database, a second one to try changes on (${PRO_PLANS}). create: the live tables, no rows; fine to call again. status. diff: what staging has that live has not, as SQL, with a compareId for blink_db_staging_apply. sync: bring new live tables and columns into staging; its rows stay. Then use env: "staging" on blink_db_query.`,
-    inputSchema: z.object({ projectId, action: z.enum(['status', 'create', 'diff', 'sync']) }),
+    inputSchema: z.strictObject({ projectId, action: z.enum(['status', 'create', 'diff', 'sync']) }),
     execute: async (input: { projectId: string; action: Action }) => ACTIONS[input.action](input.projectId),
   },
   blink_db_staging_apply: {
     description: 'Make the tables, columns, indexes, views and triggers that are new in staging live, as one change. Call blink_db_staging with action "diff" first, show the user, and pass its compareId. No rows go live.',
-    inputSchema: z.object({ projectId, compareId: z.string().describe('From the diff the user agreed to'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, compareId: z.string().describe('From the diff the user agreed to'), ...confirmInput }),
     execute: apply,
   },
   blink_db_staging_copy_rows: {
     description: 'Fill staging with a copy of the live rows, people’s data included. The rows in staging now are deleted; tables and columns that are not live yet stay. Leave out tables with personal data the user does not need.',
-    inputSchema: z.object({ projectId, leaveEmpty: z.array(z.string()).optional().describe('Tables to copy without their rows'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, leaveEmpty: z.array(z.string()).optional().describe('Tables to copy without their rows'), ...confirmInput }),
     execute: async (input: { projectId: string; leaveEmpty?: string[]; confirm?: boolean }) => {
       confirmed(`This copies every live row into staging${input.leaveEmpty?.length ? `, except those of ${input.leaveEmpty.join(', ')}` : ''}, with the accounts of the people who sign in, and deletes the rows staging has now.`, input)
       return appRequest(`${stagingOf(input.projectId)}/rows`, { method: 'POST', body: { leave_empty: input.leaveEmpty ?? [] } })
@@ -74,7 +74,7 @@ export const databaseStagingTools = {
   },
   blink_db_staging_delete: {
     description: 'Delete the staging database with everything in it. The live one stays.',
-    inputSchema: z.object({ projectId, ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, ...confirmInput }),
     execute: async (input: { projectId: string; confirm?: boolean }) => {
       const { staging } = await appRequest(stagingOf(input.projectId)) as { staging: unknown }
       if (!staging) return { deleted: false, note: 'There is no staging database.' }

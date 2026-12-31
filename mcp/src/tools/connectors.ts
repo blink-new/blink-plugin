@@ -11,7 +11,7 @@ const spaceOf = resolveDataSpaceId
 export const connectorTools = {
   blink_connector_exec: {
     description: 'Execute an API call on a connected OAuth provider (e.g. Google, Notion, Slack, GitHub, Stripe, Jira). Responses are optimized for agent consumption: Gmail bodies decoded to text; GitHub file contents decoded from base64; binary attachments stripped to metadata. The key needs the permission accounts: without it nothing happens and you get a link for the user.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string().describe('Project ID (needed for workspace context)'),
       provider: z.string().describe('Provider name (e.g. notion, slack, github, google_sheets, stripe)'),
       endpoint: z.string().describe('Path in the service\'s own API (e.g. /chat.postMessage for Slack, /search for Notion)'),
@@ -29,13 +29,13 @@ export const connectorTools = {
   },
   blink_connector_linked: {
     description: 'List the connected accounts that are on for a project, with their IDs. One is missing? blink_connector_accounts also shows those that are off.',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       resourcesRequest(at`/v1/connectors/linked?project_id=${await spaceOf(projectId)}`),
   },
   blink_connector_status: {
     description: `Check whether an account of one provider is connected and on for the project. ${CONNECT}`,
-    inputSchema: z.object({ projectId: z.string(), provider: z.string().describe('Provider name') }),
+    inputSchema: z.strictObject({ projectId: z.string(), provider: z.string().describe('Provider name') }),
     execute: async (input: { projectId: string; provider: string }) =>
       resourcesRequest(at`/v1/connectors/${input.provider}/status?project_id=${await spaceOf(input.projectId)}`),
   },

@@ -41,7 +41,7 @@ async function usage({ period, by, since, until, limit, offset, everyone }: Usag
 export const workspaceTools = {
   blink_workspace_list: {
     description: 'The workspace the key in use belongs to, and the others this computer has a login to (blink_workspace_switch)',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => {
       const reply = await appRequest('/api/workspaces') as Workspace[] | { workspaces: Workspace[] }
       const workspaces = Array.isArray(reply) ? reply : reply.workspaces
@@ -51,7 +51,7 @@ export const workspaceTools = {
   },
   blink_credits: {
     description: 'The credits the workspace has left, and the credits you used this calendar month (UTC)',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => {
       const { data, balance } = await appRequest('/api/usage/summary?period=month&include=balance') as CreditsReply
       const month = new Date().toISOString().slice(0, 7)
@@ -65,17 +65,17 @@ export const workspaceTools = {
   },
   blink_security_get: {
     description: 'Get per-module security policy (require auth for db, ai, storage, etc.)',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/security`),
   },
   blink_security_set: {
     description: 'Say whether a module needs a signed-in user, or how many of your credits one person may spend on AI a day. Tables have their own rules: blink_security_table. Opening a module to people without an account, and a higher limit, take the key\'s permission `admin`: without it the answer is one link for the user.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       module: z.string().optional().describe('db, ai, storage, realtime, rag, notifications, analytics, data, queue, sandbox, agent, or defaults for every module without its own setting'),
       requireAuth: z.boolean().optional(),
-      dailyAiCredits: z.number().int().min(0).optional().describe("0: the app's users can't use AI, only the user's own server can"),
+      dailyAiCredits: z.number().int().min(0).optional().describe("For each user of the app and day. 0: they can't use AI, only the user's own server can. It limits no key: that is limitUsd of blink_api_key_create"),
     }),
     execute: async (input: { projectId: string; module?: string; requireAuth?: boolean; dailyAiCredits?: number }) => {
       if (!input.module !== (input.requireAuth === undefined)) throw new Error('module and requireAuth go together. Nothing was changed.')
@@ -92,7 +92,7 @@ export const workspaceTools = {
   },
   blink_cors_set: {
     description: "Replace the list of web addresses whose requests Blink accepts without a key. The list is no lock: a request with the project's publishable key or a signed-in person's token is accepted from any address, and the security rules protect the data. Blink's sign-in may also send people back to these addresses, signed in, so name only sites the user controls. A new address takes the key's permission `admin`: without it the answer is one link for the user.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       origins: z.array(z.string()).describe('Every address to keep, with https and without a path. An empty list removes them all'),
     }),
@@ -104,7 +104,7 @@ export const workspaceTools = {
   },
   blink_workspace_create: {
     description: 'Create a workspace. A key belongs to one workspace, so a login to the new one is saved on this computer: work in it with switch: true, or later with blink_workspace_switch.',
-    inputSchema: z.object({ name: z.string(), switch: z.boolean().optional().describe('true: every tool works in the new workspace from now on') }),
+    inputSchema: z.strictObject({ name: z.string(), switch: z.boolean().optional().describe('true: every tool works in the new workspace from now on') }),
     execute: async ({ name, switch: use }: { name: string; switch?: boolean }) => {
       if (use) refuseWithNamedKey('this server can\'t work in a new workspace. Leave out switch to only create it')
       const { login, ...created } = await appRequest('/api/workspaces', { body: { name, with_key: true } }) as Workspace & { login?: { api_key: string } | null }
@@ -117,7 +117,7 @@ export const workspaceTools = {
   },
   blink_workspace_switch: {
     description: 'Work in another workspace: every tool does from then on, and the Blink CLI on this computer too. Goes back to a saved login, or starts one: then show the user the link and the code, and call it again with waitSeconds.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       workspace: z.string().describe('Its id, or the name of one from blink_workspace_list'),
       waitSeconds: z.number().min(0).max(50).optional().describe('Only after you showed the link: how long to wait for the user'),
     }),
@@ -132,13 +132,13 @@ export const workspaceTools = {
   },
   blink_cors_get: {
     description: 'List the web addresses whose requests Blink accepts without a key. An empty list lets nobody else in, and the list is no lock',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/cors`),
   },
   blink_usage: {
     description: 'The credits the user behind this key used in this workspace: a sum for each period, or, with by, split by project, model, day or single call. Everybody’s (by: "person", or everyone: true) is for the owner and admins of the workspace, and a key needs the permission admin. What AI calls cost in dollars is in blink_ai_spend.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       period: z.enum(['hour', 'day', 'week', 'month']).optional().describe('Without by. Default: month'),
       by: z.enum(['project', 'model', 'day', 'person', 'call']).optional(),
       everyone: z.boolean().optional().describe('true: the whole workspace, not only this user'),

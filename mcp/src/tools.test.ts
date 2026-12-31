@@ -48,6 +48,14 @@ describe('projects', () => {
     expect(sent).toMatchObject([{ method: 'POST', path: '/api/v1/projects', body: { name: 'Acme Web' } }])
   })
 
+  it('list says how many there are, and how to read on past the first hundred', async () => {
+    replies['GET /api/v1/projects'] = { body: { projects: [{ id: 'a' }], count: 1, total: 734, offset: 0, limit: 100, has_more: true } }
+    expect(await call('blink_project_list')).toEqual({ projects: [{ id: 'a' }], count: 734, next: expect.stringContaining('offset: 100') })
+    replies['GET /api/v1/projects'] = { body: { projects: [{ id: 'z' }], count: 1, total: 734, offset: 700, limit: 100, has_more: false } }
+    expect(await call('blink_project_list', { offset: 700 })).toEqual({ projects: [{ id: 'z' }], count: 734 })
+    expect(sent.map((s) => s.path)).toEqual(['/api/v1/projects?limit=100&offset=0', '/api/v1/projects?limit=100&offset=700'])
+  })
+
   it('create passes on what the project is to be, in the words of the route', async () => {
     await call('blink_project_create', { name: 'Acme', mobile: true, region: 'eu', visibility: 'private', description: 'Orders' })
     expect(sent[0].body).toEqual({ name: 'Acme', tech_stack: 'expo-react-native', region: 'eu', visibility: 'private', description: 'Orders' })

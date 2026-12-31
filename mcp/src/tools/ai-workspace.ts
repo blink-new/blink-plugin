@@ -13,14 +13,14 @@ const missing = (what: string, next: string) => new ToolRefusal('MISSING_INPUT',
 
 // ── Rules ────────────────────────────────────────────────────────────────────
 
-const rulesInput = z.object({
+const rulesInput = z.strictObject({
   allowedModels: z.array(z.string()).optional().describe('Only these: ids, "openai/*" or "type:image". [] allows all'),
   blockedModels: z.array(z.string()).optional(),
   allowedProviders: z.array(z.string()).optional().describe('Only these. [] allows all'),
   blockedProviders: z.array(z.string()).optional(),
   zeroDataRetention: z.boolean().optional().describe('Only providers that keep no data'),
   noTraining: z.boolean().optional().describe('Only providers that don’t train on what is sent'),
-  monthlyBudgetUsd: z.number().positive().nullable().optional().describe('Dollars a month for everybody together. null: no budget'),
+  monthlyBudgetUsd: z.number().positive().nullable().optional().describe('Dollars a month for AI calls with any key of the workspace, all together. null: no budget. It does not stop the AI that an app\'s users use (blink_security_set, dailyAiCredits), nor phone calls, email or web data'),
   alertShares: z.array(z.number()).optional().describe('Email the owner at these percentages of the budget: [50, 80, 100]'),
   keepPrompts: z.boolean().optional().describe('Keep prompts and answers for 30 days, for owners and admins to read. false makes those kept until now unreadable, for good'),
   keepTags: z.boolean().optional(),
@@ -38,9 +38,9 @@ async function setRules(input: z.infer<typeof rulesInput>) {
 
 // ── Labels ───────────────────────────────────────────────────────────────────
 
-const labelsInput = z.object({
+const labelsInput = z.strictObject({
   action: z.enum(['get', 'set', 'delete']).optional().describe('Default get'),
-  questions: z.array(z.object({ name: z.string(), about: z.string().optional().describe('Help for the model that answers'), answers: z.array(z.string()).min(2) })).optional().describe('For set: all the questions, such as [{ "name": "Department", "answers": ["Sales", "Support"] }]'),
+  questions: z.array(z.strictObject({ name: z.string(), about: z.string().optional().describe('Help for the model that answers'), answers: z.array(z.string()).min(2) })).optional().describe('For set: all the questions, such as [{ "name": "Department", "answers": ["Sales", "Support"] }]'),
   share: z.number().positive().max(1).optional().describe('How many of the calls: 0.1 is 10%'),
   model: z.string().nullable().optional().describe('Which model answers. null: the usual one'),
   enabled: z.boolean().optional(),
@@ -60,7 +60,7 @@ async function labels(input: z.infer<typeof labelsInput>) {
 
 // ── Exports ──────────────────────────────────────────────────────────────────
 
-const exportsInput = z.object({
+const exportsInput = z.strictObject({
   action: z.enum(['list', 'add', 'update', 'test', 'delete']).optional().describe('Default list. test sends one sample call'),
   id: z.string().optional().describe('For update, test and delete'),
   tool: z.enum(['langfuse', 'datadog', 'braintrust', 'posthog', 'axiom', 'grafana', 'honeycomb', 'otlp', 'webhook']).optional().describe('For add'),
@@ -92,7 +92,7 @@ async function exportsTool(input: z.infer<typeof exportsInput>) {
 
 // ── Apps ─────────────────────────────────────────────────────────────────────
 
-const appsInput = z.object({
+const appsInput = z.strictObject({
   action: z.enum(['list', 'limit', 'end']).optional().describe('Default list'),
   id: z.string().optional().describe('For limit and end'), limitUsd: z.number().positive().optional().describe('For limit: dollars a month'),
   ...everyoneInput, ...confirmInput,
@@ -111,7 +111,7 @@ async function apps(input: z.infer<typeof appsInput>) {
 export const aiWorkspaceTools = {
   blink_ai_rules: {
     description: 'What every AI call of the workspace is held to: allowed models and providers, the monthly budget, whether prompts are kept. Read it when a call is refused by a rule. everyone adds what the whole workspace spent this month.',
-    inputSchema: z.object(everyoneInput),
+    inputSchema: z.strictObject(everyoneInput),
     execute: async ({ everyone }: { everyone?: boolean }) => gateway(withQuery('/rules', { everyone })),
   },
   blink_ai_rules_set: { description: `Change those rules, for everybody and at once. What you leave out stays. ${FOR_ADMINS}`, inputSchema: rulesInput, execute: setRules },

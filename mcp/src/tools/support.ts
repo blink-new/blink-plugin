@@ -25,22 +25,22 @@ function threadResult({ ticket }: { ticket: Thread }) {
 export const supportTools = {
   blink_support_open: {
     description: `Ask Blink support, when an error's hint and the guides did not help. The user gets each answer by email too. ${GENERAL}`,
-    inputSchema: z.object({ subject: z.string().describe('Up to 100 characters'), message }),
+    inputSchema: z.strictObject({ subject: z.string().describe('Up to 100 characters'), message }),
     execute: async (input: { subject: string; message: string }) => threadResult(await appRequest(TICKETS, { method: 'POST', body: input }) as { ticket: Thread }),
   },
   blink_support_list: {
     description: 'The support tickets that keys of this workspace opened, newest first. Tickets a person opened signed in are not among them',
-    inputSchema: z.object({ limit: z.number().int().min(1).max(100).default(20), cursor: z.string().optional().describe('next_cursor of the page before') }),
+    inputSchema: z.strictObject({ limit: z.number().int().min(1).max(100).default(20), cursor: z.string().optional().describe('next_cursor of the page before') }),
     execute: async ({ limit, cursor }: { limit: number; cursor?: string }) => appRequest(`${TICKETS}?${new URLSearchParams({ limit: String(limit), ...(cursor && { cursor }) })}`),
   },
   blink_support_get: {
     description: `Read a support ticket and its answers. ${GENERAL}`,
-    inputSchema: z.object({ ticketId }),
+    inputSchema: z.strictObject({ ticketId }),
     execute: async (input: { ticketId: string }) => threadResult(await appRequest(pathOf(input.ticketId)) as { ticket: Thread }),
   },
   blink_support_reply: {
     description: 'Write again on a support ticket. A closed one is open again',
-    inputSchema: z.object({ ticketId, message }),
+    inputSchema: z.strictObject({ ticketId, message }),
     execute: async (input: { ticketId: string; message: string }) => threadResult(await appRequest(`${pathOf(input.ticketId)}/messages`, { method: 'POST', body: { message: input.message } }) as { ticket: Thread }),
   },
 }

@@ -51,13 +51,13 @@ async function checkDomain(projectId: string, d: ProjectDomain, waitSeconds?: nu
 export const domainTools = {
   blink_domains_list: {
     description: "List a project's custom domains with their state, the DNS records each needs, and where each sends people. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when the domain is active: tell the user. custom_domain_cost is what adding a new one costs in credits on this plan.",
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/domains`),
   },
   blink_domains_add: {
     description: 'Add a domain bought outside Blink to a project. Needs the Starter plan or higher. If it costs credits, the first call only gives the price. Then the answer is usually added: false with a TXT record that proves the domain is yours: have it added at the DNS provider, then call again. Once it is added, blink_domains_set_dns gets its DNS records set. For a domain bought on Blink, use blink_domains_connect.',
-    inputSchema: z.object({ projectId: z.string(), domain: z.string(), ...creditInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), domain: z.string(), ...creditInput }),
     execute: async (input: { projectId: string; domain: string } & CreditInput) => {
       const { projectId, domain } = { ...input, domain: nameOf(input.domain) }
       // Adding it again is a check, never a second charge.
@@ -69,13 +69,13 @@ export const domainTools = {
   },
   blink_domains_verify: {
     description: 'Check the DNS and the certificate of a domain. serves: true means https://<domain> opens. Otherwise the answer has the DNS records it needs. dns_issues names a record to delete at the DNS provider because it keeps some visitors away, also when serves is true: tell the user, with the type, name and value.',
-    inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...waitInput('it opens with its certificate') }),
+    inputSchema: z.strictObject({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...waitInput('it opens with its certificate') }),
     execute: async (input: { projectId: string; domainId: string; waitSeconds?: number }) =>
       checkDomain(input.projectId, await findDomain(input.projectId, input.domainId), input.waitSeconds),
   },
   blink_domains_set: {
     description: "Change where a project's domain leads. main: true makes it the main address: its other half, with or without www, sends people here; false: both open the site. siteAtWww: true is for a DNS provider that takes no CNAME at the root: the site lives at www, the bare domain sends people there, and the answer has the new DNS records.",
-    inputSchema: z.object({ projectId: z.string(), domain: z.string().describe('The name or the id'), main: z.boolean().optional(), siteAtWww: z.boolean().optional() }),
+    inputSchema: z.strictObject({ projectId: z.string(), domain: z.string().describe('The name or the id'), main: z.boolean().optional(), siteAtWww: z.boolean().optional() }),
     execute: async (input: { projectId: string; domain: string; main?: boolean; siteAtWww?: boolean }) => {
       if ((input.main === undefined) === (input.siteAtWww === undefined)) throw new Error('Say one thing to change: main or siteAtWww.')
       const { id } = await findDomain(input.projectId, input.domain)
@@ -84,13 +84,13 @@ export const domainTools = {
   },
   blink_domains_search: {
     description: 'Search domains to buy, with their prices. A whole name (acme.com) comes first in the results, marked exact, free or taken; then the same word under other endings.',
-    inputSchema: z.object({ query: z.string().describe('A name (acme.com) or a word (acme)') }),
+    inputSchema: z.strictObject({ query: z.string().describe('A name (acme.com) or a word (acme)') }),
     execute: async ({ query }: { query: string }) =>
       appRequest(at`/api/domains/search?q=${query}`),
   },
   blink_domains_remove: {
     description: 'Remove a custom domain from a project. The site no longer opens there.',
-    inputSchema: z.object({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), domainId: z.string().describe('The name or the id'), ...confirmInput }),
     execute: async (input: { projectId: string; domainId: string; confirm?: boolean }) => {
       const { id, domain } = await findDomain(input.projectId, input.domainId)
       confirmed(`https://${domain} stops opening this site, and adding it again can cost credits.`, input)
@@ -100,7 +100,7 @@ export const domainTools = {
   },
   blink_domains_connect: {
     description: 'Connect a domain bought on Blink, or a subdomain of one, to a project. Blink sets the DNS.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       domain: z.string().describe('The name (example.com), a subdomain (app.example.com), or the id from blink_domains_my'),
       moveFromOtherProject: z.boolean().optional().describe('true takes the domain off the project that uses it now. Ask the user first'),
@@ -118,7 +118,7 @@ export const domainTools = {
   },
   blink_domains_my: {
     description: 'List the domains bought on Blink, and orders on their way',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => appRequest('/api/domains/my'),
   },
 }

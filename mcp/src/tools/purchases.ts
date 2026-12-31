@@ -20,7 +20,7 @@ async function cancelOrder(name: string, order: Row | undefined) {
 export const purchaseTools = {
   blink_domains_order: {
     description: 'How far an order or a transfer of a domain is: asks the registry now. An order in review can take days, a transfer 5 to 7. Or calls off an order that is not paid yet.',
-    inputSchema: z.object({ domain: z.string(), cancel: z.boolean().optional().describe('true: call off an order that is not paid') }),
+    inputSchema: z.strictObject({ domain: z.string(), cancel: z.boolean().optional().describe('true: call off an order that is not paid') }),
     execute: async ({ domain, cancel }: { domain: string; cancel?: boolean }) => {
       const name = plainName(domain), { domains, orders, transfers } = await appRequest('/api/domains/my') as Mine
       const order = named(orders, name), moving = named(transfers, name), here = named(domains, name)
@@ -34,7 +34,7 @@ export const purchaseTools = {
   },
   blink_purchases: {
     description: 'What this workspace bought without a browser, and what each purchase waits for. Or calls off one that still waits for a person.',
-    inputSchema: z.object({ cancelId: z.string().optional().describe('The id of a purchase to call off') }),
+    inputSchema: z.strictObject({ cancelId: z.string().optional().describe('The id of a purchase to call off') }),
     execute: async ({ cancelId }: { cancelId?: string }) =>
       cancelId === undefined ? appRequest('/api/v1/purchases') : appRequest(at`/api/v1/purchases/${cancelId}`, { method: 'DELETE' }),
   },

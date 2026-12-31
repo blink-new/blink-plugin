@@ -15,7 +15,7 @@ const text = z.string().optional()
 export const domainContactTools = {
   blink_domains_contact: {
     description: `Who this workspace's domains are registered to. Without a field: whether a contact is saved. With all fields: saves it, for every domain bought or moved here from then on. Once one is saved, only the user can replace it, on that page. Never make one up: the registrar checks the email, and a wrong owner can lose the domain. The user can also type it in at ${PAGE}`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       firstName: text, lastName: text, company: text.describe('Only when a company owns the domains'), email: text.describe('One the registrar can reach'),
       phone: text.describe('With country code: +1 555 123 4567'), country: text.describe('Two letters: US, DE'), address1: text.describe('Street and number'), address2: text,
       city: text, state: text.describe('State or province'), postalCode: text,
@@ -29,7 +29,7 @@ export const domainContactTools = {
   },
   blink_domains_owner: {
     description: "The registrar's check of a domain's owner. Within 15 days of buying a domain, its owner has to open the link in an email of the registrar, or the domain goes offline. Shows whether that happened, sends the email again, or changes the address.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       domain: z.string(),
       resend: z.boolean().optional().describe("true: the registrar sends its email again"),
       newEmail: z.string().optional().describe("Another address for the owner. Only the user can change it, on a page: the answer has the link"),
