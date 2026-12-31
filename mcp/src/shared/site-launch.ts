@@ -1,3 +1,9 @@
+/** From this day on a new live site needs a plan. The guides name it too, and site-launch.test.ts holds them to it. */
+export const PLAN_NEEDED_SINCE = 'January 2, 2027'
+
+/** The newest build is what goes live, also one sent after the link was given. */
+export const NEWEST_GOES_LIVE = 'Until it is live, every new preview replaces the build that goes live.'
+
 /** How a site stands on its way from the Free plan to its public address: `GET /api/project/{id}/go-live`. */
 export interface GoLive {
   /**

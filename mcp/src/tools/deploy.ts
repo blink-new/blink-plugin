@@ -8,7 +8,7 @@ import { bothLinks } from '../lib/two-links.js'
 import { collectBuildFiles } from '../shared/build-folder.js'
 import { gitDeployInfo } from '../shared/git-info.js'
 import { goBackCommands, isLiveDeploy, newestPreview, previousProduction, type Deployment, type DeploymentList } from '../shared/site-history.js'
-import { CANT_SAY, onItsWay, stoppedBy, type GoLive } from '../shared/site-launch.js'
+import { CANT_SAY, NEWEST_GOES_LIVE, onItsWay, PLAN_NEEDED_SINCE, stoppedBy, type GoLive } from '../shared/site-launch.js'
 import { sendBuild } from '../shared/site-upload.js'
 import { at } from '../shared/api-path.js'
 
@@ -39,7 +39,7 @@ function readyToGoLive(error: unknown, projectId: string) {
   return {
     status: 'ready_to_go_live', ...(name !== undefined && { name }), ...(deployment_id !== undefined && { deployment_id }), public_address, preview_url: preview, needs_person: asked.needs_person,
     tell_the_user: `${news}\nGo live: ${asked.needs_person.url}\nLook at it first, as a member of the project: ${preview}`,
-    next: `Show the user both links now. The site goes live by itself once they are done, so do not send it again. Then call blink_go_live_status with projectId "${projectId}" and waitSeconds: 50.`,
+    next: `Show the user both links now. The site goes live by itself once they are done, so do not send it again. ${NEWEST_GOES_LIVE} Then call blink_go_live_status with projectId "${projectId}" and waitSeconds: 50.`,
   }
 }
 
@@ -63,8 +63,8 @@ function nextOf(now: GoLive): string {
   if (now.state === 'empty') return 'Nothing was deployed yet. Send the build with blink_deploy.'
   if (now.state !== 'ready') return `${onItsWay(now)} Tell the user so, ask again in a moment, and do not send the build again.`
   const older = now.live ? ' Until then the address in live shows the older version.' : ''
-  if (!now.needs_plan) return `The plan is there, and one click is left: the user opens the same link and presses "Go live".${older}`
-  return `The user has not chosen a plan yet. Ask again in a while, or go on with something else. Do not send the build again.${older}`
+  if (!now.needs_plan) return `The plan is there, and one click is left: the user opens the same link and presses "Go live". ${NEWEST_GOES_LIVE}${older}`
+  return `The user has not chosen a plan yet. Ask again in a while, or go on with something else. Do not send the build again. ${NEWEST_GOES_LIVE}${older}`
 }
 
 /** A busy server or a lost connection (fetch throws a TypeError) says nothing about the site. */
@@ -90,7 +90,7 @@ async function goLiveStatus(projectId: string, waitSeconds = 0) {
 
 export const deployTools = {
   blink_deploy: {
-    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. When the answer has a note, tell the user that too. With production: true it goes live for everyone, which needs the Starter plan or higher: tell the user what that costs before you use it on Free. Without the plan the build is stored and the answer is ready_to_go_live with one link for the user; it is no error, and nothing has to be deployed again. A site that was live on Free before January 2, 2027 stays live and is updated as before. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
+    description: `Put a built site on Blink hosting: uploads a folder of the project on this computer, as \`blink deploy\` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. When the answer has a note, tell the user that too. With production: true it goes live for everyone, which needs the Starter plan or higher: tell the user what that costs before you use it on Free. Without the plan the build is stored and the answer is ready_to_go_live with one link for the user; it is no error, and nothing has to be deployed again. A site that was live on Free before ${PLAN_NEEDED_SINCE} stays live and is updated as before. Never uploads .env files, dotfiles, .git or node_modules (\`skipped\` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.`,
     inputSchema: z.strictObject({
       projectId: z.string(),
       folder: z.string().optional().describe('The build output, such as ./dist. Default: the only one of dist, build and out in the project'),
@@ -120,7 +120,7 @@ export const deployTools = {
       input.deploymentId ? one(input.projectId, input.deploymentId) : list(input.projectId, input.limit ?? 20),
   },
   blink_rollback: {
-    description: 'Put an earlier production deployment live again, without a build: the one before the current, or deploymentId. Needs the Starter plan or higher, unless the site was live on Free before January 2, 2027. Every visitor has it within a minute. Only the site goes back: the database and the backend stay as they are, and the backend goes back on its own with blink_backend_redeploy. Blink keeps the files of the last 10. For an older one nothing changes: rolled_back is false and `commands` deploy its code again.',
+    description: `Put an earlier production deployment live again, without a build: the one before the current, or deploymentId. Needs the Starter plan or higher, unless the site was live on Free before ${PLAN_NEEDED_SINCE}. Every visitor has it within a minute. Only the site goes back: the database and the backend stay as they are, and the backend goes back on its own with blink_backend_redeploy. Blink keeps the files of the last 10. For an older one nothing changes: rolled_back is false and \`commands\` deploy its code again.`,
     inputSchema: z.strictObject({ projectId: z.string(), deploymentId }),
     execute: async ({ projectId, deploymentId: id }: { projectId: string; deploymentId?: string }) => {
       const named = id ? await one(projectId, id) : previousProduction(await list(projectId, 100))

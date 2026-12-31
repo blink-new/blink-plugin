@@ -74,6 +74,7 @@ describe('blink_deploy', () => {
     expect(answer).toMatchObject({ status: 'ready_to_go_live', name: 'Shop', deployment_id: 'dep-7', preview_url: READY.url, public_address: READY.public_address, needs_person: READY.needs_person, files: 1 })
     expect(answer.tell_the_user).toMatch(/^Shop is ready to go live[^\n]*\nGo live: https:\/\/cloud\.blink\.new\/go-live\/.*\n.*https:\/\/shop\.blinkusercontent\.com$/)
     expect(answer.next).toContain('do not send it again')
+    expect(answer.next).toContain('Until it is live, every new preview replaces the build that goes live.')
     expect(answer.next).toContain('blink_go_live_status')
     expect(JSON.stringify(answer)).not.toMatch(/call this tool again|blink_needs_person_status/)
   })
@@ -134,6 +135,17 @@ describe('blink_deploy', () => {
     expect(answer.state).toBe('unknown')
     expect(answer.next).toMatch(/can't say right now.*stays good.*do not send the build again/)
     expect(answer.next).not.toMatch(/chosen a plan|Internal error/)
+  })
+
+  it('says while the user decides that a new preview takes the place of the build that waits', async () => {
+    for (const needs_plan of [true, false]) {
+      replies[`GET /api/project/${APP}/go-live`] = { body: { state: 'ready', live: null, needs_plan, problem: null } }
+      expect((await call('blink_go_live_status')).next).toContain('Until it is live, every new preview replaces the build that goes live.')
+    }
+  })
+
+  it('names the day of the plan rule in the tools it holds for', () => {
+    for (const tool of [deployTools.blink_deploy, deployTools.blink_rollback]) expect(tool.description).toContain('live on Free before January 2, 2027')
   })
 
   it('a refusal of the key is still one', async () => {
