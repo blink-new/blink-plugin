@@ -407,11 +407,12 @@ describe('who may read and write', () => {
 
   it('a module, the daily AI limit and the rule for all tables change nothing else', async () => {
     await call('blink_security_set', { projectId: APP, module: 'db', requireAuth: true })
-    await call('blink_security_set', { projectId: APP, dailyAiCredits: 20 })
+    for (const dailyAiCredits of [20, 0]) await call('blink_security_set', { projectId: APP, dailyAiCredits })
     await call('blink_security_rls', { projectId: APP, mode: 'owner', ownerField: 'author_id' })
     expect(sent.map(({ method, body }) => ({ method, body }))).toEqual([
       { method: 'PATCH', body: { module: 'db', require_auth: true } },
       { method: 'PATCH', body: { ai_daily_credits_per_user: 20 } },
+      { method: 'PATCH', body: { ai_daily_credits_per_user: 0 } },
       { method: 'PATCH', body: { rls_mode: 'owner', owner_field: 'author_id' } },
     ])
   })
