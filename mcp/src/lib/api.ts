@@ -160,6 +160,7 @@ export async function openRequest(path: string, body: Record<string, unknown> | 
   const res = await fetch(`${APP_URL}${path}`, {
     method: 'POST', body: form ? body : JSON.stringify(body), headers: { 'x-blink-client': 'blink-mcp', ...(form ? {} : { 'Content-Type': 'application/json' }) },
   })
+  refuseBrowserCheck(res, `${APP_URL}${path}`)
   return { status: res.status, reply: jsonObject(await res.text()) ?? {} }
 }
 
