@@ -78,6 +78,13 @@ describe('blink_deploy', () => {
     expect(JSON.stringify(answer)).not.toMatch(/call this tool again|blink_needs_person_status/)
   })
 
+  it('shows the user the page once, also when the hint names it for older clients', async () => {
+    replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: { ...READY, hint: `Show the user this page: ${READY.needs_person.url}` } }
+    const answer = await call('blink_deploy', { production: true })
+    expect(answer.tell_the_user.split(READY.needs_person.url)).toHaveLength(2)
+    expect(answer).not.toHaveProperty('hint')
+  })
+
   it('passes on what Blink says of who can open a preview', async () => {
     const note = 'Only you and the people in the project can open this preview. To show it to everyone: https://cloud.blink.new/go-live/shop'
     replies[`POST /api/project/${APP}/deploy`] = { body: { deployment_id: 'dep-1', url: 'https://p', status: 'deployed', note, go_live: 'https://cloud.blink.new/go-live/shop' } }
@@ -95,6 +102,7 @@ describe('blink_deploy', () => {
     ['nobody has paid yet', { state: 'ready' }, /has not chosen a plan yet/],
     ['a newer version waits while an older one is live', { state: 'ready', live: READY.public_address }, /has not chosen a plan yet.*the older version/],
     ['the plan came by another way', { state: 'ready', needs_plan: false }, /one click is left.*"Go live"\.$/],
+    ['they paid while the build was still uploading', { state: 'going', needs_plan: false, preview: null }, /^It is paid, and the site is going live by itself/],
     ['the payment is being confirmed', { state: 'confirming' }, /^The payment is being confirmed.*do not send the build again/],
     ['it is on its way', { state: 'going', needs_plan: false }, /^It is paid, and the site is going live/],
     ['Blink failed and tries again', { state: 'going', needs_plan: false, problem: 'failed' }, /went wrong on Blink's side. Blink keeps trying/],
