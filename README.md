@@ -131,7 +131,7 @@ For terminal use alongside the MCP tools:
 npm install -g @blinkdotnew/cli
 blink login
 blink init --name "my-app"
-blink deploy ./dist --prod
+blink deploy ./dist --prod   # live for everyone, Starter plan or higher
 ```
 
 See [@blinkdotnew/cli on npm](https://www.npmjs.com/package/@blinkdotnew/cli).

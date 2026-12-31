@@ -195,11 +195,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_analytics` — Read visits, pages, sources and countries (Starter plan or higher)
 
 ### Deploys
-- `blink_deploy` — Send a built folder of your project to a preview or the live address
+- `blink_deploy` — Send a built folder of your project to a preview, or to the live address (Starter plan or higher)
 - `blink_deployments` — List past deployments, or read one with its whole error
 - `blink_go_live_status` — Whether a site that waited for a plan is live now
-- `blink_rollback` — Put an earlier production deployment live again, without a build
-- `blink_promote` — Make the newest preview live, without a build
+- `blink_rollback` — Put an earlier production deployment live again, without a build (Starter plan or higher)
+- `blink_promote` — Make the newest preview live, without a build (Starter plan or higher)
 
 `blink_deploy` sends files only from inside your project: the folder your editor has open, else the folder the server was started in. If your client starts it somewhere else, set `BLINK_PROJECT_DIR` to the project's folder in `env`. It never uploads `.env` files, other dotfiles, `.git` or `node_modules`.
 
