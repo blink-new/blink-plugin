@@ -8,7 +8,7 @@ import { bothLinks } from '../lib/two-links.js'
 import { collectBuildFiles } from '../shared/build-folder.js'
 import { gitDeployInfo } from '../shared/git-info.js'
 import { goBackCommands, isLiveDeploy, newestPreview, previousProduction, type Deployment, type DeploymentList } from '../shared/site-history.js'
-import { onItsWay, stoppedBy, type GoLive } from '../shared/site-launch.js'
+import { CANT_SAY, onItsWay, stoppedBy, type GoLive } from '../shared/site-launch.js'
 import { sendBuild } from '../shared/site-upload.js'
 import { at } from '../shared/api-path.js'
 
@@ -67,13 +67,23 @@ function nextOf(now: GoLive): string {
   return `The user has not chosen a plan yet. Ask again in a while, or go on with something else. Do not send the build again.${older}`
 }
 
+/** A busy server or a lost connection (fetch throws a TypeError) says nothing about the site. */
+function noAnswer(error: unknown): null {
+  if (error instanceof TypeError || (error instanceof ApiError && (error.status >= 500 || error.status === 429))) return null
+  throw error
+}
+
 /** Clients end a tool call after a minute, so it never waits longer than that. */
 async function goLiveStatus(projectId: string, waitSeconds = 0) {
   const until = Date.now() + Math.min(waitSeconds, MOST_SECONDS) * 1000
   for (;;) {
-    // `preview` stays out: its address carries a token that opens the members' preview, made for the console's own page.
-    const { preview: _, ...now } = await appRequest(at`/api/project/${projectId}/go-live`) as GoLive & { preview?: unknown }
-    if (['live', 'empty'].includes(now.state) || stopped(now) || Date.now() + POLL_MS > until) return { ...now, next: nextOf(now) }
+    const answer = await (appRequest(at`/api/project/${projectId}/go-live`) as Promise<GoLive & { preview?: unknown }>).catch(noAnswer)
+    const over = Date.now() + POLL_MS > until
+    if (answer) {
+      // `preview` stays out: its address carries a token that opens the members' preview, made for the console's own page.
+      const { preview: _, ...now } = answer
+      if (['live', 'empty'].includes(now.state) || stopped(now) || over) return { ...now, next: nextOf(now) }
+    } else if (over) return { state: 'unknown', next: `${CANT_SAY} The link the user has stays good. Ask again in a minute, and do not send the build again.` }
     await new Promise((done) => setTimeout(done, POLL_MS))
   }
 }

@@ -128,6 +128,19 @@ describe('blink_deploy', () => {
     expect(sent.map((s) => s.method)).toEqual(['GET'])
   })
 
+  it.each([500, 503, 429])('Blink gives no answer (%s): the link stays good, and the user has not failed to choose a plan', async (status) => {
+    replies[`GET /api/project/${APP}/go-live`] = { status, body: { error: 'Internal error', code: 'INTERNAL' } }
+    const answer = await call('blink_go_live_status')
+    expect(answer.state).toBe('unknown')
+    expect(answer.next).toMatch(/can't say right now.*stays good.*do not send the build again/)
+    expect(answer.next).not.toMatch(/chosen a plan|Internal error/)
+  })
+
+  it('a refusal of the key is still one', async () => {
+    replies[`GET /api/project/${APP}/go-live`] = { status: 403, body: { error: 'No access to this project', code: 'FORBIDDEN' } }
+    await expect(call('blink_go_live_status')).rejects.toThrow('No access')
+  })
+
   it('never uploads secrets, dotfiles, git or packages, and names what it left out', async () => {
     for (const file of ['.env', '.env.production', '.npmrc', '.git/config', 'node_modules/a/index.js']) put(`shop/dist/${file}`, 'SECRET')
     const answer = await call('blink_deploy')
