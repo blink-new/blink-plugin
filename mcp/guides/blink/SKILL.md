@@ -59,15 +59,16 @@ Add `--json` to any command for output you can parse, and `--yes` where a script
 blink api-keys create "CI" --expires 90d                        # prints the key once, alone on stdout
 blink api-keys create "Chat app" --limit 20 --per month          # at most $20 of AI a month
 blink api-keys list                                              # what each may do, what it spent, what stops it
+blink api-keys log "CI"                                          # what it bought, changed or used, and what it was refused
 blink api-keys pause "CI"                                        # resume, update and delete take a name or an id too
 ```
 
-A new key does everyday work. It can't buy (`--allow buy`), manage keys, people and access (`--allow admin`) or use the connected Gmail, Slack and GitHub accounts (`--allow accounts`) unless the user wants that. Making and changing keys needs `admin` on the key you use: without it you get a link for the user. Somebody else has a key? `blink api-keys delete <key> --with-made --yes` ends it and every key made with it.
+A new key does everyday work. It can't buy (`--allow buy`), manage keys, people and access (`--allow admin`) or use the connected Gmail, Slack and GitHub accounts (`--allow accounts`) unless the user wants that. Making and changing keys needs `admin` on the key you use: without it you get a link for the user. Somebody else has a key? `blink api-keys delete <key> --with-made --yes` ends it and every key made with it, and `blink api-keys log <id>` still says what it did.
 
 ## When something fails
 
 1. Do what the error's `hint` says. It is written for you, and `fix.cli` is the command to run.
-2. Not enough? Fetch the `docs` address in the error. All codes: https://blink.new/docs/errors.md
+2. Not enough? Fetch the `docs` address in the error. All codes: https://cloud.blink.new/docs/errors.md
 3. Retry only if the error says `retryable`. If it keeps failing, tell the user the `request_id`, or send it with `blink feedback "what happened" --request-id <id>`.
 4. A fix that costs money, changes the plan or weakens security is the user's decision. Ask first.
 5. Still stuck, or a question no guide answers? Ask Blink support, and read the answer a few minutes later:
@@ -86,7 +87,19 @@ A card number, a sign-in, a claim: some steps only a person can do. The answer t
 - **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. The CLI then exits with code 9. Once the user is done, run the same command again, or run it with `--wait`, which waits for them and goes on by itself. Show the link first: while a command waits, you can't. Don't look for a way around it.
 - **`blink login`** gives `needs_person.user_code` too: show the user the link and the code together. They type it on the page.
 - **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
-- **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings.
+- **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings, or with `blink project credits --on`.
+
+## Credits and what they cost
+
+`blink credits` says what is left, `blink usage --by project` where it went. When credits run out, tell the user. With their yes to the price:
+
+```bash
+blink credits buy 100                          # shows how many credits that is and stops
+blink credits buy 100 --yes --max-price 100    # buys them with the card on file
+blink credits reload                           # whether they fill up by themselves; `on` or `off` changes that
+```
+
+Never pick the amount yourself, and don't buy again while a payment is still being confirmed: look at `blink credits` first. The same amount asked for again within ten minutes, or after a person has paid on the page, charges nothing: the command says what is there. So when an answer got lost, just run it again. When the user wants the same amount once more, the command for it is in that answer, as `buy_once_more` with `--json`. It names the purchase it follows (`--again pur_…`), so it can be run again as safely.
 
 ## Take a project along
 
@@ -98,6 +111,7 @@ A card number, a sign-in, a claim: some steps only a person can do. The answer t
 - **ai**: AI gateway for any code. One address (https://core.blink.new/api/v1/ai) and one key for text, image, video, speech, transcription and embedding models, with the OpenAI, Anthropic and AI SDKs. Fallback models, presets, prices per call. Also AI phone calls, the blink CLI and MCP tools, and blink.ai inside Blink apps.
 - **auth**: Authentication with managed and headless modes. Social providers, email/password, email verification and sign-up settings, magic links, RBAC, and the security policy that decides which modules (db, ai, storage, realtime, rag) need a signed-in user. (`--ref`: expo)
 - **backend**: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max. (`--ref`: alerts)
+- **billing**: The Blink plan of a workspace and its bill. See, buy and raise the plan, pay it by the year, end it or keep it, list and pay invoices, see what was paid, set the billing email, address and tax ID, and put a card on file. Use when a call says a bigger plan is needed, when a payment failed, or when the user asks about cost, invoices, receipts or cards.
 - **builder**: The Blink app builder from a terminal. Send its agent a prompt, wait for the build, answer its questions, read or download the source it saved, and go back to a saved version. For apps made on blink.new, not for code you write yourself.
 - **connectors**: OAuth connector system for 38+ third-party services. Execute API calls to Google, Notion, Slack, Discord, GitHub, Stripe, Jira, HubSpot, Salesforce, LinkedIn, and more. (`--ref`: google-ads)
 - **database**: Database CRUD with automatic camelCase conversion. Create, list, update, delete, upsert, count, exists. Raw SQL via CLI. Boolean handling for SQLite. (`--ref`: data-spaces)

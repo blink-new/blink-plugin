@@ -44,11 +44,16 @@ Needs the Business plan (from $40 a month), Pro or Max. `--reply-to` takes the o
 
 ```bash
 blink auth-config byoc-set --provider google --client-id xxx.apps.googleusercontent.com --client-secret-file secret.txt
+blink auth-config byoc-set --provider microsoft --client-id xxx --client-secret-file secret.txt --tenant 0b7c1a55-3d1e-4f0a-8a55-6f1f6f0a1b2c
 blink auth-config byoc-set --provider apple --service-id com.acme.web --team-id A1B2C3D4E5 --key-id F6G7H8I9J0 --private-key-file AuthKey.p8
 blink auth-config byoc-remove --provider google --yes   # Deletes the saved secret: back to Blink's app
 ```
 
 In the app at the provider, the redirect or return URL is `https://blink.new/api/auth/google/callback` (or `github`, `microsoft`, `apple`). Ask the user to save the secret in a file and never to paste it into the chat. Blink tries the credentials with the provider before it saves them.
+
+`--tenant` is only for a Microsoft app that signs in people of one organization. It is the Directory (tenant) ID on the app's Overview page in Azure. Leave it out for every other Microsoft app.
+
+Microsoft and Apple are off until you turn them on, and saving credentials leaves a provider as it is. The answer then names the command: `blink auth-config set --provider microsoft --enabled true`.
 
 ## Which modules need a signed-in user (security policy)
 
@@ -62,7 +67,7 @@ blink security set --module ai --require-auth true
 
 **Before a launch, and after every change of tables or rules, run `blink security check`.** It lists what strangers and signed-in people can read and write, with the command that closes each finding. Ask the user about the ones that may be meant, such as a public blog. It doesn't see what your backend's own routes return.
 
-What one signed-in person may spend on AI a day: `blink security set --daily-ai-credits 20`.
+What one person may spend on AI a day: `blink security set --daily-ai-credits 20`. An app without AI gets `0`: then only the user's own server can spend their credits on AI. Going back up from there takes `admin` (below).
 
 Who may read and change the rows of a table is a rule of its own: `blink skills get database`.
 
@@ -156,7 +161,7 @@ await blink.auth.signUp({
 
 ## Testing with made-up people
 
-Use addresses that end in `.test`, like `ana@todo.test`: `signUp` in headless mode signs them in at once, and no mailbox is needed. `example.com` is refused. Give each person their own `createClient`, so their sessions stay apart, and check that one can't read the other's rows. https://blink.new/docs/cloud/auth/testing.md
+Use addresses that end in `.test`, like `ana@todo.test`: `signUp` in headless mode signs them in at once, and no mailbox is needed. `example.com` is refused. Give each person their own `createClient`, so their sessions stay apart, and check that one can't read the other's rows. https://cloud.blink.new/docs/auth/testing.md
 
 ## Password Reset
 
