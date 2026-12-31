@@ -63,6 +63,16 @@ describe('blink_deploy', () => {
     expect(sent[1].body).toMatchObject({ production: true, name: 'v2' })
   })
 
+  it('a site that waits for a plan is stored: the answer has its preview and one link, and never asks to send it again', async () => {
+    const ask = { id: 'np1.live', url: 'https://cloud.blink.new/go-live/shop', why: 'A live site needs the Starter plan.', expires_at: null }
+    replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: { error: 'Ready to go live.', code: 'READY_TO_GO_LIVE', deployment_id: 'dep-7', url: 'https://shop.blinkdraft.app', public_address: 'https://shop.blinkpowered.com', needs_person: ask } }
+    const answer = await call('blink_deploy', { production: true })
+    expect(answer).toMatchObject({ status: 'ready_to_go_live', deployment_id: 'dep-7', preview_url: 'https://shop.blinkdraft.app', public_address: 'https://shop.blinkpowered.com', needs_person: ask, files: 1 })
+    expect(answer.next).toContain('do not deploy it again')
+    expect(answer.next).toContain('"np1.live"')
+    expect(answer.next).not.toContain('call this tool again')
+  })
+
   it('never uploads secrets, dotfiles, git or packages, and names what it left out', async () => {
     for (const file of ['.env', '.env.production', '.npmrc', '.git/config', 'node_modules/a/index.js']) put(`shop/dist/${file}`, 'SECRET')
     const answer = await call('blink_deploy')

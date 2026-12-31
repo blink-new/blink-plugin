@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { appRequest } from '../lib/api.js'
+import { ApiError, appRequest } from '../lib/api.js'
+import { needsPersonResult } from '../lib/person.js'
 import { folderToSend } from '../lib/project-folder.js'
 import { readSignups } from '../lib/signups.js'
 import { bothLinks } from '../lib/two-links.js'
@@ -25,9 +26,23 @@ function filesOf(folder: string, project: string) {
   throw new Error(`There is nothing to deploy in ${folder}.${skipped.length ? ` Never uploaded: ${skipped.slice(0, 5).join(', ')}.` : ' Build the app first.'}`)
 }
 
+/**
+ * A finished site that waits for the user to choose a plan. Its build is stored, and paying puts it live by itself, so the
+ * usual "call this tool again" would send it all once more.
+ */
+function readyToGoLive(error: unknown) {
+  const asked = error instanceof ApiError && error.code === 'READY_TO_GO_LIVE' ? needsPersonResult(error) : null
+  if (!asked) return null
+  const { deployment_id, url, public_address } = (error as ApiError).body ?? {}
+  return {
+    status: 'ready_to_go_live', deployment_id, preview_url: url, public_address, ...asked,
+    next: `Show the user the link and the preview now. The build is stored and goes live by itself once they are done: do not deploy it again. blink_needs_person_status${asked.needs_person.id ? ` with id "${asked.needs_person.id}"` : ''} says when. The site is then at public_address, and blink_deployments shows it as current_production.`,
+  }
+}
+
 export const deployTools = {
   blink_deploy: {
-    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. With production: true anyone can open the live address. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
+    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. With production: true anyone can open the live address. When a live site needs a plan first, the build is stored and the answer is ready_to_go_live with one link for the user; it is no error, and nothing has to be deployed again. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
     inputSchema: z.strictObject({
       projectId: z.string(),
       folder: z.string().optional().describe('The build output, such as ./dist. Default: the only one of dist, build and out in the project'),
@@ -38,10 +53,16 @@ export const deployTools = {
       const { folder, project } = await folderToSend(input.folder)
       const { files, skipped } = filesOf(folder, project)
       const commit = await gitDeployInfo(folder)
-      const result = await sendBuild(appRequest, input.projectId, files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git })
+      const told = { folder, files: files.length, ...(skipped.length && { skipped }) }
+      let result
+      try { result = await sendBuild(appRequest, input.projectId, files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git }) } catch (error) {
+        const waiting = readyToGoLive(error)
+        if (!waiting) throw error
+        return { ...waiting, ...told }
+      }
       // Blink says so by the header that skips the notice: this project has no owner yet.
       const signup = result.open_without_notice ? readSignups()[input.projectId] : undefined
-      return { ...result, ...(signup && !signup.claimed && bothLinks(signup, String(result.url))), folder, files: files.length, ...(skipped.length && { skipped }) }
+      return { ...result, ...(signup && !signup.claimed && bothLinks(signup, String(result.url))), ...told }
     },
   },
   blink_deployments: {
