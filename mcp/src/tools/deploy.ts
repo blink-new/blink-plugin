@@ -38,7 +38,8 @@ function readyToGoLive(error: unknown, projectId: string) {
   const { error: news, name, deployment_id, url: preview, public_address } = (error as ApiError).body ?? {}
   return {
     status: 'ready_to_go_live', ...(name !== undefined && { name }), ...(deployment_id !== undefined && { deployment_id }), public_address, preview_url: preview, needs_person: asked.needs_person,
-    tell_the_user: `${news}\nGo live: ${asked.needs_person.url}\nLook at it first, as a member of the project: ${preview}`,
+    // The news can name the page itself, for old versions that show nothing else.
+    tell_the_user: `${news}${String(news).includes(asked.needs_person.url) ? '' : `\nGo live: ${asked.needs_person.url}`}\nLook at it first, as a member of the project: ${preview}`,
     next: `Show the user both links now. The site goes live by itself once they are done, so do not send it again. ${NEWEST_GOES_LIVE} Then call blink_go_live_status with projectId "${projectId}" and waitSeconds: 50.`,
   }
 }
