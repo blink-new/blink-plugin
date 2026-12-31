@@ -87,6 +87,13 @@ it('a route this server does not have is told from a thing it did not find', asy
   globalThis.fetch = mocked
 })
 
+it('a bot check of the network is told from a refusal of the key', async () => {
+  const mocked = globalThis.fetch
+  globalThis.fetch = (async () => new Response('<html>', { status: 403, headers: { 'cf-mitigated': 'challenge' } })) as unknown as typeof fetch
+  await expect(call('blink_env_list', { projectId: APP })).rejects.toMatchObject({ code: 'NETWORK_CHECKED', message: expect.stringContaining('the key is fine') })
+  globalThis.fetch = mocked
+})
+
 it('what deletes, ends or takes away asks first, a new tool too', async () => {
   // The first four can be put back by the tool that undoes them. The last one deletes nothing: it gives the page where the user confirms.
   const harmless = ['blink_queue_cancel', 'blink_ai_batch_cancel', 'blink_ai_preset_restore', 'blink_data_space_disconnect', 'blink_account_delete']

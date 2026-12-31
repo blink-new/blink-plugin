@@ -78,6 +78,12 @@ function envelopeOf(text: string): Record<string, unknown> | undefined {
   return { ...parsed, ...(typeof code === 'string' && { code }), ...(typeof message === 'string' && { error: message, message }) }
 }
 
+/** Cloudflare and Vercel, which stand in front of Blink, ask some networks to prove a browser. No program can, whatever its key. */
+function refuseBrowserCheck(res: Response, url: string): void {
+  if (!['cf-mitigated', 'x-vercel-mitigated'].some((name) => res.headers.get(name) === 'challenge')) return
+  throw new ToolRefusal('NETWORK_CHECKED', `${new URL(url).host} asked for a browser check, which this server can't pass. Blink's protection against bots does that to some networks, such as those in China. Nothing was done, and the key is fine.`, 'Tell the user to try again from another network.')
+}
+
 async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authToken?: string): Promise<Response> {
   mustLeadThere(path)
   const token = authToken ?? getToken(path)
@@ -89,6 +95,7 @@ async function send(baseUrl: string, path: string, opts: RequestOpts = {}, authT
   }
   const method = opts.method ?? (body ? 'POST' : 'GET')
   const res = await fetch(`${baseUrl}${path}`, { method, headers, body, redirect: redirectFor(method) })
+  refuseBrowserCheck(res, `${baseUrl}${path}`)
   if (method !== 'GET') mustNotMove(res)
   if (!res.ok) {
     const text = await res.text()
