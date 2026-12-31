@@ -33,7 +33,7 @@ async function scrape(input: { url: string; extract?: string; schema?: Record<st
 export const webTools = {
   blink_web_scrape: {
     description: 'Read a web page as plain text, or have a model get what you ask for out of it, as text or in JSON by your schema',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       url: z.string(),
       extract: z.string().optional().describe('What to get: "all prices with their product names". Left out, you get the page’s text'),
       schema: z.record(z.string(), z.any()).optional().describe('JSON schema of what you want back'),
@@ -43,7 +43,7 @@ export const webTools = {
   },
   blink_web_search: {
     description: 'Search the web and return results with titles, URLs, and snippets',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       query: z.string(),
       count: z.number().optional().default(5),
     }),
@@ -52,7 +52,7 @@ export const webTools = {
   },
   blink_web_fetch: {
     description: 'Fetch a URL and return its content as clean text',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       url: z.string(),
       method: z.string().optional().default('GET'),
       body: z.string().optional(),

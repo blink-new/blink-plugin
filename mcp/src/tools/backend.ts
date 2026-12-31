@@ -6,9 +6,9 @@ import { at } from '../shared/api-path.js'
 export const backendTools = {
   blink_backend_deploy: {
     description: `Deploy backend files to Cloudflare Workers. Send all backend/*.ts files as source code. Needs ${PRO_PLANS}.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
-      files: z.array(z.object({
+      files: z.array(z.strictObject({
         path: z.string().describe('File path (e.g. backend/index.ts)'),
         source_code: z.string().describe('Full file content'),
       })),
@@ -18,13 +18,13 @@ export const backendTools = {
   },
   blink_backend_status: {
     description: 'Check backend deployment status, tier, and request count.',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/v1/projects/${projectId}/backend/status`),
   },
   blink_backend_logs: {
     description: 'Requests of the backend, or of one function. blink_logs has these and the console lines, jobs and deploys, with filters: use that one first.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       slug: z.string().default('index'),
       minutes: z.number().default(30),

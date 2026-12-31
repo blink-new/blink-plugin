@@ -38,7 +38,7 @@ const retries = z.number().int().min(0).optional().default(3).describe('Attempts
 export const queueTools = {
   blink_queue_enqueue: {
     description: `Enqueue a background task. It is delivered to POST /api/queue of the deployed Blink backend. Needs ${PRO_PLANS}.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       taskName: z.string(),
       payload: z.record(z.string(), z.unknown()).optional(),
@@ -55,7 +55,7 @@ export const queueTools = {
   },
   blink_queue_schedule: {
     description: `Create a cron schedule, or replace the one with this name: send its payload again, or it becomes empty. Each run is delivered to POST /api/queue of the deployed Blink backend, with the name as taskName. Needs ${PRO_PLANS}.`,
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       name: z.string(),
       cron: z.string().describe('Cron expression (e.g. "0 9 * * *")'),
@@ -71,7 +71,7 @@ export const queueTools = {
   },
   blink_queue_list: {
     description: 'List tasks, newest first',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       status: z.string().optional().describe('pending, completed, failed, dead'),
       queue: z.string().optional(),
@@ -92,31 +92,31 @@ export const queueTools = {
   },
   blink_queue_stats: {
     description: 'Get queue statistics — pending, completed, failed, dead, schedules',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(queuePath(projectId, 'stats')),
   },
   blink_queue_cancel: {
     description: 'Cancel a pending task',
-    inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
       appRequest(queuePath(input.projectId, at`tasks/${input.taskId}`), { method: 'DELETE' }),
   },
   blink_queue_schedules: {
     description: 'List all cron schedules',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(queuePath(projectId, 'schedules')),
   },
   blink_queue_dlq: {
     description: 'List dead letter queue (failed tasks that exhausted retries)',
-    inputSchema: z.object({ projectId: z.string(), limit: z.number().int().min(1).max(500).optional().default(100), offset: page.offset }),
+    inputSchema: z.strictObject({ projectId: z.string(), limit: z.number().int().min(1).max(500).optional().default(100), offset: page.offset }),
     execute: async (input: { projectId: string; limit?: number; offset?: number }) =>
       appRequest(queuePath(input.projectId, `dlq?limit=${input.limit ?? 100}&offset=${input.offset ?? 0}`)),
   },
   blink_queue_dlq_delete: {
     description: "Delete one dead task, or with all: true every one there is. They can't be tried again.",
-    inputSchema: z.object({ projectId: z.string(), taskId: z.string().optional(), all: z.boolean().optional(), failedUntil: z.string().optional().describe('For all, from the first answer. Tasks that failed later are kept'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), taskId: z.string().optional(), all: z.boolean().optional(), failedUntil: z.string().optional().describe('For all, from the first answer. Tasks that failed later are kept'), ...confirmInput }),
     execute: async (input: { projectId: string; taskId?: string; all?: boolean; failedUntil?: string; confirm?: boolean }) => {
       if (!!input.taskId === !!input.all) throw new Error('Name one task in taskId, or say all: true.')
       if (!input.taskId) return deleteAllDead(input.projectId, input)
@@ -127,13 +127,13 @@ export const queueTools = {
   },
   blink_queue_get: {
     description: 'Get details of a specific task',
-    inputSchema: z.object({ projectId: z.string(), taskId: z.string(), ...waitInput('it is done or has failed') }),
+    inputSchema: z.strictObject({ projectId: z.string(), taskId: z.string(), ...waitInput('it is done or has failed') }),
     execute: async (input: { projectId: string; taskId: string; waitSeconds?: number }) =>
       askUntil(() => loadTask(input.projectId, input.taskId), (task) => task.status !== 'pending', input.waitSeconds, 3_000),
   },
   blink_queue_rerun: {
     description: 'Run a task that is over again, as a new one with the same payload. A dead one can also go on where it was: blink_queue_dlq_retry.',
-    inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), taskId: z.string() }),
     execute: async ({ projectId, taskId }: { projectId: string; taskId: string }) => {
       const task = await loadTask(projectId, taskId)
       // A run of a schedule goes to the usual queue: `cron` is not one that anybody can send to.
@@ -143,7 +143,7 @@ export const queueTools = {
   },
   blink_queue_schedule_run: {
     description: 'Run a cron schedule once now, besides its times',
-    inputSchema: z.object({ projectId: z.string(), name: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), name: z.string() }),
     execute: async ({ projectId, name }: { projectId: string; name: string }) => {
       const { schedules } = await appRequest(queuePath(projectId, 'schedules')) as { schedules?: { name: string; task_name?: string; payload?: string | null }[] }
       const schedule = schedules?.find((one) => one.name === name)
@@ -153,7 +153,7 @@ export const queueTools = {
   },
   blink_queue_create_queue: {
     description: 'Create a named queue with optional parallelism',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       name: z.string(),
       parallelism: z.number().optional().describe('Max concurrent tasks'),
@@ -163,13 +163,13 @@ export const queueTools = {
   },
   blink_queue_list_queues: {
     description: 'List all named queues',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(queuePath(projectId, 'queues')),
   },
   blink_queue_delete_queue: {
     description: 'Delete a named queue, with the tasks that wait in it',
-    inputSchema: z.object({ projectId: z.string(), name: z.string(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), name: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; name: string; confirm?: boolean }) => {
       confirmed(`This deletes the queue "${input.name}" with the tasks that wait in it.`, input)
       return appRequest(queuePath(input.projectId, at`queues/${new FreeName(input.name)}`), { method: 'DELETE' })
@@ -177,19 +177,19 @@ export const queueTools = {
   },
   blink_queue_schedule_pause: {
     description: 'Pause a cron schedule',
-    inputSchema: z.object({ projectId: z.string(), name: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
       appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}/pause`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_resume: {
     description: 'Resume a paused cron schedule',
-    inputSchema: z.object({ projectId: z.string(), name: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), name: z.string() }),
     execute: async (input: { projectId: string; name: string }) =>
       appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}/resume`), { method: 'POST', body: {} }),
   },
   blink_queue_schedule_delete: {
     description: 'Delete a cron schedule and its payload. blink_queue_schedule_pause only stops it.',
-    inputSchema: z.object({ projectId: z.string(), name: z.string(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), name: z.string(), ...confirmInput }),
     execute: async (input: { projectId: string; name: string; confirm?: boolean }) => {
       confirmed(`This deletes the schedule "${input.name}" and its payload. To stop it for a while, pause it.`, input)
       return appRequest(queuePath(input.projectId, at`schedules/${new FreeName(input.name)}`), { method: 'DELETE' })
@@ -197,7 +197,7 @@ export const queueTools = {
   },
   blink_queue_dlq_retry: {
     description: 'Retry a dead letter queue task',
-    inputSchema: z.object({ projectId: z.string(), taskId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), taskId: z.string() }),
     execute: async (input: { projectId: string; taskId: string }) =>
       appRequest(queuePath(input.projectId, at`dlq/${input.taskId}/retry`), { method: 'POST', body: {} }),
   },

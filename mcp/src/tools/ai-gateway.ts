@@ -29,7 +29,7 @@ export const everyoneInput = { everyone: z.boolean().optional().describe('true: 
 const KINDS = { text: 'language', image: 'image', video: 'video', speech: 'speech', transcription: 'transcription', embedding: 'embedding', rerank: 'reranking', decision: 'evaluation', extraction: 'extraction', realtime: 'realtime' } as const
 const kindInput = z.enum(Object.keys(KINDS) as [keyof typeof KINDS, ...(keyof typeof KINDS)[]])
 
-const modelsInput = z.object({
+const modelsInput = z.strictObject({
   id: z.string().optional().describe('Everything about one model: options, sizes, voices, every price, its providers with speed and uptime'),
   type: kindInput.optional(),
   search: z.string().optional().describe('Words in the name or id'),
@@ -79,10 +79,10 @@ async function models(input: z.infer<typeof modelsInput>) {
 const asset = (path: string) => { const { bytes, type, name } = readMedia(path, ['image', 'pdf']); return [name, { format: type.split('/')[1], data_base64: bytes.toString('base64') }] as const }
 const assets = (files: string[] | undefined) => (files?.length ? Object.fromEntries(files.map(asset)) : undefined)
 
-const decideInput = z.object({
+const decideInput = z.strictObject({
   text: z.string().describe('What the questions are about'),
   yesNo: z.array(z.string()).optional().describe('Yes-or-no questions: ["Is this spam?"]'),
-  choose: z.array(z.object({ question: z.string(), answers: z.array(z.string()).min(2) })).optional().describe('Questions with a fixed set of answers'),
+  choose: z.array(z.strictObject({ question: z.string(), answers: z.array(z.string()).min(2) })).optional().describe('Questions with a fixed set of answers'),
   files: z.array(z.string()).optional().describe('Full paths of pictures to look at'),
   model: z.string().optional().describe('Model id. blink_ai_models, type "decision"'),
 })
@@ -97,9 +97,9 @@ async function decide(input: z.infer<typeof decideInput>) {
   return { answers, model: reply.model, ...paid(reply) }
 }
 
-const extractInput = z.object({
+const extractInput = z.strictObject({
   text: z.string().describe('The text to read, or what to do with the files'),
-  fields: z.record(z.string(), z.object({ type: z.enum(['text', 'number', 'date', 'time', 'datetime', 'duration', 'list']), items: z.enum(['text', 'number', 'date']).optional().describe('For a list'), instructions: z.string().optional(), unit: z.string().optional() })).describe('What to get, by name: { "total": { "type": "number" } }'),
+  fields: z.record(z.string(), z.strictObject({ type: z.enum(['text', 'number', 'date', 'time', 'datetime', 'duration', 'list']), items: z.enum(['text', 'number', 'date']).optional().describe('For a list'), instructions: z.string().optional(), unit: z.string().optional() })).describe('What to get, by name: { "total": { "type": "number" } }'),
   files: z.array(z.string()).optional().describe('Full paths of pictures or PDFs to read'),
   model: z.string().optional().describe('Model id: a text model, or one of blink_ai_models, type "extraction", which take only fields of text'),
 })
@@ -108,7 +108,7 @@ async function extract(input: z.infer<typeof extractInput>) {
   return { values: Object.fromEntries(Object.entries(reply.answers as Record<string, Reply>).map(([name, a]) => [name, a.value ?? null])), details: reply.answers, model: reply.model, ...paid(reply) }
 }
 
-const embedInput = z.object({
+const embedInput = z.strictObject({
   texts: z.array(z.string()).min(1), model: z.string().optional().describe('Model id. blink_ai_models, type "embedding"'), dimensions: z.number().int().optional(),
   saveTo: z.string().optional().describe('Path of a .json file in the project for the vectors. They are long: save them unless you need one here'), replace: z.boolean().optional(),
 })
@@ -141,7 +141,7 @@ const tagged = (tags: Filters['tags']) => Object.fromEntries(Object.entries(tags
 const listQuery = (f: Filters): Query => ({ from: moment(f.since), to: moment(f.until), model: f.model, provider: f.provider, type: f.type && KINDS[f.type], status: f.status, key_id: f.keyId, project_id: f.projectId, app: f.app, session: f.session, everyone: f.everyone, ...tagged(f.tags) })
 
 const BY: Record<string, string> = { model: 'model', provider: 'provider', key: 'api_key_id', project: 'project', app: 'app', person: 'user', type: 'api_type', status: 'status', preset: 'preset', session: 'session_id', end_user: 'external_user', error: 'error_code' }
-const spendInput = z.object({
+const spendInput = z.strictObject({
   by: z.array(z.string()).max(2).optional().describe(`What to split by: ${Object.keys(BY).join(', ')} or tag:<name>, label:<name>. Default model`),
   per: z.enum(['hour', 'day', 'week', 'month']).optional().describe('A row for each. Days are UTC'),
   metrics: z.array(z.string()).optional().describe('Default total_usage (dollars), request_count, tokens_total, failed_rate. Others: p95_latency, avg_throughput, cache_savings, units, …'),
@@ -163,12 +163,12 @@ async function spend(input: z.infer<typeof spendInput>) {
 
 // ── Batches ──────────────────────────────────────────────────────────────────
 
-const batchInput = z.object({
+const batchInput = z.strictObject({
   model: z.string().describe('Model id. Not every model can: blink_ai_models with batch: true'),
   prompts: z.array(z.string()).optional().describe('One request for each prompt'),
   system: z.string().optional().describe('System prompt for all of them'),
   maxTokens: z.number().int().optional().describe('Longest answer. A limit also lowers what is held until the batch ends'),
-  requests: z.array(z.object({ custom_id: z.string(), body: z.record(z.string(), z.any()) })).optional().describe('Or whole requests in OpenAI’s chat shape, without model'),
+  requests: z.array(z.strictObject({ custom_id: z.string(), body: z.record(z.string(), z.any()) })).optional().describe('Or whole requests in OpenAI’s chat shape, without model'),
   file: z.string().optional().describe('Or the path of a .jsonl file in the project, one { "custom_id", "body" } a line'),
   idempotencyKey: z.string().optional().describe('The same key never starts a second batch: use one when you try again'),
 })
@@ -222,7 +222,7 @@ async function batchResults({ id, saveTo, replace, cursor, everyone }: { id: str
 
 // ── Presets ──────────────────────────────────────────────────────────────────
 
-const presetInput = z.object({
+const presetInput = z.strictObject({
   name: z.string().describe('1 to 64 lowercase letters, numbers and dashes'),
   model: z.string().optional(), system: z.string().optional().describe('System prompt'),
   config: z.record(z.string(), z.any()).optional().describe('Other options of a chat request: temperature, max_tokens, models (fallbacks), tools, response_format, provider, reasoning'),
@@ -251,7 +251,7 @@ export const aiGatewayTools = {
   blink_ai_embed: { description: 'Turn texts into vectors for search or grouping', inputSchema: embedInput, execute: embed },
   blink_ai_rerank: {
     description: 'Sort documents by how well they answer a question, best first',
-    inputSchema: z.object({ query: z.string(), documents: z.array(z.string()).min(1), top: z.number().int().optional().describe('Only the best ones'), model: z.string().optional().describe('Model id. blink_ai_models, type "rerank"') }),
+    inputSchema: z.strictObject({ query: z.string(), documents: z.array(z.string()).min(1), top: z.number().int().optional().describe('Only the best ones'), model: z.string().optional().describe('Model id. blink_ai_models, type "rerank"') }),
     execute: async (input: { query: string; documents: string[]; top?: number; model?: string }) => {
       const reply = await core('/rerank', { body: given({ query: input.query, documents: input.documents, top_n: input.top, model: input.model }) })
       return { results: reply.results.map((one: Reply) => ({ index: one.index, score: one.relevance_score, document: input.documents[one.index] })), model: reply.model, ...paid(reply) }
@@ -261,14 +261,14 @@ export const aiGatewayTools = {
   blink_ai_extract: { description: 'Get named, typed values out of a text, pictures or PDFs', inputSchema: extractInput, execute: extract },
   blink_ai_realtime_secret: {
     description: 'Make a secret for one live voice session, for a browser to open it with: new WebSocket(url, ["realtime", "openai-insecure-api-key." + value]). Never give a browser the API key.',
-    inputSchema: z.object({ model: z.string().optional().describe('Model id. blink_ai_models, type "realtime"'), instructions: z.string().optional(), voice: z.string().optional(), expiresInSeconds: z.number().int().min(10).max(300).optional().describe('Default 60') }),
+    inputSchema: z.strictObject({ model: z.string().optional().describe('Model id. blink_ai_models, type "realtime"'), instructions: z.string().optional(), voice: z.string().optional(), expiresInSeconds: z.number().int().min(10).max(300).optional().describe('Default 60') }),
     execute: async (input: { model?: string; instructions?: string; voice?: string; expiresInSeconds?: number }) => core('/realtime/client_secrets', { body: given({
       session: given({ type: 'realtime', model: input.model ?? 'openai/gpt-realtime-mini', instructions: input.instructions, audio: input.voice && { output: { voice: input.voice } } }), expires_after: input.expiresInSeconds && { seconds: input.expiresInSeconds },
     }) }),
   },
   blink_ai_request: {
     description: 'Send any other request to the AI gateway as it is: OpenAI’s Responses, Anthropic’s Messages, provider options. Routes: https://core.blink.new/.well-known/openapi.json',
-    inputSchema: z.object({ method: z.enum(['GET', 'POST']), path: z.string().describe('Below /api/v1/ai, such as /responses'), body: z.record(z.string(), z.any()).optional() }),
+    inputSchema: z.strictObject({ method: z.enum(['GET', 'POST']), path: z.string().describe('Below /api/v1/ai, such as /responses'), body: z.record(z.string(), z.any()).optional() }),
     execute: async ({ method, path, body }: { method: string; path: string; body?: Reply }) => {
       const route = `/${path.replace(/^\/+/, '').replace(/^api\/v1\/ai\//, '')}`
       if (/^\/?https?:/i.test(path) || route.split(/[/?]/).includes('..')) throw new ToolRefusal('BAD_PATH', 'That is not a path of the AI gateway.', 'Pass one such as /responses.')
@@ -280,7 +280,7 @@ export const aiGatewayTools = {
   },
   blink_ai_history: {
     description: 'AI model calls that were made, newest first, or everything about one by its id: tokens, cost, every provider tried. Not phone calls. Shows the calls of the person this key belongs to, unless everyone is true.',
-    inputSchema: z.object({ id: z.string().optional().describe('One call, such as gen-1766840400123-…'), content: z.boolean().optional().describe('With id: what was said, if the workspace keeps prompts and this key made the call (or with everyone)'), ...filterInput, limit: z.number().int().max(200).optional().describe('Default 20'), cursor: z.string().optional() }),
+    inputSchema: z.strictObject({ id: z.string().optional().describe('One call, such as gen-1766840400123-…'), content: z.boolean().optional().describe('With id: what was said, if the workspace keeps prompts and this key made the call (or with everyone)'), ...filterInput, limit: z.number().int().max(200).optional().describe('Default 20'), cursor: z.string().optional() }),
     execute: async (input: Filters & { id?: string; content?: boolean; limit?: number; cursor?: string }) => {
       if (!input.id) return gateway(withQuery('/generations', { ...listQuery(input), limit: input.limit ?? 20, cursor: input.cursor }))
       const said = () => (input.everyone ? gateway(withQuery('/content', { id: input.id })) : core(withQuery('/generation/content', { id: input.id })))
@@ -290,13 +290,13 @@ export const aiGatewayTools = {
   },
   blink_ai_sessions: {
     description: 'Calls grouped by the session they were sent with: how many, which models, what each session cost',
-    inputSchema: z.object({ ...filterInput, limit: z.number().int().max(200).optional(), cursor: z.string().optional() }),
+    inputSchema: z.strictObject({ ...filterInput, limit: z.number().int().max(200).optional(), cursor: z.string().optional() }),
     execute: async (input: Filters & { limit?: number; cursor?: string }) => gateway(withQuery('/sessions', { ...listQuery(input), limit: input.limit ?? 20, cursor: input.cursor })),
   },
   blink_ai_spend: { description: 'What AI calls cost, by model, key, project, person, tag or day. The last 30 days unless you say since.', inputSchema: spendInput, execute: spend },
   blink_ai_charts: {
     description: 'Charts saved in the console: list them, save one, rename or share it, delete it',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       action: z.enum(['list', 'save', 'update', 'delete']).optional().describe('Default list'), id: z.string().optional().describe('For update and delete'), name: z.string().optional(), shared: z.boolean().optional().describe('Everyone in the workspace sees it'),
       metric: z.string().optional().describe('Default total_usage'), by: z.string().optional().describe('Default model'), per: z.enum(['hour', 'day', 'week', 'month']).optional(), days: z.number().int().optional().describe('Default 30'), ...everyoneInput, ...confirmInput,
     }),
@@ -313,7 +313,7 @@ export const aiGatewayTools = {
   blink_ai_batch_create: { description: 'Send up to 1,000 text requests as one batch: answered within 24 hours, at the model’s lower batch price', inputSchema: batchInput, execute: startBatch },
   blink_ai_batches: {
     description: 'How far a batch is and what it cost, by its id, or all your batches',
-    inputSchema: z.object({ id: z.string().optional(), after: z.string().optional().describe('Go on after this id'), limit: z.number().int().max(100).optional(), ...everyoneInput }),
+    inputSchema: z.strictObject({ id: z.string().optional(), after: z.string().optional().describe('Go on after this id'), limit: z.number().int().max(100).optional(), ...everyoneInput }),
     execute: async ({ id, ...page }: { id?: string; after?: string; limit?: number; everyone?: boolean }) => {
       if (page.everyone) return gateway(withQuery(id ? at`/batches/${id}` : '/batches', page))
       return id ? withoutResults(await core(at`/batches/${id}`)) : core(withQuery('/batches', page))
@@ -321,18 +321,18 @@ export const aiGatewayTools = {
   },
   blink_ai_batch_results: {
     description: 'The answers of a batch: 50 at a time, or all of them into a .jsonl file with saveTo',
-    inputSchema: z.object({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Path of a .jsonl file in the project'), replace: z.boolean().optional(), ...everyoneInput }),
+    inputSchema: z.strictObject({ id: z.string(), cursor: z.string().optional(), saveTo: z.string().optional().describe('Path of a .jsonl file in the project'), replace: z.boolean().optional(), ...everyoneInput }),
     execute: batchResults,
   },
-  blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.object({ id: z.string(), ...everyoneInput }), execute: async ({ id, everyone }: { id: string; everyone?: boolean }) => (everyone ? gateway(at`/batches/${id}/cancel`, { method: 'POST', body: { everyone } }) : withoutResults(await core(at`/batches/${id}/cancel`, { method: 'POST' }))) },
+  blink_ai_batch_cancel: { description: 'Stop a batch. What was answered until then is kept and charged.', inputSchema: z.strictObject({ id: z.string(), ...everyoneInput }), execute: async ({ id, everyone }: { id: string; everyone?: boolean }) => (everyone ? gateway(at`/batches/${id}/cancel`, { method: 'POST', body: { everyone } }) : withoutResults(await core(at`/batches/${id}/cancel`, { method: 'POST' }))) },
   blink_ai_batch_delete: {
     description: 'Delete a batch that has ended, with its answers',
-    inputSchema: z.object({ id: z.string(), ...everyoneInput, ...confirmInput }),
+    inputSchema: z.strictObject({ id: z.string(), ...everyoneInput, ...confirmInput }),
     execute: async (input: { id: string; everyone?: boolean; confirm?: boolean }) => { confirmed(`This deletes batch ${input.id} and its answers. What it cost stays in the numbers.`, input); return gateway(withQuery(at`/batches/${input.id}`, { everyone: input.everyone }), { method: 'DELETE' }) },
   },
   blink_ai_presets: {
     description: 'Presets: a model, its options and a system prompt under one name. All of them, or one with what it holds and its versions.',
-    inputSchema: z.object({ name: z.string().optional(), deleted: z.boolean().optional().describe('List the deleted ones') }),
+    inputSchema: z.strictObject({ name: z.string().optional(), deleted: z.boolean().optional().describe('List the deleted ones') }),
     execute: async ({ name, deleted }: { name?: string; deleted?: boolean }) => {
       if (!name) return gateway(withQuery('/presets', { archived: deleted }))
       const [{ data }, versions] = await Promise.all([gateway(at`/presets/${name}`), gateway(at`/presets/${name}/versions?limit=100`)])
@@ -342,12 +342,12 @@ export const aiGatewayTools = {
   blink_ai_preset_save: { description: 'Make a preset or change one. It counts at once for every call that uses it. Older versions are kept.', inputSchema: presetInput, execute: savePreset },
   blink_ai_preset_restore: {
     description: 'Bring a deleted preset back, or go back to an older version',
-    inputSchema: z.object({ name: z.string(), version: z.number().int().optional() }),
+    inputSchema: z.strictObject({ name: z.string(), version: z.number().int().optional() }),
     execute: async ({ name, version }: { name: string; version?: number }) => gateway(at`/presets/${name}/restore`, { body: given({ version }) }),
   },
   blink_ai_preset_delete: {
     description: 'Delete a preset. Calls that name it fail from then on. It can be restored, unless forever is true.',
-    inputSchema: z.object({ name: z.string(), forever: z.boolean().optional().describe('A deleted one: with all its versions'), ...confirmInput }),
+    inputSchema: z.strictObject({ name: z.string(), forever: z.boolean().optional().describe('A deleted one: with all its versions'), ...confirmInput }),
     execute: async (input: { name: string; forever?: boolean; confirm?: boolean }) => {
       confirmed(input.forever ? `This deletes the preset ${input.name} and all its versions for good.` : `This deletes the preset ${input.name}: calls that use it fail from now on.`, input)
       return gateway(withQuery(at`/presets/${input.name}`, { forever: input.forever }), { method: 'DELETE' })
@@ -355,7 +355,7 @@ export const aiGatewayTools = {
   },
   blink_ai_balance: {
     description: 'What is left for AI calls: the AI balance in dollars, plan credits, automatic reload, and this key’s own limit',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => {
       const [wallet, key, money] = await Promise.all([core('/credits'), core('/key'), gateway('/balance')])
       return { balance_usd: wallet.data.remaining, plan_credits: wallet.data.plan_credits, reload: money.data.reload, key: key.data }

@@ -152,7 +152,7 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 ## Adding a New Tool
 
 1. Create or edit a file in `mcp/src/tools/`
-2. Export tools as `{ name: { description, inputSchema (Zod), execute } }`
+2. Export tools as `{ name: { description, inputSchema (Zod), execute } }`. Every object in the input is a `z.strictObject`, nested ones too: a field the tool doesn't have is refused, never dropped
 3. Import and spread into `allTools` in `mcp/src/tools/index.ts`
 4. Add it to `mcp/README.md` and change the counts; `bun test` in `mcp/` says which
 5. Bump the version in `mcp/package.json` and `mcp/src/index.ts`

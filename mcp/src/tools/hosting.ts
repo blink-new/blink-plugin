@@ -17,7 +17,7 @@ async function changePlan(projectId: string, now: Plans, tier: string, agreed: C
     ?? appRequest(path(projectId, 'hosting/change-tier'), { body: { tier, expectedCredits: credits } })
 }
 
-const replacingInput = z.object({
+const replacingInput = z.strictObject({
   projectId: z.string(),
   replaceDeployedSite: z.boolean().optional().describe('true replaces a site sent with `blink deploy --prod` by the Blink builder\'s version. Ask the user first'),
 })
@@ -26,7 +26,7 @@ type ReplacingInput = z.infer<typeof replacingInput>
 export const hostingTools = {
   blink_hosting_status: {
     description: 'Check hosting status — billing state, tier, production URL. Note: status="inactive" does NOT mean the site is down — a CLI-deployed project can be fully live while showing inactive (billing lifecycle not started).',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/hosting/status`),
   },
@@ -40,7 +40,7 @@ export const hostingTools = {
   },
   blink_hosting_deactivate: {
     description: 'Deactivate hosting — takes the site offline and stops billing',
-    inputSchema: z.object({ projectId: z.string(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), ...confirmInput }),
     execute: async ({ projectId, confirm }: { projectId: string; confirm?: boolean }) => {
       confirmed('This takes the live site offline for everyone until hosting is turned on again.', { confirm })
       return appRequest(at`/api/project/${projectId}/hosting/deactivate`, { method: 'POST', body: {} })
@@ -48,7 +48,7 @@ export const hostingTools = {
   },
   blink_hosting_plan: {
     description: 'The hosting plan, what it includes and what the bigger ones cost in credits. With plan, change it: a bigger one starts now and costs the difference for the days left, so the first call only gives the price. A site sent with `blink deploy --prod` needs no plan.',
-    inputSchema: z.object({ projectId: z.string(), plan: z.string().regex(/^\d+[km]$/, 'A plan is named by its visits a month, such as 200k').optional(), ...creditInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), plan: z.string().regex(/^\d+[km]$/, 'A plan is named by its visits a month, such as 200k').optional(), ...creditInput }),
     execute: async (input: { projectId: string; plan?: string } & CreditInput) => {
       const now = await appRequest(path(input.projectId, 'hosting/change-tier')) as Plans
       return input.plan ? changePlan(input.projectId, now, input.plan, input) : now
@@ -56,7 +56,7 @@ export const hostingTools = {
   },
   blink_hosting_traffic: {
     description: 'Visits of the live site this month against what the hosting plan includes. Up to an hour behind blink_analytics',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) => {
       const [traffic, status] = await Promise.all([appRequest(path(projectId, 'hosting/traffic')), appRequest(path(projectId, 'hosting/status'))]) as [{ visits: number; month: string; visitsStatus?: string }, { hosting_tier: string; monthly_visits: number }]
       if (traffic.visitsStatus) throw new Error('Blink could not count the visits just now. That is no zero: try again in a minute.')
@@ -65,7 +65,7 @@ export const hostingTools = {
   },
   blink_hosting_set: {
     description: 'Switch visitor analytics of the live site on or off, or let search engines list it or not',
-    inputSchema: z.object({ projectId: z.string(), analytics: z.boolean().optional().describe('Count visitors'), indexing: z.boolean().optional().describe('Search engines may list the site') }),
+    inputSchema: z.strictObject({ projectId: z.string(), analytics: z.boolean().optional().describe('Count visitors'), indexing: z.boolean().optional().describe('Search engines may list the site') }),
     execute: async (input: { projectId: string; analytics?: boolean; indexing?: boolean }) => {
       if (input.analytics === undefined && input.indexing === undefined) throw new Error('Say what to change: analytics or indexing.')
       const set = (what: string, enabled: boolean) => appRequest(path(input.projectId, what), { method: 'PATCH', body: { enabled } })

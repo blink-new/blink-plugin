@@ -51,7 +51,7 @@ async function save({ projectId, saveTo, without }: { projectId: string; saveTo:
 export const projectExportTools = {
   blink_project_export: {
     description: 'Download a whole project into one folder in the project: the database as a SQLite file, every stored file, the people who sign in, settings with the names of the environment variables, the live website, the backend’s source, and the code of a project made in the app builder. No key and no value of a variable is in it. Large projects take several calls; the same input goes on.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       saveTo: z.string().describe('Path in the project of a new or empty folder, or of one this tool began'),
       without: z.array(z.enum(PARTS)).optional().describe('Parts to leave out'),

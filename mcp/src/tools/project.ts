@@ -74,10 +74,18 @@ async function updateProject({ projectId, badge, slug, iconFile, workspaceAccess
   return { id: projectId, ...changed }
 }
 
+const PROJECTS_AT_ONCE = 100
+
+async function listProjects({ limit, offset }: { limit: number; offset: number }) {
+  const { projects, total, has_more } = await appRequest(`/api/v1/projects?limit=${limit}&offset=${offset}`) as { projects: unknown[]; total?: number; has_more?: boolean }
+  // An account's own key gets all of them in one reply, without a total.
+  return { projects, count: total ?? projects.length, ...(has_more && { next: `There are more. Call blink_project_list again with offset: ${offset + limit}.` }) }
+}
+
 export const projectTools = {
   blink_project_start: {
     description: 'Start a Blink project when the user has NO Blink account or key: works at once, no browser. Returns the project id, the publishable key for the SDK, and a link. Give the user the link: they must claim the project within 72 hours or Blink deletes it. If the user is signed in, use blink_project_create instead.',
-    inputSchema: z.object({ name: z.string().describe('Project name'), mobile: z.boolean().optional().describe('true for an Expo app') }),
+    inputSchema: z.strictObject({ name: z.string().describe('Project name'), mobile: z.boolean().optional().describe('true for an Expo app') }),
     execute: async ({ name, mobile }: { name: string; mobile?: boolean }) => {
       const { status, reply } = await openRequest('/api/agent/identity', {
         type: 'anonymous', project_name: name, tech_stack: mobile ? 'expo-react-native' : 'vite-react', ref: 'mcp',
@@ -94,7 +102,7 @@ export const projectTools = {
   },
   blink_project_claim: {
     description: 'For a project started with blink_project_start: its claim link for the user, or, once somebody has claimed it, who that was and the switch to its new key, which ends after 30 days. Call it when a tool answers CLAIM_REQUIRED, when you are done, and within an hour after the user claimed it. Show the link first; with waitSeconds it then waits for the user.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       newLink: z.boolean().optional().describe('true only when the link went to somebody it was not meant for: the old one stops working'),
       waitSeconds: z.number().min(0).max(50).optional().describe('Only after you showed the link: how long to wait for the user'),
@@ -122,13 +130,15 @@ export const projectTools = {
     },
   },
   blink_project_list: {
-    description: 'List all projects in the workspace',
-    inputSchema: z.object({}),
-    execute: async () => appRequest('/api/v1/projects'),
+    description: 'List the projects of the workspace, the last changed first, up to 100 at once. `count` says how many there are in all; while there are more, `next` says how to read on.',
+    inputSchema: z.strictObject({
+      limit: z.number().int().min(1).max(PROJECTS_AT_ONCE).optional().default(PROJECTS_AT_ONCE), offset: z.number().int().min(0).optional().default(0).describe('How many to pass over: 100 for the second hundred'),
+    }),
+    execute: listProjects,
   },
   blink_project_create: {
     description: 'Create an empty Blink project under exactly this name. No AI runs and no credits are spent.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       name: z.string().describe('Project name, kept as typed'),
       mobile: z.boolean().optional().describe('true for an Expo app. Default: a web app'),
       region: z.enum(['us', 'eu']).optional().describe('Where the database is. It cannot be moved later. eu needs a plan that has it. Default: us'),
@@ -149,13 +159,13 @@ export const projectTools = {
   },
   blink_project_get: {
     description: 'Get project details by ID',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/v1/projects/${projectId}`),
   },
   blink_project_update: {
     description: 'Change a project: name, description, who may open it, its address, icon, the "Made with Blink" badge, and what the members of its workspace may do in it. A new address (slug) costs 1 credit and the old one stops working. Several changes are made one after the other; if one is refused, the answer says which were made.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       name: z.string().optional(),
       description: z.string().optional(),
@@ -169,13 +179,13 @@ export const projectTools = {
   },
   blink_project_move: {
     description: 'Move a project to another workspace. A person has to agree on one page: the answer carries the link.',
-    inputSchema: z.object({ projectId: z.string(), toWorkspaceId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string(), toWorkspaceId: z.string() }),
     execute: async ({ projectId, toWorkspaceId }: { projectId: string; toWorkspaceId: string }) =>
       appRequest(at`/api/projects/${projectId}/transfer`, { method: 'POST', body: { target_workspace_id: toWorkspaceId } }),
   },
   blink_project_delete: {
     description: 'Delete a project: its site, backend and database stop working. withFiles deletes every file it stored too, for good (needs a key with the permission admin).',
-    inputSchema: z.object({ projectId: z.string(), withFiles: z.boolean().optional(), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId: z.string(), withFiles: z.boolean().optional(), ...confirmInput }),
     execute: async ({ projectId, withFiles, confirm }: { projectId: string; withFiles?: boolean; confirm?: boolean }) => {
       confirmed(`This deletes the project ${projectId}. Its site, backend and database stop working.${withFiles ? ' Every file it stored is deleted for good.' : ''}`, { confirm })
       return appRequest(at`/api/projects/${projectId}`, { method: 'DELETE', ...(withFiles && { body: { files: true } }) })
@@ -183,7 +193,7 @@ export const projectTools = {
   },
   blink_project_keys: {
     description: 'Get the publishable API key for a project (blnk_pk_...). Required to initialize the Blink SDK in your app. Call this after blink_project_create.',
-    inputSchema: z.object({ projectId: z.string() }),
+    inputSchema: z.strictObject({ projectId: z.string() }),
     execute: async ({ projectId }: { projectId: string }) =>
       appRequest(at`/api/project/${projectId}/api-keys/reveal`, {
         method: 'POST',

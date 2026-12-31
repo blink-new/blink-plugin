@@ -59,7 +59,7 @@ async function findKey(wanted: string): Promise<Key> {
 const pathOf = ({ kind, id }: Key) => (kind === 'management' ? at`/api/ai-gateway/management-keys/${id}` : at`/api/workspace/api-keys/${id}`)
 
 const limits = {
-  limitUsd: z.number().min(0.01).nullable().optional().describe('The most it may spend on AI, in dollars. null: no limit'),
+  limitUsd: z.number().min(0.01).nullable().optional().describe('The most this one key may spend on AI, in dollars. null: no limit. All keys together have the budget of blink_ai_rules_set'),
   limitPer: z.enum(['day', 'week', 'month', 'total']).optional().describe('When the limit starts again; total never does. Default: month'),
   expiresAt: z.string().nullable().optional().describe('When it ends, such as 2027-06-30T00:00:00Z. null: never'),
   models: z.array(z.string()).optional().describe('AI models it may call: an id, "anthropic/*" or "type:image". Empty: all'),
@@ -126,17 +126,17 @@ const which = z.string().describe('Its id, or its name when only one key has it'
 export const apiKeyTools = {
   blink_api_key_list: {
     description: "The workspace's API keys: what each may do, its limits, what it spent, and what stops it. from_before: made without permissions, so it can also invite people, open files and data to visitors and read a project's permanent key; blink_api_key_permission ends that. Never the key itself.",
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => ({ keys: await listKeys() }),
   },
   blink_api_key_log: {
     description: 'What a key did with its permissions, and what it was refused, newest first: money, access and connected accounts. Everyday work is not listed. It goes on after the key has ended; then give its id.',
-    inputSchema: z.object({ key: which, limit: z.number().int().min(1).max(100).default(20), cursor: z.string().optional().describe('next_cursor of the page before') }),
+    inputSchema: z.strictObject({ key: which, limit: z.number().int().min(1).max(100).default(20), cursor: z.string().optional().describe('next_cursor of the page before') }),
     execute: readLog,
   },
   blink_api_key_create: {
     description: 'Make an API key for CI, a server or another agent: one for each. The key is saved in a private file on this computer and not shown. It does everyday work; it may buy, manage access or use the connected accounts only if the user wants that and the key in use may do it too.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       name: z.string(),
       permissions: z.array(z.enum(PERMISSIONS)).optional().describe('buy: spend new money. admin: manage keys, people and access. accounts: use the connected Gmail, Slack, GitHub and other accounts'),
       management: z.boolean().optional().describe('true: a management key, which only makes and limits keys for the AI gateway'),
@@ -146,7 +146,7 @@ export const apiKeyTools = {
   },
   blink_api_key_update: {
     description: 'Rename a key, change its limit, end, models or networks, pause it (paused: true) or let it work again (paused: false). What you leave out stays.',
-    inputSchema: z.object({ key: which, name: z.string().optional(), paused: z.boolean().optional(), ...limits }),
+    inputSchema: z.strictObject({ key: which, name: z.string().optional(), paused: z.boolean().optional(), ...limits }),
     execute: async ({ key: wanted, name, paused, ...rest }: Limits & { key: string; name?: string; paused?: boolean }) => {
       const key = await findKey(wanted)
       if (key.kind === 'management') onlyNameAndEnd(rest)
@@ -156,7 +156,7 @@ export const apiKeyTools = {
   },
   blink_api_key_delete: {
     description: 'End a key for good. If somebody else has the key, use withMade: true, which also ends every key they made with it.',
-    inputSchema: z.object({ key: which, withMade: z.boolean().optional().describe('Also end every key that was made with it'), ...confirmInput }),
+    inputSchema: z.strictObject({ key: which, withMade: z.boolean().optional().describe('Also end every key that was made with it'), ...confirmInput }),
     execute: async ({ key: wanted, withMade, confirm }: { key: string; withMade?: boolean; confirm?: boolean }) => {
       const key = await findKey(wanted)
       confirmed(whatIsLost(key, withMade), { confirm })
@@ -167,7 +167,7 @@ export const apiKeyTools = {
   },
   blink_api_key_permission: {
     description: 'Let a key buy, manage access or use the connected accounts, or take that away. No key can give it, so allow: true returns a link for the person the key belongs to. from_before with allow: false: from now on the key may do only what its permissions say.',
-    inputSchema: z.object({ key: which, permission: z.enum([...PERMISSIONS, 'from_before']), allow: z.boolean() }),
+    inputSchema: z.strictObject({ key: which, permission: z.enum([...PERMISSIONS, 'from_before']), allow: z.boolean() }),
     execute: async ({ key: wanted, permission, allow }: { key: string; permission: string; allow: boolean }) => {
       const key = await findKey(wanted)
       if (key.kind === 'management') throw new ToolRefusal('MANAGEMENT_KEY_HAS_NO_PERMISSIONS', 'A management key can only make and limit AI keys.', 'Make a workspace key instead: blink_api_key_create.')
@@ -178,7 +178,7 @@ export const apiKeyTools = {
   },
   blink_api_key_allow_network: {
     description: 'Let a key work on a new network it is paused on (waits_for_networks in the list). No key can allow it, so this returns a link for the workspace owner.',
-    inputSchema: z.object({ key: which, asn: z.number().int().positive().describe('The number of the network') }),
+    inputSchema: z.strictObject({ key: which, asn: z.number().int().positive().describe('The number of the network') }),
     execute: async ({ key: wanted, asn }: { key: string; asn: number }) => {
       const key = await findKey(wanted)
       await appRequest(at`/api/workspace/api-keys/${key.id}/networks`, { body: { asn, action: 'approve' } })

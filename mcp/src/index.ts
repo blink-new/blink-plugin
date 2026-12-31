@@ -1,15 +1,17 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import type { z } from 'zod'
 
 import { answer, failure } from './lib/answer.js'
 import { instructions } from './lib/guides.js'
 import { serveGuides } from './lib/skills-extension.js'
+import { refuseUnknownFields } from './lib/unknown-fields.js'
 import { askRootsWith } from './lib/project-folder.js'
 import { allTools } from './tools/index.js'
 
 const server = new McpServer({
   name: 'blink',
-  version: '1.12.0',
+  version: '1.12.1',
 }, { instructions: instructions() })
 
 // A client that opened a project says which folder it is; one that can't leaves it to where this server was started.
@@ -18,9 +20,10 @@ askRootsWith(async () => {
   return (await server.server.listRoots(undefined, { timeout: 5000 })).roots.map((root) => root.uri)
 })
 
+refuseUnknownFields()
 for (const [name, tool] of Object.entries(allTools)) {
-  const shape = 'shape' in tool.inputSchema ? (tool.inputSchema as any).shape : tool.inputSchema
-  server.tool(name, tool.description, shape, async (input: unknown) => {
+  // The schema whole, not its shape: from a shape the SDK makes one that drops what it doesn't know.
+  server.registerTool(name, { description: tool.description, inputSchema: tool.inputSchema as z.ZodType }, async (input: unknown) => {
     try {
       return answer(await tool.execute(input as any))
     } catch (error) {

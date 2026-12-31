@@ -45,7 +45,7 @@ async function saveLook(input: LookInput, now: LookAnswer): Promise<LookAnswer> 
 export const emailLookTools = {
   blink_email_look: {
     description: "How the project's sign-in emails look: name, logo, button color, footer. With nothing else it answers the look now. What you leave out stays. on: false goes back to Blink's look and keeps this one. preview answers one of the emails as HTML and text; its link signs nobody in.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(), brandName: z.string().optional().describe("Or none, for the project's name"), logo: z.string().optional().describe("A PNG, JPEG or WebP file in the project up to 2 MB, or icon for the project's icon, or none"),
       color: z.string().optional().describe('Such as #1F6F4A, or none'), footer: z.string().optional().describe('Or none'), on: z.boolean().optional().describe('Use this look'), preview: kind.optional(),
     }),
@@ -59,7 +59,7 @@ export const emailLookTools = {
   },
   blink_email_test: {
     description: "Send a test email. Without `to` it goes to the verified address of the person this key belongs to, sent the way the project's own code sends. With `to` it needs a verified email domain; ask the user before you send to anybody else. kind sends one of the sign-in emails with its look. Three an hour.",
-    inputSchema: z.object({ projectId: z.string(), to: z.string().optional(), from: z.string().optional().describe('Which sender. Default: the first one of the domain'), kind: kind.optional() }),
+    inputSchema: z.strictObject({ projectId: z.string(), to: z.string().optional(), from: z.string().optional().describe('Which sender. Default: the first one of the domain'), kind: kind.optional() }),
     execute: async (input: { projectId: string; to?: string; from?: string; kind?: string }) => {
       if (!input.to) {
         if (input.from || input.kind) throw new Error('from and kind need to: without it a short test goes to you, from the address the project sends from now.')

@@ -33,7 +33,7 @@ async function putBrand(id: string, branding: Record<string, unknown> | null) {
 }
 
 const provider = z.enum(['google', 'github', 'microsoft', 'apple'])
-const byocInput = z.object({
+const byocInput = z.strictObject({
   projectId,
   provider,
   clientId: z.string().optional().describe('Google, GitHub, Microsoft: OAuth client ID'),
@@ -88,14 +88,14 @@ async function withoutSides(id: string, table: string, rule: TableRule, tries = 
   }
 }
 
-const tableInput = z.object({
+const tableInput = z.strictObject({
   projectId,
   table: z.string(),
   read: z.enum(['default', 'owner', 'signed_in', 'public', 'membership', 'deny']).optional()
     .describe('owner: each person reads only their own rows. signed_in: signed-in people read every row. public: anyone, without signing in. membership: rows of their own group. deny: nobody. default: the rule for tables without one'),
   write: z.enum(['default', 'owner', 'signed_in', 'public_insert', 'membership', 'deny']).optional()
     .describe('owner: people add rows and change only their own. signed_in: they change and delete every row. public_insert: anyone adds a row without signing in, nobody changes one. membership: rows of their own group. deny: only the backend'),
-  membership: z.object({
+  membership: z.strictObject({
     table: z.string().describe('The table that lists who belongs to which group'),
     user_field: z.string().default('user_id').describe('Its column with the person'),
     resource_field: z.string().describe('Its column with the group'),
@@ -156,7 +156,7 @@ export const connectionTools = {
   ...githubLinkTools,
   blink_auth_brand: {
     description: "Change the brand on Blink's sign-in page and in its emails (verify your email, new password, sign-in link). What you leave out stays; an empty text takes that part away. blink_auth_get_config shows it. Needs the Business plan or higher.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId,
       name: z.string().optional().describe('Name of the app'),
       fromName: z.string().optional().describe('Name the emails come from'),
@@ -181,7 +181,7 @@ export const connectionTools = {
   },
   blink_auth_credentials_remove: {
     description: "Delete the project's own credentials for a provider and go back to Blink's app. The provider stays on or off, as it was. Needs confirm.",
-    inputSchema: z.object({ projectId, provider, ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, provider, ...confirmInput }),
     execute: async ({ projectId: id, provider: name, confirm }: { projectId: string; provider: string; confirm?: boolean }) => {
       confirmed(`This deletes the saved ${name} credentials of ${id}.`, { confirm })
       return appRequest(`${authPath(id)}/byoc`, { method: 'DELETE', body: { provider: name } })
@@ -189,7 +189,7 @@ export const connectionTools = {
   },
   blink_security_check: {
     description: 'Find what others can read and write in the live app: open tables and views, open features, what one person may spend on AI. Each finding says who gets in and how to close it. Changes nothing. Call it before a launch and after changing tables or rules, and ask the user about the findings that may be meant, such as a public blog.',
-    inputSchema: z.object({ projectId }),
+    inputSchema: z.strictObject({ projectId }),
     execute: async ({ projectId: id }: { projectId: string }) => appRequest(`${securityPath(id)}/check`),
   },
   blink_security_table: {
@@ -199,7 +199,7 @@ export const connectionTools = {
   },
   blink_security_apply: {
     description: "Save a project's whole security policy at once. Take `policy` from blink_security_get, change it and send all of it: a table's rule that is not in it is taken away, and an unknown field is refused by its name. The first call changes nothing: it shows every change, what people without an account could then reach, and a `plan`. Ask the user, then call it again with the same policy and that plan. For one table or one module use blink_security_table or blink_security_set.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId,
       policy: z.record(z.string(), z.unknown()).describe('The whole policy: version, defaults and modules'),
       plan: z.string().optional().describe('From the first answer, once the user agreed. Saves exactly what it showed, or nothing'),
@@ -208,7 +208,7 @@ export const connectionTools = {
   },
   blink_security_rls: {
     description: "Set the rule for tables without one of their own. owner: each person reads and writes only their own rows. none: signed-in people read and write every row.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId,
       mode: z.enum(['owner', 'none']),
       ownerField: z.string().optional().describe('Column with the ID of the person a row belongs to. Default: the one that is set, else user_id'),

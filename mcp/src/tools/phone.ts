@@ -6,12 +6,12 @@ import { at } from '../shared/api-path.js'
 export const phoneTools = {
   blink_phone_list: {
     description: 'List all workspace phone numbers',
-    inputSchema: z.object({}),
+    inputSchema: z.strictObject({}),
     execute: async () => resourcesRequest('/api/v1/phone-numbers'),
   },
   blink_phone_search: {
     description: 'Numbers that can be bought in a country, with what one costs a month in credits. Buys nothing.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       country: z.string().optional().default('US').describe('Country code, e.g. US, GB, CA, AU'),
       areaCode: z.string().optional().describe('Area code, e.g. 415'),
       contains: z.string().optional().describe('Digits it should have, e.g. 2665'),
@@ -21,12 +21,12 @@ export const phoneTools = {
   },
   blink_phone_label: {
     description: 'Name a phone number, or take its name away with an empty label',
-    inputSchema: z.object({ numberId: z.string(), label: z.string() }),
+    inputSchema: z.strictObject({ numberId: z.string(), label: z.string() }),
     execute: async ({ numberId, label }: { numberId: string; label: string }) => resourcesRequest(at`/api/v1/phone-numbers/${numberId}`, { method: 'PATCH', body: { label } }),
   },
   blink_phone_buy: {
     description: 'Buy a phone number for AI calling and SMS: the one you name from blink_phone_search, or the first one available. Charges the first month at once: 25 credits, more in some countries (monthly_credits in the answer). Needs a paid plan.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       country: z.string().optional().default('US').describe('Country code, e.g. US, GB, CA, AU'),
       areaCode: z.string().optional().describe('Preferred area code, e.g. 415'),
       label: z.string().optional().describe('Label for the number'),
@@ -43,7 +43,7 @@ export const phoneTools = {
   },
   blink_phone_release: {
     description: 'Release a phone number. It is gone for good and costs nothing more.',
-    inputSchema: z.object({ numberId: z.string(), ...confirmInput }),
+    inputSchema: z.strictObject({ numberId: z.string(), ...confirmInput }),
     execute: async (input: { numberId: string; confirm?: boolean }) => {
       confirmed(`This gives phone number ${input.numberId} back for good: nobody can call or text you on it any more, and it can't be bought again.`, input)
       return resourcesRequest(at`/api/v1/phone-numbers/${input.numberId}`, { method: 'DELETE' })

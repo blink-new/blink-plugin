@@ -116,7 +116,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
-- `blink_project_list` — List all projects
+- `blink_project_list` — List the projects, up to 100 at once, with how many there are
 - `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project
 - `blink_project_update` — Change name, description, address, icon, badge, visibility, or what the workspace may do in it
@@ -345,7 +345,7 @@ Files are read from your computer only when they are pictures, recordings, video
 - `blink_connector_connect` — One link that connects an account, and which one came
 - `blink_connector_accounts` — Every connected account, on or off for this project
 - `blink_connector_switch` — Let the project use a service, or not; choose the default account
-- `blink_connector_disconnect` — End an account for the whole workspace
+- `blink_connector_disconnect` — End an account for the whole workspace, its AI agents too
 - `blink_connector_linked` — List the accounts that are on
 - `blink_connector_status` — Check one provider
 

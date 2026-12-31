@@ -26,7 +26,7 @@ function filesOf(folder: string, project: string) {
 export const deployTools = {
   blink_deploy: {
     description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open; with production: true anyone can open the live address. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId: z.string(),
       folder: z.string().optional().describe('The build output, such as ./dist. Default: the only one of dist, build and out in the project'),
       production: z.boolean().optional().default(false).describe('true changes the live site'),
@@ -42,13 +42,13 @@ export const deployTools = {
   },
   blink_deployments: {
     description: 'List past deployments of the site, newest first: name, commit, status, whether Blink still has the files (files_kept). current_production is what the live address shows. With deploymentId, one deployment with its whole error.',
-    inputSchema: z.object({ projectId: z.string(), deploymentId, limit: z.number().int().min(1).max(100).optional().default(20) }),
+    inputSchema: z.strictObject({ projectId: z.string(), deploymentId, limit: z.number().int().min(1).max(100).optional().default(20) }),
     execute: async (input: { projectId: string; deploymentId?: string; limit?: number }) =>
       input.deploymentId ? one(input.projectId, input.deploymentId) : list(input.projectId, input.limit ?? 20),
   },
   blink_rollback: {
-    description: 'Put an earlier production deployment live again, without a build: the one before the current, or deploymentId. Every visitor has it within a minute. The database and the backend stay as they are. Blink keeps the files of the last 10. For an older one nothing changes: rolled_back is false and `commands` deploy its code again.',
-    inputSchema: z.object({ projectId: z.string(), deploymentId }),
+    description: 'Put an earlier production deployment live again, without a build: the one before the current, or deploymentId. Every visitor has it within a minute. Only the site goes back: the database and the backend stay as they are, and the backend goes back on its own with blink_backend_redeploy. Blink keeps the files of the last 10. For an older one nothing changes: rolled_back is false and `commands` deploy its code again.',
+    inputSchema: z.strictObject({ projectId: z.string(), deploymentId }),
     execute: async ({ projectId, deploymentId: id }: { projectId: string; deploymentId?: string }) => {
       const named = id ? await one(projectId, id) : previousProduction(await list(projectId, 100))
       // A rollback in the list has no files of its own: it means the deployment it went back to.
@@ -60,7 +60,7 @@ export const deployTools = {
   },
   blink_promote: {
     description: "Make the project's newest preview the live site, with the files as they are and without a build. The database and the backend stay as they are.",
-    inputSchema: z.object({ projectId: z.string(), deploymentId: deploymentId.describe('Default: the newest finished preview. No older one can be made live') }),
+    inputSchema: z.strictObject({ projectId: z.string(), deploymentId: deploymentId.describe('Default: the newest finished preview. No older one can be made live') }),
     execute: async ({ projectId, deploymentId: id }: { projectId: string; deploymentId?: string }) => {
       const deployment = id ? await one(projectId, id) : newestPreview(await list(projectId, 100))
       if (!deployment) throw new Error('There is no preview to make live. Send one with blink_deploy.')

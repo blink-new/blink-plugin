@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { projectResourcesRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import {
-  downloadFile, filesBelow, folderFor, isFolder, isPrivate, listFiles, moveFiles, parentOf, PRIVATE, removeFiles, storedPath, uploadFile,
+  downloadFile, filesBelow, folderFor, isFolder, isPrivate, listForUser, moveFiles, parentOf, PRIVATE, removeFiles, storedPath, uploadFile,
   type ListInput, type Move, type StoredFile, type UploadInput,
 } from '../lib/project-files.js'
 import { at } from '../shared/api-path.js'
@@ -54,16 +54,16 @@ async function remove(input: { projectId: string; path?: string; paths?: string[
 export const storageTools = {
   blink_storage_list: {
     description: 'List files in project storage: one folder, or with recursive every file below it. Private files are under _private/.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, prefix: z.string().optional().describe('A folder, ending in /. Default: the top'),
-      recursive: z.boolean().optional().describe('true: every file below the folder, up to 1000 a call. The top leaves out _private/'),
+      recursive: z.boolean().optional().describe('true: every file below the folder, up to 1000 a call. The top leaves out _private/, and the answer says so when there are private files'),
       limit: z.number().int().min(1).max(1000).optional(), page: z.string().optional().describe('next_page_token of the answer before'),
     }),
-    execute: async ({ projectId, ...input }: ListInput & { projectId: string }) => listFiles(projectId, input),
+    execute: async ({ projectId, ...input }: ListInput & { projectId: string }) => listForUser(projectId, input),
   },
   blink_storage_upload: {
     description: 'Upload a file of the project (up to 50 MB) from this computer, or text you have. Blink names the stored file; the answer has its path and link. For a private file save the path: its link works for 15 minutes, and blink_storage_url gives the next one.',
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, public: z.boolean().describe('Who can read it. true: anyone who has its link, for logos and pictures every visitor sees. false: only through links you ask for. If in doubt, false'),
       file: z.string().optional().describe('A file of the project on this computer'), content: z.string().optional().describe('The text of the file, instead of file'),
       name: z.string().optional().describe('File name with its ending, such as faq.md. Needed with content'), folder: z.string().optional().describe('Folder to store it in, such as images/'),
@@ -72,18 +72,18 @@ export const storageTools = {
   },
   blink_storage_download: {
     description: "Save a stored file, public or private, in the project's folder on this computer",
-    inputSchema: z.object({ projectId, path: z.string().describe('Its path in storage'), saveTo: z.string().describe('Where in the project to write it'), replace: z.boolean().optional().describe('true: replace the file that is there') }),
+    inputSchema: z.strictObject({ projectId, path: z.string().describe('Its path in storage'), saveTo: z.string().describe('Where in the project to write it'), replace: z.boolean().optional().describe('true: replace the file that is there') }),
     execute: async ({ projectId, ...input }: { projectId: string; path: string; saveTo: string; replace?: boolean }) => downloadFile(projectId, input),
   },
   blink_storage_url: {
     description: 'Get a link to a storage file: permanent for a public file, 15 minutes for a private one',
-    inputSchema: z.object({ projectId, path: z.string() }),
+    inputSchema: z.strictObject({ projectId, path: z.string() }),
     execute: async (input: { projectId: string; path: string }) =>
       projectResourcesRequest(input.projectId, (id) => at`/api/storage/${id}/public-url?path=${input.path}`),
   },
   blink_storage_move: {
     description: "Move or rename a file, move a whole folder, or change who can read them. A public file's link is its path, so the old link stops working and saved links have to change. The answer says where each file is now.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId, path: z.string().describe('A file, or a folder ending in /'),
       folder: z.string().optional().describe('Where it goes, ending in /. "" is the top. Default: it stays in its folder'),
       name: z.string().optional().describe('New name for a file, with the ending it has. A public file gets random characters after it'),
@@ -93,7 +93,7 @@ export const storageTools = {
   },
   blink_storage_delete: {
     description: "Delete files, or a whole folder (a path ending in /). Deleted files can't be brought back, so it needs confirm.",
-    inputSchema: z.object({ projectId, path: z.string().optional(), paths: z.array(z.string()).optional().describe('Several at once'), ...confirmInput }),
+    inputSchema: z.strictObject({ projectId, path: z.string().optional(), paths: z.array(z.string()).optional().describe('Several at once'), ...confirmInput }),
     execute: remove,
   },
 }

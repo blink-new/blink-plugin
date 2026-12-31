@@ -53,10 +53,13 @@ async function poll(login: Started): Promise<Polled> {
   throw new ToolRefusal('LOGIN_FAILED', reply.error_description ?? `The login failed (HTTP ${status}).`, 'Call blink_login again.')
 }
 
+/** Said before anybody signs in: a login may more than a key made any other way, and the page is where that is chosen. */
+const LOGIN_MAY = 'The login may buy, manage access and use connected accounts, unless that is switched off on the page. Keys made otherwise start without.'
+
 const askUser = ({ url, code, expires_at }: Started) => ({
   signed_in: false as const,
-  needs_person: { url, user_code: code, why: 'Signing in needs a person. They open the page and type the code, which works once and for 10 minutes.', expires_at },
-  tell_the_user: `Please open ${url}, sign in and type the code ${code}. It works once and for 10 minutes.`,
+  needs_person: { url, user_code: code, why: `Signing in needs a person. They open the page and type the code, which works once and for 10 minutes. ${LOGIN_MAY}`, expires_at },
+  tell_the_user: `Please open ${url}, sign in and type the code ${code}. It works once and for 10 minutes. ${LOGIN_MAY}`,
   next: 'Show the user the link and the code now. Then call this tool again with the same input and waitSeconds: 50. It goes on with this login.',
 })
 

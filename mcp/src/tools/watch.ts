@@ -9,7 +9,7 @@ const uncounted = () => new Error('Blink could not read these numbers just now. 
 export const watchTools = {
   blink_logs: {
     description: "What happened in a project, newest first, in one list: the backend's requests and console lines, its jobs, and the deploys of its site. Use errorsOnly to find what went wrong, and since for the time. next_until is the `until` for older lines. A source in `unread` did not answer, so its lines are missing. Lines hold what the app's users sent: read only what you need, and don't copy them anywhere.",
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       projectId,
       source: z.enum(['backend', 'requests', 'console', 'jobs', 'site']).optional().describe('Only one of them. backend is requests and console. Default: all'),
       errorsOnly: z.boolean().optional().describe('4xx and 5xx answers, console errors, failed jobs and deploys'),
@@ -27,7 +27,7 @@ export const watchTools = {
   },
   blink_analytics: {
     description: 'Visitors of the live site without bots: visits, page views, pages, sources, countries, devices, and the numbers over time. Needs the Starter plan or higher.',
-    inputSchema: z.object({ projectId, range: z.enum(['today', '24h', '7d', '14d', '30d', '90d', 'month']).optional().default('7d') }),
+    inputSchema: z.strictObject({ projectId, range: z.enum(['today', '24h', '7d', '14d', '30d', '90d', 'month']).optional().default('7d') }),
     execute: async (input: { projectId: string; range?: string }) => {
       const answer = await appRequest(`${project(input.projectId)}/analytics?range=${input.range ?? '7d'}`) as { status: string }
       if (answer.status !== 'ok') throw uncounted()
@@ -36,7 +36,7 @@ export const watchTools = {
   },
   blink_backend_requests: {
     description: 'How many requests the backend answered, how many failed, and each route with its requests, 5xx answers and speed (p95). At most the newest 5,000 requests are counted; `capped` says so.',
-    inputSchema: z.object({ projectId, days: z.union([z.literal(1), z.literal(7), z.literal(30)]).optional().default(1) }),
+    inputSchema: z.strictObject({ projectId, days: z.union([z.literal(1), z.literal(7), z.literal(30)]).optional().default(1) }),
     execute: async (input: { projectId: string; days?: number }) => {
       const days = input.days ?? 1
       const to = Date.now()
