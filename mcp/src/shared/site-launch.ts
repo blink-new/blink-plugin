@@ -25,6 +25,9 @@ export function stoppedBy({ state, needs_plan, problem }: GoLive, { deploy, supp
   return null
 }
 
+/** Blink gave no answer (its own error, a lost connection). They may have paid already, so nobody hears that a plan is missing. */
+export const CANT_SAY = "Blink can't say right now whether it is paid. The build is stored, and once it is paid the site goes live by itself."
+
 /** What to say while it is on its way. */
 export function onItsWay({ state, problem }: GoLive): string {
   if (state === 'confirming') return 'The payment is being confirmed. The site goes live by itself as soon as it is.'
