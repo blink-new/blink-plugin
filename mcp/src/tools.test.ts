@@ -56,6 +56,16 @@ describe('projects', () => {
     expect(sent.map((s) => s.path)).toEqual(['/api/v1/projects?limit=100&offset=0', '/api/v1/projects?limit=100&offset=700'])
   })
 
+  it('the shared link is read at once and closed only after a yes', async () => {
+    const path = `/api/project/${APP}/shared-link`
+    replies[`GET ${path}`] = { body: { shared_link: { url: 'https://p', until: '2027-01-02T00:00:00Z' } } }
+    expect(await call('blink_project_shared_link', { projectId: APP })).toMatchObject({ shared_link: { url: 'https://p' } })
+    await expect(call('blink_project_shared_link', { projectId: APP, close: true })).rejects.toMatchObject({ code: 'CONFIRMATION_NEEDED' })
+    expect(changes()).toEqual([])
+    replies[`DELETE ${path}`] = { body: { shared_link: null } }
+    expect(await call('blink_project_shared_link', { projectId: APP, close: true, confirm: true })).toEqual({ projectId: APP, shared_link: null, closed: true })
+  })
+
   it('create passes on what the project is to be, in the words of the route', async () => {
     await call('blink_project_create', { name: 'Acme', mobile: true, region: 'eu', visibility: 'private', description: 'Orders' })
     expect(sent[0].body).toEqual({ name: 'Acme', tech_stack: 'expo-react-native', region: 'eu', visibility: 'private', description: 'Orders' })

@@ -34,7 +34,7 @@ The server tells your agent to call `blink_guide` before it starts, so you don't
 
 ## Start without an account
 
-Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again; within an hour after the claim it says who claimed the project and picks up the new key, which ends after 30 days. How it works: https://blink.new/auth.md
+Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns two links: one to send to anyone, and one only for you. Open yours within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again; within an hour after the claim it says who claimed the project and picks up the new key, which ends after 30 days. How it works: https://blink.new/auth.md
 
 ## Use with Cursor
 
@@ -80,7 +80,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (255)
+## Tools (256)
 
 ### Guides
 
@@ -117,6 +117,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
+- `blink_project_shared_link` — The link anyone may open in the first 72 hours, also after the claim; closes it
 - `blink_project_list` — List the projects, up to 100 at once, with how many there are
 - `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project

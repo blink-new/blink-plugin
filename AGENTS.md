@@ -45,7 +45,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (255)
+## MCP Tools (256)
 
 49 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
@@ -54,7 +54,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Guides        | `blink_guide`, `blink_submit_feedback`                                                                                                    |
 | Account       | `blink_login`, `blink_logout`, `blink_whoami`, `blink_account_get`, `_update`, `_delete`, `blink_connected_apps`, `blink_connected_app_disconnect`, `blink_ai_app_allow`, `blink_needs_person_status` |
 | Support       | `blink_support_open`, `_list`, `_get`, `_reply`, `_solve` (facts about the account, files and the person's own tickets take `admin`) |
-| Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
+| Project       | `blink_project_start` (no account), `_claim`, `_shared_link`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
 | Project team  | `blink_project_team_list`, `_invite`, `_change` |
 | App users     | `blink_users_list`, `_get`, `_add`, `_action`, `_delete` |
 | Env           | `blink_env_list`, `_set`, `_reveal`, `_import`, `_export`, `_delete`                                                                                                       |

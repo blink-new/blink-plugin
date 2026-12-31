@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { folderToSend } from '../lib/project-folder.js'
+import { readSignups } from '../lib/signups.js'
+import { bothLinks } from '../lib/two-links.js'
 import { collectBuildFiles } from '../shared/build-folder.js'
 import { gitDeployInfo } from '../shared/git-info.js'
 import { goBackCommands, isLiveDeploy, newestPreview, previousProduction, type Deployment, type DeploymentList } from '../shared/site-history.js'
@@ -25,7 +27,7 @@ function filesOf(folder: string, project: string) {
 
 export const deployTools = {
   blink_deploy: {
-    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open; with production: true anyone can open the live address. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
+    description: "Put a built site on Blink hosting: uploads a folder of the project on this computer, as `blink deploy` does. Build the app first. Without production it replaces the project's one preview, which only its members can open. A project started without an account has two links instead, one for anyone and one that claims it: say to the user what tell_the_user says. With production: true anyone can open the live address. Never uploads .env files, dotfiles, .git or node_modules (`skipped` names them). A site Blink's safety check refuses answers SITE_REFUSED with a review number: tell the user what it says. If the call times out, look at blink_deployments before you deploy again.",
     inputSchema: z.strictObject({
       projectId: z.string(),
       folder: z.string().optional().describe('The build output, such as ./dist. Default: the only one of dist, build and out in the project'),
@@ -37,7 +39,9 @@ export const deployTools = {
       const { files, skipped } = filesOf(folder, project)
       const commit = await gitDeployInfo(folder)
       const result = await sendBuild(appRequest, input.projectId, files, { production: input.production === true, name: input.name ?? commit?.name, git: commit?.git })
-      return { ...result, folder, files: files.length, ...(skipped.length && { skipped }) }
+      // Blink says so by the header that skips the notice: this project has no owner yet.
+      const signup = result.open_without_notice ? readSignups()[input.projectId] : undefined
+      return { ...result, ...(signup && !signup.claimed && bothLinks(signup, String(result.url))), folder, files: files.length, ...(skipped.length && { skipped }) }
     },
   },
   blink_deployments: {
