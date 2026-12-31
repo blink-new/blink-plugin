@@ -16,12 +16,12 @@ export interface Stopped { status: number; code: string; says: string; next: str
 
 /**
  * What no waiting changes: somebody has to do something. Null for all else, which Blink tries again by itself.
- * `deployAgain`: the command or tool that sends the site once more.
+ * `deploy`: the command or tool that sends the site once more. `support`: the page where a person writes to Blink.
  */
-export function stoppedBy({ state, needs_plan, problem }: GoLive, deployAgain: string): Stopped | null {
+export function stoppedBy({ state, needs_plan, problem }: GoLive, { deploy, support }: { deploy: string; support: string }): Stopped | null {
   if (state === 'live' || needs_plan) return null
-  if (problem === 'files_gone' || problem === 'not_found') return { status: 410, code: 'DEPLOYMENT_FILES_GONE', says: 'The plan is there, but the build that waited is gone.', next: `Send it once more with ${deployAgain}. It goes live at once.` }
-  if (problem === 'refused' || problem === 'banned') return { status: 422, code: 'SITE_REFUSED', says: "The plan is there, but Blink's safety check stopped this site, so it is not live. A person at Blink is looking at it now.", next: "Don't deploy it again. The user can add something about the site at https://cloud.blink.new/support" }
+  if (problem === 'files_gone' || problem === 'not_found') return { status: 410, code: 'DEPLOYMENT_FILES_GONE', says: 'The plan is there, but the build that waited is gone.', next: `Send it once more with ${deploy}. It goes live at once.` }
+  if (problem === 'refused' || problem === 'banned') return { status: 422, code: 'SITE_REFUSED', says: "The plan is there, but Blink's safety check stopped this site, so it is not live. A person at Blink is looking at it now.", next: `Don't deploy it again. The user can add something about the site at ${support}` }
   return null
 }
 

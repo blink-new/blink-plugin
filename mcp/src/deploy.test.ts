@@ -111,7 +111,7 @@ describe('blink_deploy', () => {
     ['it is live', { state: 'live', live: READY.public_address, needs_plan: false }, /^It is live/],
     ['nothing was deployed', { state: 'empty' }, /^Nothing was deployed yet/],
     ['the safety check stopped it', { state: 'going', needs_plan: false, problem: 'refused' }, /safety check stopped this site.*Don't deploy it again/],
-    ['the build is gone', { state: 'going', needs_plan: false, problem: 'files_gone' }, /is gone\. Send it once more with blink_deploy and production: true/],
+    ['the build is gone', { state: 'going', needs_plan: false, problem: 'files_gone' }, /is gone\. Tell the user so\. Send it once more with blink_deploy and production: true/],
   ])('waits no longer when %s', async (_, now, next) => {
     replies[`GET /api/project/${APP}/go-live`] = { body: { live: null, needs_plan: true, problem: null, preview: { id: 'dep-7', url: `${READY.url}?__bpt=token` }, ...now } }
     const answer = await call('blink_go_live_status', { waitSeconds: 50 })

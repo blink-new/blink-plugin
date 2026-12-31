@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ApiError, appRequest } from '../lib/api.js'
+import { CONSOLE_URL } from '../lib/console.js'
 import { needsPersonResult } from '../lib/person.js'
 import { folderToSend } from '../lib/project-folder.js'
 import { readSignups } from '../lib/signups.js'
@@ -52,7 +53,7 @@ async function orReady<T>(projectId: string, run: () => Promise<T>) {
 }
 
 const POLL_MS = 3_000, MOST_SECONDS = 50
-const stopped = (now: GoLive) => stoppedBy(now, 'blink_deploy and production: true')
+const stopped = (now: GoLive) => stoppedBy(now, { deploy: 'blink_deploy and production: true', support: `${CONSOLE_URL}/support` })
 
 /** Only `state` says that it is done: `live` is filled too while an older version is public. */
 function nextOf(now: GoLive): string {
