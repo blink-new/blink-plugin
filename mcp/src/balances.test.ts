@@ -75,9 +75,9 @@ describe('adding to a balance', () => {
 
   it('asked for again a moment later: says what is there and since when, how to buy it once more, and buys nothing', async () => {
     replies['POST /api/v1/ai-balance/quote'] = { status: 409, body: { error: 'It was paid already.', code: 'ALREADY_ADDED', details: { purchase: { ...DONE, delivered_at: '2026-12-30T21:00:00.000Z' } } } }
-    expect(await call('blink_ai_balance_add', { amountUsd: 25 })).toMatchObject({ bought: false, already: true, purchaseId: 'pur_1', bought_at: '2026-12-30T21:00:00.000Z', added_usd: 25, next: expect.stringContaining('again: true') })
-    await call('blink_ai_balance_add', { ...YES, again: true })
-    expect(sent.at(-1)).toMatchObject({ path: '/api/v1/ai-balance/purchases', body: { again: true } })
+    expect(await call('blink_ai_balance_add', { amountUsd: 25 })).toMatchObject({ bought: false, already: true, purchaseId: 'pur_1', bought_at: '2026-12-30T21:00:00.000Z', added_usd: 25, next: expect.stringContaining('again: "pur_1"') })
+    await call('blink_ai_balance_add', { ...YES, again: 'pur_1' })
+    expect(sent.at(-1)).toMatchObject({ path: '/api/v1/ai-balance/purchases', body: { again: 'pur_1' } })
   })
 
   it('one that went back is an error with its reason', async () => {

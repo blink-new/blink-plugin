@@ -21,12 +21,12 @@ function priceOf(quote: Priced) {
 function alreadyThere(error: unknown) {
   const purchase = error instanceof ApiError && error.code === 'ALREADY_ADDED' ? (error.body?.details as { purchase?: Purchase } | undefined)?.purchase : undefined
   if (!purchase) throw error
-  return { bought: false, already: true, purchaseId: purchase.id, charged_before_usd: purchase.total_usd, ...(purchase.delivered_at && { bought_at: purchase.delivered_at }), ...purchase.result, next: 'This amount was bought at bought_at and is there. Nothing was charged now. If the user asked once, it is done: tell them so. If they want the same amount once more, call this tool again with again: true.' }
+  return { bought: false, already: true, purchaseId: purchase.id, charged_before_usd: purchase.total_usd, ...(purchase.delivered_at && { bought_at: purchase.delivered_at }), ...purchase.result, next: `This amount was bought at bought_at and is there. Nothing was charged now. If the user asked once, it is done: tell them so. If they want the same amount once more, start anew: call this tool with amountUsd and again: "${purchase.id}", without confirm and requestId, for the price first.` }
 }
 
 /** The price first. With the user's yes, the purchase under the id from that answer, and a look until it is there. `path`: `/api/v1/credits`. */
-export const buy = (path: string, wish: Record<string, unknown>, input: PurchaseInput & { again?: boolean }) =>
-  pay(path, { ...wish, ...(input.again && { again: true }) }, input).catch(alreadyThere)
+export const buy = (path: string, wish: Record<string, unknown>, input: PurchaseInput & { again?: string }) =>
+  pay(path, { ...wish, ...(input.again && { again: input.again }) }, input).catch(alreadyThere)
 
 async function pay(path: string, asked: Record<string, unknown>, input: PurchaseInput) {
   const yes = agreed(input)
