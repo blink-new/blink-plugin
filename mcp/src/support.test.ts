@@ -85,11 +85,11 @@ describe('with the permission admin', () => {
   })
 
   it('sends the files, then the message with what Blink answered for them', async () => {
-    await call('blink_support_reply', { ticketId: 'stk_1', message: 'Look.', files: ['shot.png'], account: true })
+    await call('blink_support_reply', { ticketId: 'stk_1', message: 'Look.', files: ['shot.png'] })
     expect(sent).toEqual([
       { method: 'POST', path: '/api/v1/support/uploads', body: { filename: 'shot.png', content_type: 'image/png', size: 7, ticket_id: 'stk_1' } },
       { method: 'PUT', path: '/put', body: 'picture' },
-      { method: 'POST', path: `${TICKETS}/stk_1/messages`, body: { message: 'Look.', account: true, attachments: [attachment] } },
+      { method: 'POST', path: `${TICKETS}/stk_1/messages`, body: { message: 'Look.', attachments: [attachment] } },
     ])
   })
 
@@ -114,6 +114,25 @@ describe('with the permission admin', () => {
     replies[`POST ${TICKETS}`] = { status: 403, body: { error: 'Only signed in.', code: 'SUPPORT_ACCOUNT_NEEDS_PERSON', needs_person: { url: PAGE, why: 'Support speaks of the whole account.' } } }
     const asked = await call('blink_support_open', { subject: 'Two charges', message: 'Why?', account: true })
     expect(asked).toMatchObject({ needs_person: { url: PAGE }, next: expect.stringContaining('Nothing was sent from here') })
+  })
+
+  it('a question about the account, or one that goes on from another ticket, is a ticket of its own', async () => {
+    await call('blink_support_open', { subject: 'Two charges', message: 'Why?', account: true, aboutTicket: 'stk_1' })
+    expect(sent).toEqual([{ method: 'POST', path: TICKETS, body: { subject: 'Two charges', message: 'Why?', account: true, about_ticket: 'stk_1' } }])
+    await expect(call('blink_support_reply', { ticketId: 'stk_1', message: 'x', account: true })).rejects.toThrow('account')
+  })
+
+  it('where the user writes, it names the tool that opens another ticket, and never says to solve this one', async () => {
+    const refusal = { status: 409, body: { error: 'The person goes on in this ticket.', code: 'SUPPORT_OPEN_A_NEW_TICKET' } }
+    replies[`POST ${TICKETS}/stk_1/messages`] = refusal
+    replies[`PATCH ${TICKETS}/stk_1`] = refusal
+    const refused = { code: 'SUPPORT_OPEN_A_NEW_TICKET', hint: expect.stringContaining('aboutTicket: "stk_1"') }
+    await expect(call('blink_support_reply', { ticketId: 'stk_1', message: 'x' })).rejects.toMatchObject(refused)
+    await expect(call('blink_support_solve', { ticketId: 'stk_1', seen: 'msg_1' })).rejects.toMatchObject(refused)
+    reply = { ticket: { ...thread, answered: true, opened_with: 'person', messages: [{ id: 'msg_1', from: 'support', text: 'Hello' }] } }
+    const theirs = await call('blink_support_get', { ticketId: 'stk_1' })
+    expect(theirs.next).toContain('you only read it')
+    expect(theirs.next).not.toContain('blink_support_solve')
   })
 
   it('solve names the message that was read, and a newer one keeps the ticket open', async () => {
