@@ -9,7 +9,7 @@ export function refuseUnknownFields(): void {
     customError: (issue) => {
       if (issue.code !== 'unrecognized_keys') return undefined
       const known = Object.keys((issue.inst as unknown as { shape?: object } | undefined)?.shape ?? {})
-      const unknown = issue.keys.map((key) => `"${key}"`).join(' or ')
+      const unknown = issue.keys.join(' or ')
       // The SDK puts "at requests[0]" behind it, so the unknown field comes last.
       return known.length ? `Nothing was done. The fields are ${known.join(', ')}, and none is called ${unknown}` : `Nothing was done. It takes no fields, so none called ${unknown}`
     },

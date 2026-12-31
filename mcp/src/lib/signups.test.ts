@@ -29,7 +29,7 @@ beforeEach(() => { keys.length = 0 })
 afterAll(() => { server.stop(true); rmSync(home, { recursive: true, force: true }) })
 
 it('starts without a key, works with the project key, and switches to the new one after the claim', async () => {
-  expect((await script(`t.blink_project_list.execute()`)).thrown).toContain('blink_project_start')
+  expect((await script(`t.blink_project_list.execute({ limit: 100, offset: 0 })`)).thrown).toContain('blink_project_start')
   const started = await script(`t.blink_project_start.execute({ name: 'Todo' })`)
   expect(started).toMatchObject({ projectId: ID, publishableKey: 'blnk_pk_1', claim: { url: 'https://blink.new/activate/link#clk_1', project_ends_at: '2099-01-01' } })
   expect((await script(`t.blink_project_claim.execute({ projectId: '${ID}' })`, { TZ: 'America/Los_Angeles' })).claim.tell_the_user).toMatch(/deletes the project on Dec 31, 2098, 4:00\sPM PST if/)
