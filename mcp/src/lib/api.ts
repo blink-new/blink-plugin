@@ -2,7 +2,7 @@ import { CONSOLE_URL } from './console.js'
 import { storedLogin } from './login.js'
 import { openSignups, readSignups, signupFor, type Signup } from './signups.js'
 import { at, missingRoute, mustLeadThere, mustNotMove, redirectFor } from '../shared/api-path.js'
-import { aboutProjectKey, keyProbe, stateOfRefused } from '../shared/key-refused.js'
+import { keyHasEnded, keyProbe, onlyThisRefused, saysWhy } from '../shared/key-refused.js'
 
 const APP_URL = process.env.BLINK_APP_URL ?? 'https://blink.new'
 const API_URL = process.env.BLINK_APIS_URL ?? 'https://core.blink.new'
@@ -145,14 +145,16 @@ async function whyRefused(error: unknown, path: string, key: string): Promise<un
 }
 
 /** The key of one project got a 401. That can mean the key or only this request, so Blink is asked about the key once. */
-async function projectKeyRefused(error: ApiError, path: string, { project_id, api_key, claimed, key_ends_at }: Signup): Promise<ApiError> {
+async function projectKeyRefused(error: ApiError, path: string, { project_id, api_key, claimed }: Signup): Promise<ApiError> {
+  if (saysWhy(error.code)) return error
   const probe = path === keyProbe(project_id) ? error : await request(APP_URL, keyProbe(project_id), {}, api_key).then(() => null, (e: unknown) => e)
-  if (probe && !(probe instanceof ApiError && probe.status === 401)) return error
-  const state = probe instanceof ApiError ? stateOfRefused(probe.code, key_ends_at) : 'works'
-  const { says, next } = !claimed && state !== 'works'
-    ? { says: "Blink doesn't take the key of this project any more.", next: `Somebody may have claimed the project, or its 72 hours are over: call blink_project_claim with projectId "${project_id}".` }
-    : aboutProjectKey(state, { path, endsAt: key_ends_at, signIn: 'blink_login', keys: `${CONSOLE_URL}/api-keys` })
-  return new ApiError(401, `${says} ${next}`, { ...error.body, hint: next })
+  const told = (says: string, next: string) => new ApiError(401, `${says} ${next}`, { ...error.body, hint: next })
+  if (!probe) return told(error.message.split('\n')[0].replace(/\.?$/, '.'), onlyThisRefused(path, 'blink_login'))
+  if (!(probe instanceof ApiError) || probe.status !== 401) return error
+  if (saysWhy(probe.code)) return probe
+  if (!claimed) return told("Blink doesn't take the key of this project any more.", `Somebody may have claimed the project, or its 72 hours are over: call blink_project_claim with projectId "${project_id}".`)
+  const { says, next } = keyHasEnded('blink_login', `${CONSOLE_URL}/api-keys`)
+  return told(says, next)
 }
 
 /** The answer itself, for a route that sends a file with facts about it in its headers. `key`: for one that is not the key in use. */

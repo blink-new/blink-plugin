@@ -7,7 +7,8 @@ import path from 'node:path'
 const MINE = 'shop-u0ab12cd34', OPEN = 'todo-u0ab12cd35'
 /** What a key opens. A key that is not here is over. */
 let opens: Record<string, string> = {}
-let refusal: object = { error: 'Unauthorized' }
+const UNKNOWN = { error: 'Send a workspace API key.', code: 'UNAUTHORIZED' }
+let refusal: object = UNKNOWN
 const asked: string[] = []
 const blink = Bun.serve({
   port: 0,
@@ -15,10 +16,10 @@ const blink = Bun.serve({
     const { pathname } = new URL(req.url), key = req.headers.get('authorization')?.replace('Bearer ', '') ?? ''
     asked.push(`${key} ${pathname}`)
     if (pathname === '/api/v1/me' && opens[key] === 'all') return Response.json({ person: { email: 'ann@x.dev' }, workspace: { id: 'wsp_1' }, key: { permissions: [] } })
-    const project = /^\/api\/projects?\/([^/]+)/.exec(pathname)?.[1]
-    // As Blink's older routes do: a key of one project is unknown to them.
-    if (pathname.endsWith('/queue/schedules') || !project || ![project, 'all'].includes(opens[key])) return Response.json(refusal, { status: 401 })
-    return Response.json({ dataSpaceId: project })
+    // As Blink's older routes do: a key of one project is unknown to them, and they don't say why.
+    if (pathname.endsWith('/queue/schedules')) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+    const project = /^\/api\/v1\/projects\/([^/]+)$/.exec(pathname)?.[1]
+    return project && [project, 'all'].includes(opens[key]) ? Response.json({ id: project }) : Response.json(refusal, { status: 401 })
   },
 })
 afterAll(() => { void blink.stop(true) })
@@ -32,7 +33,7 @@ const started = (...signups: Array<{ project_id: string }>) => save('signups.jso
 const LOGIN = '[default]\napi_key = "blnk_ak_ann"\nworkspace_id = "wsp_1"'
 beforeEach(() => {
   home = mkdtempSync(path.join(tmpdir(), 'blink-mcp-who-')); mkdirSync(path.join(home, '.config/blink'), { recursive: true })
-  asked.length = 0; refusal = { error: 'Unauthorized' }; opens = { blnk_rk_mine: MINE, blnk_tk_open: OPEN, blnk_ak_ann: 'all' }
+  asked.length = 0; refusal = UNKNOWN; opens = { blnk_rk_mine: MINE, blnk_tk_open: OPEN, blnk_ak_ann: 'all' }
 })
 afterEach(() => rmSync(home, { recursive: true, force: true }))
 
@@ -55,7 +56,9 @@ describe('blink_whoami', () => {
 
   it('says when Blink no longer takes such a key', async () => {
     started(claimed()); opens = {}
-    expect((await call('blink_whoami')).projects[0]).toMatchObject({ project_id: MINE, works: false })
+    expect((await call('blink_whoami')).projects[0]).toEqual({ project_id: MINE, claimed: true, claimed_by: 'k…@gmail.com', works: false, key_ends_at: later })
+    refusal = { error: 'This API key is paused.', code: 'key_paused' }
+    expect((await call('blink_whoami')).projects[0]).toMatchObject({ works: false, why: 'key_paused' })
   })
 
   it('with a login it is the person, beside the unclaimed projects, which open with their own key even then', async () => {
@@ -85,17 +88,18 @@ describe('a key of one project', () => {
   it('refused for one thing, it is said to work for the rest, and never to be revoked', async () => {
     started(claimed())
     const { error } = await jobs()
-    expect(error.message).toContain('refused this project\'s key for /api/project/')
+    expect(error.message).toMatch(/^Unauthorized\. Blink refused only this request \(\/api\/project\/shop-u0ab12cd34\/queue\/schedules\)/)
     expect(error.message).toContain('still active')
     expect(error.message).not.toMatch(/revoked|ended/)
   })
 
-  it('is called revoked only when Blink says so', async () => {
+  it('passes on what Blink says of the key, and says that it has ended when Blink knows it no more', async () => {
     started(claimed()); opens = {}
-    expect((await jobs()).error.message).toContain("doesn't take the key of this project any more")
-    expect((await jobs()).error.message).not.toContain('revoked')
-    refusal = { error: 'Revoked', code: 'KEY_REVOKED' }
-    expect((await jobs()).error.message).toContain('The owner revoked the key')
+    expect((await jobs()).error.message).toContain('has ended: it was revoked, or it never existed')
+    refusal = { error: 'This API key is paused.', code: 'key_paused' }
+    expect((await jobs()).error).toMatchObject({ code: 'key_paused', message: 'This API key is paused.' })
+    started(open); refusal = UNKNOWN
+    expect((await call('blink_queue_schedules', { projectId: OPEN })).error.message).toContain('blink_project_claim')
   })
 
   it('a tool for the whole workspace names the projects instead of "No Blink key found"', async () => {
