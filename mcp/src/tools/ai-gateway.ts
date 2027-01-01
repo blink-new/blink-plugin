@@ -7,6 +7,7 @@ import { confirmed, confirmInput } from '../lib/confirm.js'
 import { placeFor, readMedia, save } from '../lib/media.js'
 import { fileToSend } from '../lib/project-folder.js'
 import { at } from '../shared/api-path.js'
+import { peakHours } from '../shared/peak-hours.js'
 import { paid } from './ai.js'
 
 // Everything about AI beside the calls in ai.ts: finding a model, numbers and decisions, what calls cost, batches, presets, the balance.
@@ -30,7 +31,7 @@ const KINDS = { text: 'language', image: 'image', video: 'video', speech: 'speec
 const kindInput = z.enum(Object.keys(KINDS) as [keyof typeof KINDS, ...(keyof typeof KINDS)[]])
 
 const modelsInput = z.strictObject({
-  id: z.string().optional().describe('Everything about one model: options, sizes, voices, every price, its providers with speed and uptime'),
+  id: z.string().optional().describe('Everything about one model: options, sizes, voices, every price, its providers with their own prices, peak hours, speed and uptime'),
   type: kindInput.optional(),
   search: z.string().optional().describe('Words in the name or id'),
   maker: z.string().optional().describe('openai, anthropic, google, …'),
@@ -45,11 +46,18 @@ const modelsInput = z.strictObject({
   limit: z.number().int().min(1).max(200).optional().describe('Default 30'),
 })
 
+const priceText = (p: Reply) => `$${p.usd} per ${p.per === 1 ? '' : `${p.per.toLocaleString('en-US')} `}${p.unit.replace(/_/g, ' ')}${p.when ? ` (${Object.values(p.when).join(', ')})` : ''}`
+/** Every usual price, the cache's too. A model that has none, such as one priced by the size, shows its first few. */
+function rowPrices(all: Reply[]): Reply[] {
+  const usual = all.filter((p) => !p.when && p.usd > 0)
+  return usual.length ? usual : all.slice(0, 4)
+}
+
 /** One line of the list: enough to choose by. The rest comes with the id. */
 const row = (m: Reply) => given({
   id: m.id, name: m.name, type: Object.entries(KINDS).find(([, own]) => own === m.type)?.[0] ?? m.type, context: m.context_window || undefined, plan: m.required_plan,
-  prices: m.prices.slice(0, 4).map((p: Reply) => `$${p.usd} per ${p.per === 1 ? '' : `${p.per.toLocaleString('en-US')} `}${p.unit.replace(/_/g, ' ')}${p.when ? ` (${Object.values(p.when).join(', ')})` : ''}`),
-  more_prices: m.prices.length > 4 ? m.prices.length - 4 : undefined,
+  prices: rowPrices(m.prices).map(priceText),
+  more_prices: m.prices.length - rowPrices(m.prices).length || undefined,
 })
 
 /** A model's id is `maker/model`, or one word. */
@@ -63,7 +71,9 @@ async function models(input: z.infer<typeof modelsInput>) {
   if (input.id) {
     const model = await core(modelPath(input.id))
     const { data } = await core(`${modelPath(model.id)}/endpoints`).catch(() => ({ data: undefined })) as Reply
-    return { ...model, ...(data && { endpoints: data.endpoints }) }
+    // The hours in words: in minutes after midnight, with days as numbers, nobody reads them right
+    const withPeak = (one: Reply) => { const peak = peakHours(one.pricing); return peak ? { ...one, peak_hours: `${peak.times} times every price, ${peak.when}` } : one }
+    return { ...model, ...(data && { endpoints: data.endpoints.map(withPeak) }) }
   }
   const query = { type: input.type && KINDS[input.type], q: input.search, provider: input.provider, supported_parameters: input.supports, input_modalities: input.input, max_price: input.maxPrice, sort: input.sort }
   const { data } = await core(withQuery(input.allowed ? '/models/user' : '/models', query))
