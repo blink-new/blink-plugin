@@ -144,6 +144,20 @@ describe('finding a model', () => {
     on['GET /models'] = () => ({ data: [model, { ...model, id: 'a/b-batch', callable: false, prices: [{ unit: 'input_token', per: 1_000_000, usd: 0.1 }] }] })
     expect((await call('blink_ai_models', { batch: true })).models).toMatchObject([{ id: 'a/b', prices: ['$0.1 per 1,000,000 input token'] }])
   })
+  it('names every usual price, the cache\'s too, and how many others there are', async () => {
+    const price = (unit: string, usd: number, when?: object) => ({ unit, per: 1_000_000, usd, ...(when && { when }) })
+    on['GET /models'] = () => ({ data: [{ ...model, prices: [price('input_token', 2), price('input_token', 4, { tier: 'priority' }), price('output_token', 10), price('output_token', 20, { tier: 'priority' }), price('cache_read_token', 0.1), price('cache_write_token', 2.5)] }] })
+    expect((await call('blink_ai_models', {})).models[0]).toMatchObject({ prices: ['$2 per 1,000,000 input token', '$10 per 1,000,000 output token', '$0.1 per 1,000,000 cache read token', '$2.5 per 1,000,000 cache write token'], more_prices: 2 })
+    on['GET /models'] = () => ({ data: [{ ...model, prices: ['1K', '2K', '4K', '8K', '16K'].map((size) => ({ unit: 'image', per: 1, usd: 1, when: { size } })) }] })
+    expect((await call('blink_ai_models', {})).models[0]).toMatchObject({ prices: ['$1 per image (1K)', '$1 per image (2K)', '$1 per image (4K)', '$1 per image (8K)'], more_prices: 1 })
+  })
+  it('says a provider\'s peak hours in words', async () => {
+    on['GET /models/a/b'] = () => model
+    on['GET /models/a/b/endpoints'] = () => ({ data: { endpoints: [{ provider_name: 'p', pricing: { peak_pricing: { multiplier: 2, windows: [{ start_minute_utc: 60, end_minute_utc: 240, days_of_week: [1, 2, 3, 4, 5] }] } } }, { provider_name: 'q' }] } })
+    const { endpoints } = await call('blink_ai_models', { id: 'a/b' })
+    expect(endpoints[0].peak_hours).toBe('2 times every price, Mon-Fri 01:00-04:00 UTC')
+    expect(endpoints[1]).toEqual({ provider_name: 'q' })
+  })
   it('asks Blink what this key may call', async () => {
     on['GET /models/user'] = () => ({ data: [model] })
     expect((await call('blink_ai_models', { allowed: true })).found).toBe(1)
