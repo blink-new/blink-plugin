@@ -16,7 +16,7 @@ export function needsPersonResult(error: unknown) {
   const why = text(ask?.why) ?? 'A person has to do this step.'
   return {
     needs_person: { ...(id && { id }), url, why, expires_at: ask?.expires_at ?? null },
-    tell_the_user: `${why} Please open ${url}`,
+    tell_the_user: why.includes(url) ? why : `${why} Please open ${url}`,
     next: id
       ? `Show the user the link now. Then call blink_needs_person_status with id "${id}", and when it says done, ${again}`
       : `Show the user the link now. When they say it is done, ${again}`,

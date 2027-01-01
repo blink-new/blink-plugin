@@ -86,6 +86,14 @@ describe('blink_deploy', () => {
     expect(answer).not.toHaveProperty('hint')
   })
 
+  it('shows the page once, also when the news and the reason name it', async () => {
+    const news = `Shop is ready to go live at shop.blinkpowered.com. A person picks the plan at ${READY.needs_person.url} and then it is live.`
+    replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: { ...READY, error: news, needs_person: { ...READY.needs_person, why: news } } }
+    const told = (await call('blink_deploy', { production: true })).tell_the_user
+    expect(told.split(READY.needs_person.url)).toHaveLength(2)
+    expect(told).toContain(READY.url)
+  })
+
   it('passes on what Blink says of who can open a preview', async () => {
     const note = 'Only you and the people in the project can open this preview. To show it to everyone: https://cloud.blink.new/go-live/shop'
     replies[`POST /api/project/${APP}/deploy`] = { body: { deployment_id: 'dep-1', url: 'https://p', status: 'deployed', note, go_live: 'https://cloud.blink.new/go-live/shop' } }
