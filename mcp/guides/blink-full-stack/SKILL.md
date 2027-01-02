@@ -10,11 +10,10 @@ metadata:
 **An API, a backend or a live site** needs an account. Nobody signed in? Ask the user to sign in first:
 
 ```bash
-npx @blinkdotnew/cli@latest login --json     # exit code 9, a link and a code: write both to the user in a message, with one sentence why
-npx @blinkdotnew/cli@latest login --wait 1   # waits a minute for them, with the same link; again until they are done, at most five times
+npx @blinkdotnew/cli@latest login --json   # a link and a code: end your turn with a message that holds both and why. When they answer, run it again
 ```
 
-**Anything else, or nobody answers?** Don't stop. One command starts a project that works at once, and the user claims it later:
+**Anything else, or nobody who can answer?** Don't stop. One command starts a project that works at once, and the user claims it later:
 
 ```bash
 npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder: starter, .env, project

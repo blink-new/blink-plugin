@@ -34,8 +34,8 @@ blink link <project_id>                         # or: this folder belongs to a p
 
 **Nobody signed in?** What the user asked for decides:
 
-- **A backend, an API or a live site:** these need an account, so ask the user to sign in before you start. Run `npx @blinkdotnew/cli@latest login --json`. It ends with exit code 9, a link and a code. The user doesn't see what a command or a tool prints, so write them a message with both and one sentence why. Then run it with `--wait 1` until they are done, at most five times. It goes on with the same link.
-- **Only a database, sign-in or pictures, or no account wanted, or nobody signed in by then:** never stop for it. Start without an account:
+- **A backend, an API or a live site:** these need an account, so ask the user to sign in before you start. Run `npx @blinkdotnew/cli@latest login --json`: it ends with exit code 9, a link and a code. **Then end your turn with a message that holds both and one sentence why.** The user sees neither what a tool prints nor, with some agents, what you write before your next call. When they answer, run it again and go on. Can you run a command in the background that wakes you when it ends? Start the same command there with `--wait 10` instead of `--json` before that message, and you go on by yourself.
+- **Only a database, sign-in or pictures, or no account wanted, or nobody signs in, or nobody can answer (a script, CI):** never stop for it. Start without an account:
 
 ```bash
 npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder; in code you already have, without --template
@@ -90,7 +90,7 @@ Any key gets general help. **Facts about the account, files, `list --all` and `s
 
 A card number, a sign-in, a claim: some steps only a person can do. The answer then carries one link:
 
-- **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. The CLI then exits with code 9. Once the user is done, run the same command again, or run it with `--wait`, which waits for them and goes on by itself. Show the link first: while a command waits, you can't. Don't look for a way around it.
+- **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. The CLI then exits with code 9. Once the user is done, run the same command again, or run it with `--wait`, which waits for them and goes on by itself. End your turn with the link, as for signing in above: while a command waits, the user sees nothing. Don't look for a way around it.
 - **Signing in** gives `needs_person.user_code` too: show the user the link and the code together. They type it on the page.
 - **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
 - **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings, or with `blink project credits --on`.
