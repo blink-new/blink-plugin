@@ -25,7 +25,7 @@ Adding or buying a domain needs the Starter plan or higher.
 ## Add a domain bought elsewhere
 
 ```bash
-blink deploy --prod                   # 1. the site has to be live
+blink deploy --prod                   # 1. the site has to be live (Starter plan or higher)
 blink domains cost myapp.com          # 2. what it costs in credits on this plan. Tell the user first
 blink domains add myapp.com           # 3. prints the DNS records
 blink domains verify myapp.com --wait # 5. until https://myapp.com opens with its certificate, up to an hour

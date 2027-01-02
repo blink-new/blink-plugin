@@ -133,7 +133,7 @@ await ai.chat.completions.create({ model: '@preset/support-reply', messages })
 
 ### Price and errors
 
-- Each answer has `usage.credits`. Speech has it in the header `x-credits-charged`, and a video in its finished job. A call costs at least 0.1 credits, and one that fails before it answers is free.
+- Each answer has `usage.credits`. Speech has it in the header `x-credits-charged`, and a video in its finished job. Text calls (chat, embeddings, reranking, decisions, extractions) take exactly their price, with no minimum. Images, video, speech, music, transcripts and live voice take at least 0.1 credits when plan credits pay, as does every call of `blink.ai` in an app. A call that fails before it answers is free.
 - Branch on `error.code`. Retry 429 (after `Retry-After`) and 502 to 504. Don't retry 400 to 404.
 - 402 `insufficient_quota`: out of credits. 403 `free_tier_blocked` or `model_tier_restricted`: the plan. Tell the user; don't work around it.
 

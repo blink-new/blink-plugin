@@ -76,9 +76,12 @@ A new key does everyday work. It can't buy (`--allow buy`), manage keys, people 
 ```bash
 blink support open --subject "Publish fails" --message "blink deploy answers 502 since 9:00. I tried it twice."
 blink support get stk_a1b2c3d4            # "answered": true once there is one; "reply" writes again, "list" shows them all
+blink support open --subject "Page is blank" --message "Since the last deploy." --file screenshot.png
+blink support open --subject "Two charges" --message "Why were there two on December 3?" --account
+blink support solve stk_a1b2c3d4          # shows the last answer and the command that closes the ticket
 ```
 
-Support answers a key with general help only, never with facts about the account: whoever holds a key may not be the person it belongs to. For the plan, a charge or a refund, show the user `needs_person.url` from the ticket. They go on there, signed in. Never send a password or a key.
+Any key gets general help. **Facts about the account, files, `list --all` and `solve` take the permission `admin`,** because whoever holds a key may not be the person it belongs to. Without it you get exit code 9 and one link: show it to the user, and run the command again when they have allowed it. Support changes nothing in the account for a key. For a refund, show the user `needs_person.url` from the ticket: they go on there, signed in. Where they have written in a ticket, a key only reads it (`SUPPORT_OPEN_A_NEW_TICKET`): open a new one with `--about <ticket_id>`. Never send a password or a key.
 
 ## When a step needs a person
 
@@ -110,7 +113,7 @@ Never pick the amount yourself, and don't buy again while a payment is still bei
 <!-- BEGIN TOPICS: written by scripts/sync-guides.ts from each guide's description -->
 - **ai**: AI gateway for any code. One address (https://core.blink.new/api/v1/ai) and one key for text, image, video, speech, transcription and embedding models, with the OpenAI, Anthropic and AI SDKs. Fallback models, presets, prices per call. Also AI phone calls, the blink CLI and MCP tools, and blink.ai inside Blink apps.
 - **auth**: Authentication with managed and headless modes. Social providers, email/password, email verification and sign-up settings, magic links, RBAC, and the security policy that decides which modules (db, ai, storage, realtime, rag) need a signed-in user. (`--ref`: expo)
-- **backend**: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max. (`--ref`: alerts)
+- **backend**: Blink Backend — a server of your own in TypeScript (Hono) for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max. (`--ref`: alerts)
 - **billing**: The Blink plan of a workspace and its bill. See, buy and raise the plan, pay it by the year, end it or keep it, list and pay invoices, see what was paid, set the billing email, address and tax ID, and put a card on file. Use when a call says a bigger plan is needed, when a payment failed, or when the user asks about cost, invoices, receipts or cards.
 - **builder**: The Blink app builder from a terminal. Send its agent a prompt, wait for the build, answer its questions, read or download the source it saved, and go back to a saved version. For apps made on blink.new, not for code you write yourself.
 - **connectors**: OAuth connector system for 38+ third-party services. Execute API calls to Google, Notion, Slack, Discord, GitHub, Stripe, Jira, HubSpot, Salesforce, LinkedIn, and more. (`--ref`: google-ads)
