@@ -76,7 +76,7 @@ async function listProjects({ limit, offset }: { limit: number; offset: number }
 
 export const projectTools = {
   blink_project_start: {
-    description: 'Start a Blink project when the user has NO Blink account or key: works at once, no browser. Returns the project id, the publishable key for the SDK, and two links: share is for anyone, claim only for the user, who has to claim the project within 72 hours or Blink deletes it. Say which is which. If the user is signed in, use blink_project_create instead.',
+    description: 'Start a Blink project without an account or key: works at once, no browser. For a database, sign-in and pictures, for a user who has or wants no account, and when nobody answers. A backend, an API and a live site need an account, so when the user asks for one of those and nobody is signed in, call blink_login first. Returns the project id, the publishable key for the SDK, and two links: share is for anyone, claim only for the user, who has to claim the project within 72 hours or Blink deletes it. Say which is which. If the user is signed in, use blink_project_create instead.',
     inputSchema: z.strictObject({ name: z.string().describe('Project name'), mobile: z.boolean().optional().describe('true for an Expo app') }),
     execute: async ({ name, mobile }: { name: string; mobile?: boolean }) => {
       const { status, reply } = await openRequest('/api/agent/identity', {

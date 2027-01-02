@@ -76,9 +76,9 @@ describe('blink_whoami', () => {
   })
 
   it('without any key, and with one that is over, it says how to get one', async () => {
-    expect((await call('blink_whoami')).error.message).toContain('No Blink key found')
+    expect((await call('blink_whoami')).error.message).toContain('Nobody is signed in')
     started(claimed({ key_ends_at: '2026-01-01T00:00:00.000Z' }))
-    expect((await call('blink_whoami')).error.message).toContain('No Blink key found')
+    expect((await call('blink_whoami')).error.message).toContain('Nobody is signed in')
   })
 })
 
@@ -102,7 +102,7 @@ describe('a key of one project', () => {
     expect((await call('blink_queue_schedules', { projectId: OPEN })).error.message).toContain('blink_project_claim')
   })
 
-  it('a tool for the whole workspace names the projects instead of "No Blink key found"', async () => {
+  it('a tool for the whole workspace names the projects instead of "Nobody is signed in"', async () => {
     started(claimed())
     const { error } = await call('blink_project_list')
     expect(error).toMatchObject({ code: 'LOGIN_NEEDED' })

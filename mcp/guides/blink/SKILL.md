@@ -26,19 +26,22 @@ Every topic at the end of this page has a guide. Three ways to the same text:
 
 ```bash
 blink status                                    # which project and which sign-in this folder uses
-blink login                                     # a link and a code for your person, from any machine; in CI set BLINK_API_KEY
+npx @blinkdotnew/cli@latest login               # a link and a code for your person, from any machine; in CI set BLINK_API_KEY
 blink workspace switch <id or name>             # a login belongs to one workspace; this goes to another one
 blink init --name "Acme" --template web --yes   # new project, a starter app and .env (web, mobile or api)
 blink link <project_id>                         # or: this folder belongs to a project you have
 ```
 
-**No account, or nobody there to sign in?** Go on without one, in an empty folder:
+**Nobody signed in?** What the user asked for decides:
+
+- **A backend, an API or a live site:** these need an account, so ask the user to sign in before you start. Run `npx @blinkdotnew/cli@latest login --json`. It ends with exit code 9, a link and a code: show both and say why in one sentence. Then run it with `--wait 1` until they are done, at most five times. It goes on with the same link.
+- **Only a database, sign-in or pictures, or no account wanted, or nobody signed in by then:** never stop for it. Start without an account:
 
 ```bash
-npx @blinkdotnew/cli@latest init --template web --yes --json
+npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder; in code you already have, without --template
 ```
 
-It works at once: a project with a database, sign-in, pictures and a preview address, a starter app, `.env` and `claim.url`. When you are done, give the user `claim.url`: they claim the project within 72 hours, or Blink deletes it. `blink claim --json` prints it again. In code you already have, leave out `--template`. Raw HTTP: https://blink.new/auth.md.
+It works at once: a project with a database, sign-in, pictures and a preview address, a starter app, `.env` and `claim.url`. When you are done, give the user `claim.url`: they claim the project within 72 hours, or Blink deletes it. `blink claim --json` prints it again. After the claim deploy once more, because the address from before is a draft and not the live site. Accounts made before the claim don't work after it. Raw HTTP: https://blink.new/auth.md.
 
 Add `--json` to any command for output you can parse, and `--yes` where a script can't answer a question. What can't be undone stops without it (`CONFIRMATION_NEEDED`) and prints the command to run. Pass `--yes` only for what the user asked for.
 
@@ -88,7 +91,7 @@ Any key gets general help. **Facts about the account, files, `list --all` and `s
 A card number, a sign-in, a claim: some steps only a person can do. The answer then carries one link:
 
 - **`needs_person: { url, why, expires_at }`**: show the user `url` and say `why`. That link opens exactly this step, so don't describe menus. The CLI then exits with code 9. Once the user is done, run the same command again, or run it with `--wait`, which waits for them and goes on by itself. Show the link first: while a command waits, you can't. Don't look for a way around it.
-- **`blink login`** gives `needs_person.user_code` too: show the user the link and the code together. They type it on the page.
+- **Signing in** gives `needs_person.user_code` too: show the user the link and the code together. They type it on the page.
 - **`CLAIM_REQUIRED`**: the same, with the link from `blink claim --json` (`claim.url`). `blink claim --wait` waits for it.
 - **`PROJECT_CLAIMED`**: comes once after a claim and says who claimed it. Tell the user, and go on only if it was them or somebody they know. After a claim, AI, web data, email and tasks answer `CREDITS_OFF` until the owner turns them on in the project's settings, or with `blink project credits --on`.
 
