@@ -3,6 +3,7 @@ import { ApiError, appRequest, keyFromEnv } from '../lib/api.js'
 import { CONSOLE_URL } from '../lib/console.js'
 import { currentLogin, forgetLogin, keepLogin, savedLogin, savedLogins, type SavedLogin } from '../lib/login.js'
 import { fetchMe, loginOf, refuseWithNamedKey, workWith } from '../lib/me.js'
+import { withPlanName } from '../lib/plans.js'
 import { at } from '../shared/api-path.js'
 import { logIn } from './account.js'
 import { moment } from './ai-gateway.js'
@@ -46,7 +47,7 @@ export const workspaceTools = {
       const reply = await appRequest('/api/workspaces') as Workspace[] | { workspaces: Workspace[] }
       const workspaces = Array.isArray(reply) ? reply : reply.workspaces
       const others = new Map(savedLogins().filter((one) => one.workspace_id && !workspaces.some(({ id }) => id === one.workspace_id)).map((one) => [one.workspace_id!, one]))
-      return { workspaces, other_logins: [...others].map(([id, one]) => ({ id, name: one.workspace_name || id })) }
+      return { workspaces: workspaces.map((one) => withPlanName(one, one.tier)), other_logins: [...others].map(([id, one]) => ({ id, name: one.workspace_name || id })) }
     },
   },
   blink_credits: {

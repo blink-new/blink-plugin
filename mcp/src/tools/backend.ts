@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
-import { PRO_PLANS } from '../lib/plans.js'
+import { PRO_PLANS, withPlanName } from '../lib/plans.js'
 import { at } from '../shared/api-path.js'
 
 export const backendTools = {
@@ -19,8 +19,10 @@ export const backendTools = {
   blink_backend_status: {
     description: 'Check backend deployment status, tier, and request count.',
     inputSchema: z.strictObject({ projectId: z.string() }),
-    execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(at`/api/v1/projects/${projectId}/backend/status`),
+    execute: async ({ projectId }: { projectId: string }) => {
+      const status = await appRequest(at`/api/v1/projects/${projectId}/backend/status`) as { tier?: string }
+      return withPlanName(status, status.tier)
+    },
   },
   blink_backend_logs: {
     description: 'Requests of the backend, or of one function. blink_logs has these and the console lines, jobs and deploys, with filters: use that one first.',
