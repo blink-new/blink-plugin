@@ -34,7 +34,7 @@ blink link <project_id>                         # or: this folder belongs to a p
 
 **Nobody signed in?** What the user asked for decides:
 
-- **A backend, an API or a live site:** these need an account, so ask the user to sign in before you start. Run `npx @blinkdotnew/cli@latest login --json`. It ends with exit code 9, a link and a code: show both and say why in one sentence. Then run it with `--wait 1` until they are done, at most five times. It goes on with the same link.
+- **A backend, an API or a live site:** these need an account, so ask the user to sign in before you start. Run `npx @blinkdotnew/cli@latest login --json`. It ends with exit code 9, a link and a code. The user doesn't see what a command or a tool prints, so write them a message with both and one sentence why. Then run it with `--wait 1` until they are done, at most five times. It goes on with the same link.
 - **Only a database, sign-in or pictures, or no account wanted, or nobody signed in by then:** never stop for it. Start without an account:
 
 ```bash

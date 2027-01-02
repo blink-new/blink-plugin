@@ -10,7 +10,7 @@ metadata:
 **An API, a backend or a live site** needs an account. Nobody signed in? Ask the user to sign in first:
 
 ```bash
-npx @blinkdotnew/cli@latest login --json     # exit code 9, a link and a code: show both, and say why in one sentence
+npx @blinkdotnew/cli@latest login --json     # exit code 9, a link and a code: write both to the user in a message, with one sentence why
 npx @blinkdotnew/cli@latest login --wait 1   # waits a minute for them, with the same link; again until they are done, at most five times
 ```
 
@@ -125,7 +125,7 @@ blink domains verify myapp.com --wait   # until it opens with its certificate
 
 ## Test before you say it is done
 
-One short check is enough: two accounts under `.test`, such as `ana@orders.test`, one row each, and neither sees the other's. An app takes 10 new accounts an hour from one address, and the user shares yours. Make them after a claim, not before, and remove them at the end.
+One short check is enough: two accounts under `.test`, with your project's id as the name (`ana@<project_id>.test`), one row each, and neither sees the other's. An app takes 10 new accounts an hour from one address, and the user shares yours. Make them after a claim, not before. Remove them at the end, unless your key came with the claim: that one can't.
 
 ## Key Rules
 

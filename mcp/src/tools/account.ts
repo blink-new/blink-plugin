@@ -75,7 +75,7 @@ export const accountTools = {
     execute: async ({ id, waitSeconds }: { id: string; waitSeconds?: number }) => askWhetherDone(id, waitSeconds),
   },
   blink_login: {
-    description: 'Sign in to the user\'s Blink account, from any computer or cloud. The first call returns a link and a code: show both to the user, then call it again with waitSeconds, and it goes on with the same login. No account yet? They can make one on that page, or use blink_project_start without one.',
+    description: 'Sign in to the user\'s Blink account, from any computer or cloud. The first call returns a link and a code. The user does not see that answer, so write both in a message to them. Then call it again with waitSeconds, and it goes on with the same login. No account yet? They can make one on that page, or use blink_project_start without one.',
     inputSchema: z.strictObject({
       workspaceId: z.string().optional().describe('The workspace to sign in to, when the user named one'),
       waitSeconds: z.number().min(0).max(50).optional().describe('Only after you showed the link: how long to wait for the user'),
