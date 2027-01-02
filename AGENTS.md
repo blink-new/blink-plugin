@@ -90,7 +90,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 
 ## Guides
 
-The text that teaches an agent Blink Cloud has one source: `packages/cli/guides` in [blink-sdk](https://github.com/blink-new/blink-sdk), published inside `@blinkdotnew/cli`. `mcp/guides` is a copy of the version in `mcp/guides/source.json`, so an agent with only the MCP server reads what `blink skills get` prints. `skills/blink` comes from the same package.
+The text that teaches an agent Blink Cloud has one source: `packages/cli/guides` in [blink-sdk](https://github.com/blink-new/blink-sdk), published inside `@blinkdotnew/cli`. `mcp/guides` is a copy of the version in `mcp/guides/source.json`, so an agent with only the MCP server reads what `blink skills get` prints. The head of `skills/blink` comes from the same package.
 
 - **To change a guide, change it in blink-sdk.** `.github/workflows/guides.yml` brings a new CLI release here as a PR (daily, or run it by hand) and fails a PR that edits the copy. `publish-mcp.yml` refuses to publish while the copy is behind the published CLI, so release the CLI first.
 - An agent finds them four ways: the tool `blink_guide`, the server's `instructions`, the resources `skill://<name>/SKILL.md`, and the MCP skills extension ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension): `skills/list`, `skills/get`), in `mcp/src/lib/skills-extension.ts`. The SDK has no helper for the extension yet.
@@ -99,7 +99,7 @@ The text that teaches an agent Blink Cloud has one source: `packages/cli/guides`
 
 ## Skills (1)
 
-`skills/blink/SKILL.md` says when to use Blink and how to load a guide, and nothing else, so an installed copy can't go stale. It is the page `blink agent setup` installs, copied from the CLI by `scripts/sync-guides.mjs` with the guides. Never edit it here. The agents and the rule in this repository follow the same idea: how to work, and which guide to load, but no command, option or SDK call of a topic.
+`skills/blink/SKILL.md` says when to use Blink and how to load a guide, and nothing else. Its head comes from the CLI's page (the one `blink agent setup` installs). Its text is edited here: an installed page names one version of the CLI, so it loads the guides that are in this repository and not whatever is newest that day, and it sends nobody to a web address for them. `scripts/sync-guides.mjs` writes the head and the version with each CLI release, and the check fails when they differ. Until that PR is merged, a new install loads the guides of the release before. The agents and the rule in this repository follow the same idea: how to work, and which guide to load, but no command, option or SDK call of a topic.
 
 ## Agents (4)
 
