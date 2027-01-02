@@ -99,7 +99,7 @@ The text that teaches an agent Blink Cloud has one source: `packages/cli/guides`
 
 ## Skills (1)
 
-`skills/blink/SKILL.md` says when to use Blink and how to load a guide, and nothing else. Its head comes from the CLI's page (the one `blink agent setup` installs). Its text is edited here: an installed page names one version of the CLI, so it loads the guides that are in this repository and not whatever is newest that day, and it sends nobody to a web address for them. `scripts/sync-guides.mjs` writes the head and the version with each CLI release, and raises the plugin's version in the three manifests, because an agent updates a plugin only then, and the check fails when they differ. Until that PR is merged, a new install loads the guides of the release before. The agents and the rule in this repository follow the same idea: how to work, and which guide to load, but no command, option or SDK call of a topic.
+`skills/blink/SKILL.md` says when to use Blink and how to load a guide, and nothing else. Its head comes from the CLI's page (the one `blink agent setup` installs). Its text is edited here: an installed page names one version of the CLI, so it loads the guides that are in this repository and not whatever is newest that day, and it sends nobody to a web address for them. `scripts/sync-guides.mjs` writes the head and the version with each CLI release, and the check fails when they differ. Until that PR is merged, a new install loads the guides of the release before. The agents and the rule in this repository follow the same idea: how to work, and which guide to load, but no command, option or SDK call of a topic.
 
 ## Agents (4)
 

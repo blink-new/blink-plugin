@@ -38,14 +38,6 @@ function skillPage(cliPage, version) {
   return headOf(cliPage) + here.slice(headOf(here).length).replace(/(@blinkdotnew\/cli@)[\w.-]+/g, `$1${version}`)
 }
 
-/** An agent updates a plugin only when its version is a new one, so a new page needs one. */
-function bumpPlugin() {
-  for (const agent of ['claude', 'codex', 'cursor']) {
-    const file = fileURLToPath(new URL(`../.${agent}-plugin/plugin.json`, import.meta.url))
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/("version": "\d+\.\d+\.)(\d+)"/, (_, head, patch) => `${head}${Number(patch) + 1}"`))
-  }
-}
-
 const tmp = mkdtempSync(join(tmpdir(), 'blink-guides-'))
 try {
   const from = args.includes('--from') ? args[args.indexOf('--from') + 1] : unpack(check && !args.includes('--latest') ? JSON.parse(readFileSync(SOURCE, 'utf8')).version : 'latest', tmp)
@@ -58,7 +50,7 @@ try {
   } else {
     for (const name of readdirSync(HERE)) rmSync(join(HERE, name), { recursive: true })
     cpSync(guides, HERE, { recursive: true })
-    if (page !== readFileSync(SKILL, 'utf8')) { writeFileSync(SKILL, page); bumpPlugin() }
+    writeFileSync(SKILL, page)
     writeFileSync(SOURCE, `${JSON.stringify({ package: '@blinkdotnew/cli', version }, null, 2)}\n`)
     console.log(`${filesIn(HERE).length} files from @blinkdotnew/cli@${version}`)
   }

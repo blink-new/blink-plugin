@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add mcp/guides skills/blink .claude-plugin/plugin.json .codex-plugin/plugin.json .cursor-plugin/plugin.json
+          git add mcp/guides skills/blink
           if git diff --cached --quiet; then echo "Already the guides of the published CLI."; exit 0; fi
           git checkout -b "$BRANCH"
           git commit -m "chore(mcp): the guides of $(node -p "const s=require('./mcp/guides/source.json'); s.package+'@'+s.version")"
