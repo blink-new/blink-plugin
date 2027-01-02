@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Copies the guides for coding agents out of the published @blinkdotnew/cli into mcp/guides, so the MCP server gives the same
- * text as `blink skills get`, and the one page that is installed into skills/blink. Their one source is packages/cli/guides in blink-sdk; nobody edits the copy.
+ * text as `blink skills get`. Their one source is packages/cli/guides in blink-sdk; nobody edits the copy. In skills/blink, the page that is
+ * installed from here, it writes the head (name, description) of the CLI's page and the version of the guides that the page loads.
  *   node scripts/sync-guides.mjs                    from npm, latest
  *   node scripts/sync-guides.mjs --check            exit 1 if the copy differs from the CLI version it names
  *   node scripts/sync-guides.mjs --check --latest   ... or from the newest CLI on npm
@@ -30,19 +31,26 @@ const filesIn = (root) => (existsSync(root) ? readdirSync(root, { recursive: tru
   .filter((f) => f.isFile()).map((f) => relative(root, join(f.parentPath, f.name))).filter((f) => f.endsWith('.md')).sort()
 const sameFiles = (a, b) => JSON.stringify(filesIn(a)) === JSON.stringify(filesIn(b)) && filesIn(a).every((f) => readFileSync(join(a, f), 'utf8') === readFileSync(join(b, f), 'utf8'))
 
+/** An installed page loads the guides of one version, the one in this repository, not whatever is newest on the day it is read. */
+const headOf = (page) => page.slice(0, page.indexOf('\n---\n') + 5)
+function skillPage(cliPage, version) {
+  const here = readFileSync(SKILL, 'utf8')
+  return headOf(cliPage) + here.slice(headOf(here).length).replace(/(@blinkdotnew\/cli@)[\w.-]+/g, `$1${version}`)
+}
+
 const tmp = mkdtempSync(join(tmpdir(), 'blink-guides-'))
 try {
   const from = args.includes('--from') ? args[args.indexOf('--from') + 1] : unpack(check && !args.includes('--latest') ? JSON.parse(readFileSync(SOURCE, 'utf8')).version : 'latest', tmp)
   const { version } = JSON.parse(readFileSync(join(from, 'package.json'), 'utf8'))
-  const guides = join(from, 'guides'), skill = join(from, 'skill/SKILL.md')
+  const guides = join(from, 'guides'), page = skillPage(readFileSync(join(from, 'skill/SKILL.md'), 'utf8'), version)
   if (!filesIn(guides).length) {
     console.log(`@blinkdotnew/cli@${version} has no guides yet; nothing to compare with.`)
   } else if (check) {
-    if (!sameFiles(guides, HERE) || readFileSync(skill, 'utf8') !== readFileSync(SKILL, 'utf8')) { console.error(`mcp/guides or skills/blink differs from @blinkdotnew/cli@${version}. Change it in blink-sdk packages/cli, then run: node scripts/sync-guides.mjs`); process.exitCode = 1 } else console.log(`mcp/guides is the copy of @blinkdotnew/cli@${version}`)
+    if (!sameFiles(guides, HERE) || page !== readFileSync(SKILL, 'utf8')) { console.error(`mcp/guides, or the head or version of skills/blink, differs from @blinkdotnew/cli@${version}. Change it in blink-sdk packages/cli, then run: node scripts/sync-guides.mjs`); process.exitCode = 1 } else console.log(`mcp/guides is the copy of @blinkdotnew/cli@${version}`)
   } else {
     for (const name of readdirSync(HERE)) rmSync(join(HERE, name), { recursive: true })
     cpSync(guides, HERE, { recursive: true })
-    cpSync(skill, SKILL)
+    writeFileSync(SKILL, page)
     writeFileSync(SOURCE, `${JSON.stringify({ package: '@blinkdotnew/cli', version }, null, 2)}\n`)
     console.log(`${filesIn(HERE).length} files from @blinkdotnew/cli@${version}`)
   }

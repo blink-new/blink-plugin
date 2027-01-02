@@ -47,6 +47,12 @@ it('every npx command of the CLI names a version: without one npx runs whatever 
   expect(exitCode).toBe(1) // 1 is "searched, nothing found"
 })
 
+it('the installed page loads the guides in this repository: that version, and from no web address', () => {
+  const page = read('skills/blink/SKILL.md').split('\n---\n')[1]
+  expect([...new Set([...page.matchAll(/@blinkdotnew\/cli@([\w.-]+)/g)].map((m) => m[1]))]).toEqual([JSON.parse(read('mcp/guides/source.json')).version])
+  expect(page).not.toMatch(/https?:/)
+})
+
 it('nothing says "Pro or higher": Business has all of it for less', () => {
   const { stdout } = Bun.spawnSync(['git', 'grep', '-nE', 'Pro (plan )?or (higher|above)', '--', '.', ':!*.test.ts'], { cwd: root })
   // The errors auto-engineer writes into each skill follow once its own words are live.
