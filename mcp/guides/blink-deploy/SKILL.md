@@ -8,20 +8,24 @@ metadata:
 
 Build the site, then send the folder with `blink deploy`.
 
+`--prod` puts the site live for everyone and needs the Starter plan or higher. On Free, deploy a preview, and tell the user what a live site costs before you use `--prod`. A site that was live on Free before January 2, 2027 stays live and is updated as before.
+
+**When `--prod` answers "ready to go live":** the build is stored, and the command ends with exit code 9 and one link, `needs_person.url`. Show the user that link and the preview. The site goes live by itself once they have chosen a plan, so never deploy it again. **Until it is live, every new preview replaces the build that goes live.** So send no preview of something half done while they decide. With `--wait` the command waits for them and prints the live address. It ends with exit code 0 once they have paid: with `--json`, `status` is `live`, or `going_live` or `confirming_payment` when the address opens a little later. When the plan is there but something stops the site, it ends and says what.
+
 ## Getting Started
 
 ```bash
 # Build your app
 npm run build
 
-# To production: anyone can open it. Name the project to avoid "No project context" errors
+# Live, for everyone: Starter plan or higher. Name the project to avoid "No project context" errors
 blink deploy <project_id> ./dist --prod
 
 # Or link the folder once; then ./dist, ./build or ./out is found by itself
 blink link <project_id>
 blink deploy --prod
 
-# A preview: only people in the project can open it
+# A preview: only people in the project can open it, on every plan
 blink deploy
 ```
 
@@ -37,7 +41,7 @@ blink rollback <deployment_id>     # ...or this one
 blink promote                      # make the newest preview live, without a build
 ```
 
-Both change the live site within a minute. **Site and backend go back separately:** the database and the backend stay as they are, so check that the older site still fits them. To take the backend back too: `blink backend deploys`, then `blink backend redeploy <deploy_id>`. To undo a rollback, roll back to the newer deploy.
+Both need the Starter plan or higher, unless the site was live on Free before January 2, 2027. They change the live site within a minute. **Site and backend go back separately:** the database and the backend stay as they are, so check that the older site still fits them. To take the backend back too: `blink backend deploys`, then `blink backend redeploy <deploy_id>`. To undo a rollback, roll back to the newer deploy.
 
 Blink keeps the files of the last 10 production deploys, up to 1 GB. For an older one `blink rollback` changes nothing and prints the commands to deploy its code again (with `--json`: `"rolled_back": false` and `commands`). Run them.
 
@@ -45,11 +49,16 @@ Blink keeps the files of the last 10 production deploys, up to 1 GB. For an olde
 
 ## A project nobody has claimed yet
 
-`blink deploy` (without `--prod`) works before the claim. The address shows people a short notice first. To read the page yourself, use the
+`blink deploy` (without `--prod`) works before the claim, and its answer has two links. Hand both to the user and say which is which, as
+`tell_your_person` does: `share.url` is for anyone and opens after a short notice, `claim.url` is only for them. To read the page yourself, use the
 `curl` command in the answer's `open_without_notice`: its header is for this project alone. In a browser test, click "Open the preview" once and
 don't set the header: it would go to core.blink.new too, which refuses it. `--prod`, and files other than pages, scripts, styles, pictures and
-fonts, answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link. After the claim the preview opens to members only, and
-`blink deploy --prod` publishes.
+fonts, answer `CLAIM_REQUIRED`: run `blink claim` and give the user the link.
+
+The shared link goes on opening for 72 hours from the start of the project, also after the claim (`shared_link` in the answer of a deploy). It
+then shows the version from before the claim. What you deploy later is at `url`, for members of the project only. The link ends earlier when the
+owner closes it (`blink project shared-link --close`), puts the app live or makes it private. `blink deploy --prod` puts the site live, from the
+Starter plan.
 
 ## Two hosting systems — do NOT mix them
 
@@ -80,11 +89,11 @@ blink_hosting_activate  # only for sandbox-based projects
 `blink_hosting_activate`, `blink_hosting_reactivate` and `blink hosting update` publish the version saved in the Blink builder to the same address and **overwrite** what `blink deploy --prod` uploaded. For an app built elsewhere, that version is an empty template.
 
 ### Summary
-| Scenario | Command | URL |
-|----------|---------|-----|
-| App built externally (Vite/Next/React) | `blink deploy <id> ./dist --prod` | `{slug}.blinkpowered.com` |
-| App built in Blink AI editor | `blink_hosting_activate` | `{slug}.blinkpowered.com` |
-| Preview, for project members only | `blink deploy <id> ./dist` (no --prod) | `{projectId}.blinkusercontent.com` |
+| Scenario | Command | URL | Plan |
+|----------|---------|-----|------|
+| App built externally (Vite/Next/React) | `blink deploy <id> ./dist --prod` | `{slug}.blinkpowered.com` | Starter or higher |
+| App built in Blink AI editor | `blink_hosting_activate` | `{slug}.blinkpowered.com` | Starter or higher |
+| Preview, for project members only | `blink deploy <id> ./dist` (no --prod) | `{projectId}.blinkusercontent.com` | Every plan |
 
 ## Deploy Pipeline
 
@@ -96,10 +105,10 @@ blink_hosting_activate  # only for sandbox-based projects
 
 ## Preview vs Production
 
-| Flag | Who can open it | URL |
-|------|-----------------|-----|
-| (none) | Only people in the project, after they sign in to Blink. Never give it to a customer | `{projectId}.blinkusercontent.com` |
-| `--prod` | Anyone | `{slug}.blinkpowered.com` + custom domains |
+| Flag | Who can open it | URL | Plan |
+|------|-----------------|-----|------|
+| (none) | Only people in the project, after they sign in to Blink. Never give it to a customer | `{projectId}.blinkusercontent.com` | Every plan |
+| `--prod` | Anyone | `{slug}.blinkpowered.com` + custom domains | Starter or higher |
 
 - A project has one preview address. Each preview deploy replaces the last one, and so does a save in the Blink builder.
 - `--prod` doesn't change the preview, and a preview doesn't change the live site.
@@ -140,7 +149,7 @@ For Next.js static export, ensure `next.config.ts` has `output: 'export'`.
 
 ## Backend Deploy
 
-Backend (Hono on CF Workers) has its own deploy command — see `blink skills get backend`.
+The backend has its own deploy command — see `blink skills get backend`.
 
 ```bash
 blink backend deploy
@@ -170,5 +179,5 @@ blink domains add myapp.com
 | Empty deploy | Check build output directory exists and has files |
 | 404 after deploy | Verify correct output dir (`dist/`, `out/`, `build/`) |
 | Env vars missing | Set secrets in project settings before build |
-| The live site is still the old one | A deploy without `--prod` changes only the preview. Run it with `--prod` |
-| Visitors see "Sign in to view" | They have the preview address. Give them the production one |
+| The live site is still the old one | A deploy without `--prod` changes only the preview. Run it with `--prod`, which needs the Starter plan or higher |
+| Visitors see "Sign in to view" | They have the preview address. Give them the live one |

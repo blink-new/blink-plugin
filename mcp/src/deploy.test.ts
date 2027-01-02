@@ -63,6 +63,104 @@ describe('blink_deploy', () => {
     expect(sent[1].body).toMatchObject({ production: true, name: 'v2' })
   })
 
+  const READY = {
+    status: 'ready_to_go_live', code: 'READY_TO_GO_LIVE', name: 'Shop', deployment_id: 'dep-7', url: 'https://shop.blinkusercontent.com', public_address: 'https://shop.blinkpowered.com',
+    error: 'Shop is ready to go live at https://shop.blinkpowered.com.', hint: 'x', needs_person: { id: 'np1.live', url: `https://cloud.blink.new/go-live/${APP}`, why: 'Picks a plan.', expires_at: null },
+  }
+
+  it('a site that waits for a plan is good news with both links, and is never sent again', async () => {
+    replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: READY }
+    const answer = await call('blink_deploy', { production: true })
+    expect(answer).toMatchObject({ status: 'ready_to_go_live', name: 'Shop', deployment_id: 'dep-7', preview_url: READY.url, public_address: READY.public_address, needs_person: READY.needs_person, files: 1 })
+    expect(answer.tell_the_user).toMatch(/^Shop is ready to go live[^\n]*\nGo live: https:\/\/cloud\.blink\.new\/go-live\/.*\n.*https:\/\/shop\.blinkusercontent\.com$/)
+    expect(answer.next).toContain('do not send it again')
+    expect(answer.next).toContain('Until it is live, every new preview replaces the build that goes live.')
+    expect(answer.next).toContain('blink_go_live_status')
+    expect(JSON.stringify(answer)).not.toMatch(/call this tool again|blink_needs_person_status/)
+  })
+
+  it('shows the user the page once, also when the hint names it for older clients', async () => {
+    replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: { ...READY, hint: `Show the user this page: ${READY.needs_person.url}` } }
+    const answer = await call('blink_deploy', { production: true })
+    expect(answer.tell_the_user.split(READY.needs_person.url)).toHaveLength(2)
+    expect(answer).not.toHaveProperty('hint')
+  })
+
+  it('shows the page once, also when the news and the reason name it', async () => {
+    const news = `Shop is ready to go live at shop.blinkpowered.com. A person picks the plan at ${READY.needs_person.url} and then it is live.`
+    replies[`POST /api/project/${APP}/deploy`] = { status: 402, body: { ...READY, error: news, needs_person: { ...READY.needs_person, why: news } } }
+    const told = (await call('blink_deploy', { production: true })).tell_the_user
+    expect(told.split(READY.needs_person.url)).toHaveLength(2)
+    expect(told).toContain(READY.url)
+  })
+
+  it('passes on what Blink says of who can open a preview', async () => {
+    const note = 'Only you and the people in the project can open this preview. To show it to everyone: https://cloud.blink.new/go-live/shop'
+    replies[`POST /api/project/${APP}/deploy`] = { body: { deployment_id: 'dep-1', url: 'https://p', status: 'deployed', note, go_live: 'https://cloud.blink.new/go-live/shop' } }
+    expect(await call('blink_deploy')).toMatchObject({ note, go_live: 'https://cloud.blink.new/go-live/shop' })
+  })
+
+  it('promote says the same, and that nothing was promoted yet', async () => {
+    replies[`GET /api/project/${APP}/deployments`] = { body: { deployments: [{ id: 'dep-p', environment: 'preview', status: 'live', files_kept: true }] } }
+    replies[`GET /api/project/${APP}/deployments/dep-p`] = { body: { id: 'dep-p', environment: 'preview', status: 'live', files_kept: true } }
+    replies[`POST /api/v1/projects/${APP}/deployments/dep-p/promote`] = { status: 402, body: { ...READY, deployment_id: undefined } }
+    expect(await call('blink_promote', { deploymentId: 'dep-p' })).toMatchObject({ promoted: false, status: 'ready_to_go_live', needs_person: READY.needs_person })
+  })
+
+  it.each([
+    ['nobody has paid yet', { state: 'ready' }, /has not chosen a plan yet/],
+    ['a newer version waits while an older one is live', { state: 'ready', live: READY.public_address }, /has not chosen a plan yet.*the older version/],
+    ['the plan came by another way', { state: 'ready', needs_plan: false }, /one click is left.*"Go live"\. Until it is live, every new preview replaces the build that goes live\.$/],
+    ['they paid while the build was still uploading', { state: 'going', needs_plan: false, preview: null }, /^It is paid, and the site is going live by itself/],
+    ['the payment is being confirmed', { state: 'confirming' }, /^The payment is being confirmed.*do not send the build again/],
+    ['it is on its way', { state: 'going', needs_plan: false }, /^It is paid, and the site is going live/],
+    ['Blink failed and tries again', { state: 'going', needs_plan: false, problem: 'failed' }, /went wrong on Blink's side. Blink keeps trying/],
+  ])('says how far it is: %s', async (_, now, next) => {
+    replies[`GET /api/project/${APP}/go-live`] = { body: { live: null, needs_plan: true, problem: null, ...now } }
+    const answer = await call('blink_go_live_status')
+    expect(answer).toMatchObject({ state: now.state })
+    expect(answer.next).toMatch(next)
+    expect(answer.next).not.toContain('It is live')
+    if (now.state !== 'ready' || now.needs_plan === false) expect(answer.next).not.toContain('chosen a plan')
+  })
+
+  it.each([
+    ['it is live', { state: 'live', live: READY.public_address, needs_plan: false }, /^It is live/],
+    ['nothing was deployed', { state: 'empty' }, /^Nothing was deployed yet/],
+    ['the safety check stopped it', { state: 'going', needs_plan: false, problem: 'refused' }, /safety check stopped this site.*Don't deploy it again/],
+    ['the build is gone', { state: 'going', needs_plan: false, problem: 'files_gone' }, /is gone\. Tell the user so\. Send it once more with blink_deploy and production: true/],
+  ])('waits no longer when %s', async (_, now, next) => {
+    replies[`GET /api/project/${APP}/go-live`] = { body: { live: null, needs_plan: true, problem: null, preview: { id: 'dep-7', url: `${READY.url}?__bpt=token` }, ...now } }
+    const answer = await call('blink_go_live_status', { waitSeconds: 50 })
+    expect(answer.next).toMatch(next)
+    expect(JSON.stringify(answer)).not.toContain('__bpt')
+    expect(sent.map((s) => s.method)).toEqual(['GET'])
+  })
+
+  it.each([500, 503, 429])('Blink gives no answer (%s): the link stays good, and the user has not failed to choose a plan', async (status) => {
+    replies[`GET /api/project/${APP}/go-live`] = { status, body: { error: 'Internal error', code: 'INTERNAL' } }
+    const answer = await call('blink_go_live_status')
+    expect(answer.state).toBe('unknown')
+    expect(answer.next).toMatch(/can't say right now.*stays good.*do not send the build again/)
+    expect(answer.next).not.toMatch(/chosen a plan|Internal error/)
+  })
+
+  it('says while the user decides that a new preview takes the place of the build that waits', async () => {
+    for (const needs_plan of [true, false]) {
+      replies[`GET /api/project/${APP}/go-live`] = { body: { state: 'ready', live: null, needs_plan, problem: null } }
+      expect((await call('blink_go_live_status')).next).toContain('Until it is live, every new preview replaces the build that goes live.')
+    }
+  })
+
+  it('names the day of the plan rule in the tools it holds for', () => {
+    for (const tool of [deployTools.blink_deploy, deployTools.blink_rollback]) expect(tool.description).toContain('live on Free before January 2, 2027')
+  })
+
+  it('a refusal of the key is still one', async () => {
+    replies[`GET /api/project/${APP}/go-live`] = { status: 403, body: { error: 'No access to this project', code: 'FORBIDDEN' } }
+    await expect(call('blink_go_live_status')).rejects.toThrow('No access')
+  })
+
   it('never uploads secrets, dotfiles, git or packages, and names what it left out', async () => {
     for (const file of ['.env', '.env.production', '.npmrc', '.git/config', 'node_modules/a/index.js']) put(`shop/dist/${file}`, 'SECRET')
     const answer = await call('blink_deploy')

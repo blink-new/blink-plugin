@@ -105,13 +105,30 @@ await blink.rag.waitForReady(doc.id, { timeoutMs: 120000 })
 
 ## Streaming AI Search
 
+The stream is the answer as plain text, without the sources. It can break off halfway, and then reading it throws: keep the words you have and say that they aren't the whole answer.
+
 ```typescript
-const stream = await blink.rag.aiSearch({
-  collectionName: 'docs',
-  query: 'Explain the architecture',
-  stream: true,
-})
+let answer = ''
+try {
+  const stream = await blink.rag.aiSearch({
+    collectionName: 'docs',
+    query: 'Explain the architecture',
+    model: 'google/gemini-3-flash',
+    stream: true,
+  })
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    answer += decoder.decode(value, { stream: true })
+  }
+} catch (error) {
+  console.error('The answer is not complete:', error)
+}
 ```
+
+On a Node server, always catch it: an error nobody catches ends the process.
 
 ## Model Selection
 

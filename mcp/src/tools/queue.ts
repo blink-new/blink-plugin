@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { appRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
-import { PRO_PLANS } from '../lib/plans.js'
+import { PRO_PLANS, withPlanName } from '../lib/plans.js'
 import { askUntil, waitInput } from '../lib/wait-until.js'
 import { at, FreeName } from '../shared/api-path.js'
 
@@ -93,8 +93,10 @@ export const queueTools = {
   blink_queue_stats: {
     description: 'Get queue statistics — pending, completed, failed, dead, schedules',
     inputSchema: z.strictObject({ projectId: z.string() }),
-    execute: async ({ projectId }: { projectId: string }) =>
-      appRequest(queuePath(projectId, 'stats')),
+    execute: async ({ projectId }: { projectId: string }) => {
+      const stats = await appRequest(queuePath(projectId, 'stats')) as { tier?: string }
+      return withPlanName(stats, stats.tier)
+    },
   },
   blink_queue_cancel: {
     description: 'Cancel a pending task',

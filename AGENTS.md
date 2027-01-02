@@ -1,13 +1,13 @@
 # AGENTS.md — blink-plugin
 
-Blink plugin for Cursor, Claude Code, and Codex. Build and host full-stack apps with managed database, auth, storage, backend, queue, and custom domains.
+Blink plugin for Grok Build (formerly Cursor), Claude Code, and Codex. Build and host full-stack apps with managed database, auth, storage, backend, queue, and custom domains.
 
 **Public repo**: [github.com/blink-new/blink-plugin](https://github.com/blink-new/blink-plugin)
 
 ## Structure
 
 ```
-.cursor-plugin/plugin.json    Cursor manifest (skills + rules + MCP)
+.cursor-plugin/plugin.json    Grok Build manifest, formerly Cursor (skills + rules + MCP)
 .claude-plugin/plugin.json    Claude Code manifest (skills + MCP; `agents/` is found by itself, and naming it breaks the install)
 .claude-plugin/marketplace.json  Lets Claude Code and Codex install the plugin straight from this repo
 .codex-plugin/plugin.json     Codex manifest (skills + MCP)
@@ -22,8 +22,8 @@ mcp/                          MCP server npm package (@blinkdotnew/mcp)
 skills/                       1 SKILL.md file: when to use Blink, and how to load a guide (see Skills)
 mcp/guides/                   The guides of the blink CLI, copied from npm. Never edit them here (see Guides)
 scripts/                      sync-guides.mjs (see Guides)
-agents/                       4 agent personas (Claude Code subagents, also works in Cursor)
-rules/                        Persistent coding rules (.mdc for Cursor)
+agents/                       4 agent personas (Claude Code subagents, also works in Grok Build)
+rules/                        Persistent coding rules (.mdc for Grok Build)
 .claude/rules/                Same rules as .md for Claude Code
 assets/                       logo.svg
 ```
@@ -45,7 +45,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 - **Rehearse a release** after changing the workflow or a setting at npm: `gh workflow run publish-mcp.yml -R blink-new/blink-plugin -f dry_run=true`. It builds, starts the server, packs and lets npm accept the run, and publishes nothing.
 - **The publishing job installs no dependency.** Whatever runs in it can publish in our name, so it gets our code and the finished `dist` from the build job.
 
-## MCP Tools (254)
+## MCP Tools (257)
 
 49 tool categories, all STDIO transport. By name, with one line each: `mcp/README.md`.
 
@@ -53,8 +53,8 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Guides        | `blink_guide`, `blink_submit_feedback`                                                                                                    |
 | Account       | `blink_login`, `blink_logout`, `blink_whoami`, `blink_account_get`, `_update`, `_delete`, `blink_connected_apps`, `blink_connected_app_disconnect`, `blink_ai_app_allow`, `blink_needs_person_status` |
-| Support       | `blink_support_open`, `_list`, `_get`, `_reply` (general help only, never facts about an account) |
-| Project       | `blink_project_start` (no account), `_claim`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
+| Support       | `blink_support_open`, `_list`, `_get`, `_reply`, `_solve` (facts about the account, files and the person's own tickets take `admin`) |
+| Project       | `blink_project_start` (no account), `_claim`, `_shared_link`, `_list`, `_create`, `_get`, `_update`, `_move`, `_delete`, `_export`, `_keys`, `_keys_list`, `_keys_rotate`, `_webhook_secret`                                                                    |
 | Project team  | `blink_project_team_list`, `_invite`, `_change` |
 | App users     | `blink_users_list`, `_get`, `_add`, `_action`, `_delete` |
 | Env           | `blink_env_list`, `_set`, `_reveal`, `_import`, `_export`, `_delete`                                                                                                       |
@@ -67,7 +67,7 @@ Auth: OIDC Trusted Publisher. Configured on npmjs.com for `blink-new/blink-plugi
 | Connections   | `blink_auth_brand`, `blink_auth_credentials_set`, `_remove`, `blink_security_check`, `_table`, `_rls`, `_apply` |
 | Connector accounts | `blink_connector_accounts`, `_connect`, `_switch`, `_disconnect` |
 | GitHub link   | `blink_github_link`, `_branch`, `_sync`, `_auto_push`, `_unlink` |
-| Deploys       | `blink_deploy`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
+| Deploys       | `blink_deploy`, `blink_go_live_status`, `blink_deployments`, `blink_rollback`, `blink_promote`                                                                    |
 | Hosting       | `blink_hosting_status`, `_activate`, `_deactivate`, `_reactivate`, `_plan`, `_traffic`, `_set` |
 | Domains       | `blink_domains_list`, `_add`, `_set_dns`, `_verify`, `_set`, `_remove`, `_search`, `_purchase`, `_connect`, `_my`, `_renew`, `_auto_renew`, `_transfer_in`, `_transfer_out`, `_contact`, `_owner`, `_dns_list`, `_dns_change`, `_order`, `blink_purchases` |
 | Email         | `blink_email_domains`, `_domain_add`, `_domain_verify`, `_domain_set`, `_domain_remove`, `_sender`, `_test`, `_sent`, `_look` |
@@ -161,6 +161,6 @@ Tools that call core.blink.new for one project (storage, rag, realtime, notifica
 
 ## Marketplace Submission
 
-- **Cursor**: Submit repo URL at [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish)
+- **Grok Build (formerly Cursor)**: Submit repo URL at [cursor.com/marketplace/publish](https://cursor.com/marketplace/publish)
 - **Claude Code**: Submit at [claude.ai/settings/plugins/submit](https://claude.ai/settings/plugins/submit)
 - **Codex**: Submit to official Codex plugin directory (coming soon)

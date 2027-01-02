@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { ApiError, appRequest, openRequest } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { imageForm } from '../lib/image.js'
-import { readSignups, saveSignup, type Signup } from '../lib/signups.js'
+import { readSignups, saveSignup, type SharedLink, type Signup } from '../lib/signups.js'
+import { claimLink, stillShared } from '../lib/two-links.js'
 import { at } from '../shared/api-path.js'
 
 const CLAIM_GRANT = 'urn:workos:agent-auth:grant-type:claim'
@@ -12,15 +13,6 @@ const POLL_MS = 5_000
 
 const failed = (status: number, reply: any): Error =>
   new Error(`${reply.error ?? `HTTP ${status}`}${reply.code ? `\n${JSON.stringify({ code: reply.code, docs: reply.docs, retryable: reply.retryable ?? false })}` : ''}`)
-
-/** For the person, on their own clock and with its zone. `project_ends_at` keeps the exact moment for the agent. */
-const localTime = (iso: string) => new Date(iso).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
-
-/** The link a person opens, and what the agent should say with it. */
-const claimLink = (signup: Signup) => ({
-  url: signup.claim_link, project_ends_at: signup.expires_at,
-  tell_the_user: `Open ${signup.claim_link}, sign in and claim the project, with or without me working on. Blink deletes the project on ${localTime(signup.expires_at)} if nobody claims it. Whoever opens the link first can take the project, so keep it to yourself.`,
-})
 
 /** Another link; the one before stops working. */
 async function newClaimLink(signup: Signup) {
@@ -44,7 +36,7 @@ async function claimReply(signup: Signup, waitSeconds = 0) {
 
 /** Said before anything else is done: whoever found the link first has the project, and sees all that comes after. */
 const claimedReply = (signup: Signup) => ({
-  status: 'claimed', projectId: signup.project_id, claimed_by: signup.claimed_by, key_ends_at: signup.key_ends_at,
+  status: 'claimed', projectId: signup.project_id, claimed_by: signup.claimed_by, key_ends_at: signup.key_ends_at, ...stillShared(signup.shared_link),
   tell_the_user: `${signup.claimed_by ?? 'Somebody'} claimed the project. If that was not the user or somebody they know, stop working on it: whoever claimed it sees everything in it.`,
   note: 'This computer holds the new key. It opens this project only.',
 })
@@ -84,7 +76,7 @@ async function listProjects({ limit, offset }: { limit: number; offset: number }
 
 export const projectTools = {
   blink_project_start: {
-    description: 'Start a Blink project when the user has NO Blink account or key: works at once, no browser. Returns the project id, the publishable key for the SDK, and a link. Give the user the link: they must claim the project within 72 hours or Blink deletes it. If the user is signed in, use blink_project_create instead.',
+    description: 'Start a Blink project when the user has NO Blink account or key: works at once, no browser. Returns the project id, the publishable key for the SDK, and two links: share is for anyone, claim only for the user, who has to claim the project within 72 hours or Blink deletes it. Say which is which. If the user is signed in, use blink_project_create instead.',
     inputSchema: z.strictObject({ name: z.string().describe('Project name'), mobile: z.boolean().optional().describe('true for an Expo app') }),
     execute: async ({ name, mobile }: { name: string; mobile?: boolean }) => {
       const { status, reply } = await openRequest('/api/agent/identity', {
@@ -94,7 +86,8 @@ export const projectTools = {
       const signup: Signup = { project_id: reply.project.id, api_key: reply.api_key, claim_token: reply.claim_token, claim_link: reply.claim_link, expires_at: reply.project.expires_at }
       saveSignup(signup)
       return {
-        projectId: signup.project_id, name: reply.project.name, publishableKey: reply.project.publishable_key, previewUrl: reply.project.preview_url,
+        projectId: signup.project_id, name: reply.project.name, publishableKey: reply.project.publishable_key,
+        share: { url: reply.project.preview_url, note: 'For anyone, once blink_deploy has put the app there. It opens after a short notice.' }, previewUrl: reply.project.preview_url,
         capabilities: reply.capabilities, limits: reply.limits, claim: claimLink(signup),
         next: [`npx @blinkdotnew/cli@latest link ${signup.project_id}`, 'npx @blinkdotnew/cli@latest deploy'],
       }
@@ -116,6 +109,7 @@ export const projectTools = {
         const claimed: Signup = {
           ...signup, api_key: reply.access_token, claimed: true,
           ...(reply.claimed_by && { claimed_by: reply.claimed_by }), ...(reply.expires_in && { key_ends_at: new Date(Date.now() + reply.expires_in * 1000).toISOString() }),
+          ...(reply.shared_link && { shared_link: { url: reply.shared_link.url, until: reply.shared_link.until, note: reply.shared_link.note } }),
         }
         saveSignup(claimed)
         return claimedReply(claimed)
@@ -129,8 +123,18 @@ export const projectTools = {
       }
     },
   },
+  blink_project_shared_link: {
+    description: 'The link of a claimed project that anyone may still open, in the first 72 hours of a project started without an account, and until when. It shows the version from before the claim. null: only members open the preview. close: true closes it for good. It also ends when the app is published or made private.',
+    inputSchema: z.strictObject({ projectId: z.string(), close: z.boolean().optional(), ...confirmInput }),
+    execute: async ({ projectId, close, confirm }: { projectId: string; close?: boolean; confirm?: boolean }) => {
+      const path = at`/api/project/${projectId}/shared-link`
+      if (close) confirmed(`This closes the shared link of ${projectId} for good: whoever has it can no longer open the app, only members of the project can.`, { confirm })
+      const { shared_link } = await appRequest(path, close ? { method: 'DELETE' } : {}) as { shared_link: SharedLink | null }
+      return { projectId, shared_link, ...(close && { closed: true }) }
+    },
+  },
   blink_project_list: {
-    description: 'List the projects of the workspace, the last changed first, up to 100 at once. `count` says how many there are in all; while there are more, `next` says how to read on.',
+    description: 'List the projects of the workspace, the last changed first, up to 100 at once. live_url is the public address of a live site, preview_url the newest preview, which only members open; the one a project does not have is null. `count` says how many there are in all; while there are more, `next` says how to read on.',
     inputSchema: z.strictObject({
       limit: z.number().int().min(1).max(PROJECTS_AT_ONCE).optional().default(PROJECTS_AT_ONCE), offset: z.number().int().min(0).optional().default(0).describe('How many to pass over: 100 for the second hundred'),
     }),

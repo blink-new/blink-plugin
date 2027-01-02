@@ -23,7 +23,9 @@ npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder: s
 npx @blinkdotnew/cli@latest claim --json                              # the same claim.url again: give it to the user
 ```
 
-Until the claim it has a database (10,000 written rows; plain SQL over one table each: no joins, functions, `REFERENCES` or `CHECK`), sign-in, pictures and `blink deploy` to a preview address. Realtime, AI, email, environment variables, `--prod`, domains and a backend answer `CLAIM_REQUIRED`. Nobody claims it within 72 hours: Blink deletes it. In a folder that already names a Blink project, `init` stops: ask the user to run `blink login`.
+Until the claim it has a database (10,000 written rows, plain SQL), sign-in, pictures and `blink deploy` to a preview address. Realtime, AI, email, environment variables, `--prod`, domains and a backend answer `CLAIM_REQUIRED`. Nobody claims it within 72 hours: Blink deletes it. In a folder that already names a Blink project, `init` stops: ask the user to run `blink login`.
+
+**Plain SQL before the claim** is one table in each statement. `CREATE TABLE` takes `CHECK` with fixed values, such as `CHECK (status IN ('new', 'paid') AND amount >= 0)`. Joins, subqueries, `GROUP BY`, `REFERENCES`, `RETURNING`, views and triggers work after the claim. SQL that has to wait answers `SQL_PLAIN_BEFORE_CLAIM`: nothing of it ran, and the message says what to write instead. Change it, send all of it again and go on. Nobody has to claim the project for that. SQL answers `CLAIM_REQUIRED` only once the database has reached a limit, such as the 10,000 written rows.
 
 ## Overview
 
@@ -71,7 +73,7 @@ await blink.auth.signInWithEmail(email, password)
 
 ```bash
 # Create tables via CLI
-blink db query "CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, user_id TEXT, is_completed INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))"
+blink db query "CREATE TABLE todos (id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))), title TEXT NOT NULL, user_id TEXT, is_completed INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))"
 ```
 
 ```typescript
@@ -94,6 +96,8 @@ blink backend deploy
 → Details: `blink skills get backend`
 
 ## Step 6 — Deploy
+
+A live site needs the Starter plan or higher. On Free, leave out `--prod` for a preview that the people in the project can open.
 
 ```bash
 npm run build
@@ -132,4 +136,4 @@ blink domains verify myapp.com --wait   # until it opens with its certificate
 
 **Frontend**: React (Vite), Next.js (static export), Vue, Svelte, Astro, Expo React Native, plain HTML/CSS/JS
 
-**Backend**: TypeScript/JavaScript only (Hono on CF Workers)
+**Backend**: TypeScript/JavaScript only, written with Hono

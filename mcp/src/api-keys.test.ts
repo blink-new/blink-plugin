@@ -45,7 +45,7 @@ it('a 401 is explained by the key only when it is about the key', async () => {
   replies['GET /api/connect/github/sync'] = () => Response.json({ error: 'GitHub authorization expired' }, { status: 401 })
   expect((await call('blink_github_link', { projectId: 'shop-a1b2c3d4' })).error.message).toBe('GitHub authorization expired')
   replies['GET /api/connect/github/sync'] = () => Response.json({ error: 'Unauthorized' }, { status: 401 })
-  expect((await call('blink_github_link', { projectId: 'shop-a1b2c3d4' })).error.message).toContain('does not let a key do this')
+  expect((await call('blink_github_link', { projectId: 'shop-a1b2c3d4' })).error.message).toContain("doesn't take a key for this request")
 }, 20_000)
 
 describe('API keys', () => {

@@ -19,7 +19,7 @@ Both take `env: "staging"` for the staging database.
 
 ```bash
 # Create a table
-blink db query "CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, user_id TEXT, is_completed INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))"
+blink db query "CREATE TABLE todos (id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))), title TEXT NOT NULL, user_id TEXT, is_completed INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')))"
 
 # Every table with its columns, keys, indexes and who may read and write its rows
 blink db schema
@@ -201,6 +201,10 @@ blink db import orders.csv                   # add the rows to the table orders;
 ## Several apps on one database
 
 Apps in one workspace can share a **data space**: database, users, files and backend. To make a second app on the data of this one, or before you touch the tables of an app that shares them: `blink skills get database --ref data-spaces`.
+
+## When a write is refused
+
+The error says why (`@blinkdotnew/sdk` 3.1.0 on). A row that breaks a `CHECK` or has no value for a required column throws `BlinkConstraintError`: status 400, `error.code` is `DB_CHECK_VIOLATION` or `DB_NOT_NULL_VIOLATION`, and the message names the rule. A table that is closed to this person throws `BlinkPermissionError` (403). A duplicate is `error.status === 409`. Import the classes from the SDK, tell the person what to change in words of your own, and don't send the same row again.
 
 ## Async Operations Warning
 

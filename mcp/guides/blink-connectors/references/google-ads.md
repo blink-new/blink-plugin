@@ -17,17 +17,15 @@ blink connector exec composio_googleads /v23/customers/CUSTOMER_ID/googleAds:sea
 
 ### Quota (`RESOURCE_EXHAUSTED`, scope `DEVELOPER`)
 
-A 429 with `rateScope: DEVELOPER` is a cap on Composio's **shared developer token** — pooled across tenants — not on the user's Google Ads account. Nothing the user does to their account fixes it. Honour the `retryDelay` (often 10h+) and surface it to the user rather than retrying into it.
+A 429 with `rateScope: DEVELOPER` is a cap on the **developer token that everybody shares who uses this connector**, not on the user's Google Ads account. Nothing the user does to their account fixes it. Honour the `retryDelay` (often 10h+) and surface it to the user rather than retrying into it.
 
 `rateScope: ACCOUNT` means the opposite: that one *is* the user's own account rate limit, and the delay is usually short.
 
 ## Google Ads (`composio_googleads`) — writing campaigns
 
-> **The old falsy-stripping workarounds are retired.** Composio's proxy used to
-> drop `false`, `0`, `{}` and `[]` from POST bodies
-> ([#3324](https://github.com/ComposioHQ/composio/issues/3324)). That was fixed
-> upstream on **2026-07-24** and re-verified against the live proxy on
-> 2026-07-29. **Send falsy values normally.** Do not build portfolio bidding
+> **Send falsy values normally.** The connector used to drop `false`, `0`, `{}`
+> and `[]` from POST bodies. Since July 2026 it passes them on, so the old
+> workarounds are not needed. Do not build portfolio bidding
 > strategies just to avoid `manualCpc: {}`, and do not omit a network setting
 > you want off — omitting it means "use account defaults", which is not the same
 > as `false`.

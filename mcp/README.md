@@ -34,11 +34,11 @@ The server tells your agent to call `blink_guide` before it starts, so you don't
 
 ## Start without an account
 
-Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns a link; open it within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again; within an hour after the claim it says who claimed the project and picks up the new key, which ends after 30 days. How it works: https://blink.new/auth.md
+Leave out `BLINK_API_KEY` and ask your agent to build something. `blink_project_start` starts a project at once: database, sign-in, pictures and a preview address. It returns two links: one to send to anyone, and one only for you. Open yours within 72 hours and claim the project, or Blink deletes it. `blink_project_claim` gives the link again; within an hour after the claim it says who claimed the project and picks up the new key, which ends after 30 days. How it works: https://blink.new/auth.md
 
-## Use with Cursor
+## Use with Grok Build (formerly Cursor)
 
-Add to your Cursor settings or project `mcp.json`:
+Add to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in your project. The app and `grok` in the terminal both read these files:
 
 ```json
 {
@@ -80,7 +80,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - **Log in with the CLI**: `npx @blinkdotnew/cli@latest login`. The server and the CLI share one login, in `~/.config/blink/config.toml`.
 - **Set a key**: create one on the [API keys](https://cloud.blink.new/api-keys) page (it starts with `blnk_ak_`) and put it in `BLINK_API_KEY`. A key set there wins over a saved login.
 
-## Tools (254)
+## Tools (257)
 
 ### Guides
 
@@ -90,7 +90,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 ### Your account
 - `blink_login` — Sign in from any computer: a link and a code for you, and it goes on when you are done
 - `blink_logout` — Sign out and end the login's key everywhere
-- `blink_whoami` — Person, workspace, plan, role, and what the key may do
+- `blink_whoami` — Person, workspace, plan, role, and what the key may do. Without a login, the projects started here and whether their own key works
 - `blink_account_get` — Your profile and preferences
 - `blink_account_update` — Change them
 - `blink_account_delete` — The page where you delete your account; the tool deletes nothing
@@ -100,10 +100,11 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 - `blink_needs_person_status` — Whether you have finished a step another tool asked you to do on a page
 
 ### Support
-- `blink_support_open` — Ask Blink support. You get each answer by email too
-- `blink_support_list` — The tickets your agents opened
+- `blink_support_open` — Ask Blink support, with files and about a charge too. You get each answer by email as well
+- `blink_support_list` — The tickets your agents opened, or yours too
 - `blink_support_get` — A ticket and its answers
 - `blink_support_reply` — Write again on a ticket
+- `blink_support_solve` — Close a ticket that is solved
 ### API keys
 - `blink_api_key_list` — What each key may do, its limits, what it spent, and what stops it
 - `blink_api_key_log` — What a key did with its permissions, and what it was refused
@@ -116,6 +117,7 @@ Sign up at [cloud.blink.new](https://cloud.blink.new), then do one of these:
 ### Projects
 - `blink_project_start` — Start a project without a Blink account; returns a claim link
 - `blink_project_claim` — The claim link again, or the switch to the new key after the claim
+- `blink_project_shared_link` — The link anyone may open in the first 72 hours, also after the claim; closes it
 - `blink_project_list` — List the projects, up to 100 at once, with how many there are
 - `blink_project_create` — Create a web or mobile project: region, visibility, its own data or a data space
 - `blink_project_get` — Get one project
@@ -193,10 +195,11 @@ A data space holds a database, users, files and a backend. Apps in one workspace
 - `blink_analytics` — Read visits, pages, sources and countries (Starter plan or higher)
 
 ### Deploys
-- `blink_deploy` — Send a built folder of your project to a preview or the live address
+- `blink_deploy` — Send a built folder of your project to a preview, or to the live address (Starter plan or higher)
 - `blink_deployments` — List past deployments, or read one with its whole error
-- `blink_rollback` — Put an earlier production deployment live again, without a build
-- `blink_promote` — Make the newest preview live, without a build
+- `blink_go_live_status` — Whether a site that waited for a plan is live now
+- `blink_rollback` — Put an earlier production deployment live again, without a build (Starter plan or higher)
+- `blink_promote` — Make the newest preview live, without a build (Starter plan or higher)
 
 `blink_deploy` sends files only from inside your project: the folder your editor has open, else the folder the server was started in. If your client starts it somewhere else, set `BLINK_PROJECT_DIR` to the project's folder in `env`. It never uploads `.env` files, other dotfiles, `.git` or `node_modules`.
 

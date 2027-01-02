@@ -1,6 +1,6 @@
 ---
 name: blink-backend
-description: Blink Backend — Hono server on CF Workers for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max.
+description: Blink Backend — a server of your own in TypeScript (Hono) for webhooks, server-side secrets, custom APIs. Environment variables and server secrets. Needs the Business plan (from $40 a month), Pro or Max.
 metadata:
   short: "Server code, webhooks, secrets"
   commands: "backend env functions logs"
@@ -15,6 +15,10 @@ metadata:
 - **Prefer SDK** for auth, db, storage, AI (~95% of cases)
 - **Use backend** for: webhooks, server-side secrets, third-party callbacks, heavy processing
 - **Never** create a backend just for CRUD — use `blink.db` instead
+
+## Where it runs
+
+A web-standard JavaScript runtime, not a Node.js process: `fetch`, `Request`, `crypto` and streams are there, and many `node:` modules. Nothing stays from one request to the next, in memory or on a disk, so keep data in `blink.db` or storage. A request has up to 30 seconds of CPU time (waiting for the network doesn't count) and 128 MB of memory. A `.wasm` file can't be loaded.
 
 ## Getting Started
 
@@ -88,16 +92,29 @@ blink env delete OLD_KEY --yes
 
 MCP: `blink_env_set` · `blink_env_list` · `blink_env_delete`
 
-## JWT Verification
+## Who may call a route
+
+**"Signed in" is not enough. Where anybody can sign up, it means anybody.** Blink checks no caller before your code runs, so every route decides who may do this:
+
+| Who | The check |
+|---|---|
+| A person, for their own rows | Filter by `auth.userId`. Never take a user id, an email or a role from the request |
+| Staff or admins | `auth.appRole === "admin"`, or your own list of staff |
+| Everybody, on purpose | None, so answer nothing that only some may see, and limit routes that cost you money |
 
 ```typescript
-app.post("/api/protected", async (c) => {
-  const blink = getBlink(c.env as Record<string, string>)
-  const auth = await blink.auth.verifyToken(c.req.header("Authorization"))
-  if (!auth.valid) return c.json({ error: auth.error }, 401)
-  return c.json({ userId: auth.userId })
+app.get("/api/orders", async (c) => {
+  const env = c.env as Record<string, string>
+  const blink = getBlink(env)
+  const auth = await blink.auth.verifyToken(c.req.header("Authorization") ?? null)
+  if (!auth.valid || !auth.userId || auth.projectId !== env.BLINK_PROJECT_ID) return c.json({ error: "Sign in first" }, 401)
+  // This person's own rows only. A staff route asks instead: if (auth.appRole !== "admin") return c.json({ error: "Not allowed" }, 403)
+  const orders = await blink.db.table("orders").list({ where: { userId: auth.userId } })
+  return c.json({ orders })
 })
 ```
+
+Never add a route that runs SQL from the request or answers with `c.env`.
 
 ## Calling from Frontend
 
@@ -123,7 +140,7 @@ blink backend status
 
 # 2. Write backend/index.ts
 
-# 3. Deploy (reads all backend/ files, bundles with esbuild, deploys to CF Workers)
+# 3. Deploy (reads all backend/ files, bundles them and puts them live)
 blink backend deploy
 
 # 4. URL is printed: https://{projectId8}.backend.blink.new

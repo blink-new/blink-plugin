@@ -1,4 +1,4 @@
-# Blink Cloud for Cursor, Claude Code, and Codex
+# Blink Cloud for Grok Build (formerly Cursor), Claude Code, and Codex
 
 **The agentic cloud.** Your agent writes the app. Blink Cloud runs it.
 
@@ -48,7 +48,7 @@ codex plugin marketplace add blink-new/blink-plugin
 codex plugin add blink@blink
 ```
 
-**Cursor**: install from the Cursor Marketplace, or add this to `.cursor/mcp.json` in your project:
+**Grok Build (formerly Cursor)**: install from its marketplace, or add this to `.cursor/mcp.json` in your project. The app and `grok` in the terminal both read that file:
 
 ```json
 {
@@ -82,7 +82,7 @@ The guides themselves are not copied onto your computer, where they would go out
 
 ### Agents (4)
 
-Specialized subagents that can be delegated to for focused work (Claude Code + Cursor):
+Specialized subagents that can be delegated to for focused work (Claude Code + Grok Build):
 
 - **full-stack-builder** — Builds complete apps end-to-end on Blink
 - **frontend-developer** — UI components, layouts, styling, routing
@@ -93,9 +93,9 @@ Specialized subagents that can be delegated to for focused work (Claude Code + C
 
 Persistent coding rules that ensure correct Blink SDK usage, database patterns, and deployment practices. Applied automatically when building on Blink.
 
-### MCP Tools (254)
+### MCP Tools (257)
 
-254 tools across 49 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-254).
+257 tools across 49 categories for programmatic platform management. Every one by name: [mcp/README.md](mcp/README.md#tools-257).
 
 | Category | Tools |
 |----------|-------|
@@ -131,7 +131,7 @@ For terminal use alongside the MCP tools:
 npm install -g @blinkdotnew/cli
 blink login
 blink init --name "my-app"
-blink deploy ./dist --prod
+blink deploy ./dist --prod   # live for everyone, Starter plan or higher
 ```
 
 See [@blinkdotnew/cli on npm](https://www.npmjs.com/package/@blinkdotnew/cli).

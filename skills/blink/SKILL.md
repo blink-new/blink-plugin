@@ -13,4 +13,4 @@ This page only says where the guide is. The guide itself comes with the tool, so
 2. **The Blink MCP server:** the tool `blink_guide`, without a topic.
 3. **Neither:** fetch https://blink.new/.well-known/agent-skills/blink/SKILL.md
 
-It says how to connect, also without an account, which key goes where and what to do when a call fails. It ends with the list of topics. Load the guide of each topic you touch the same way: `skills get database`, or `blink_guide` with `topic: "database"`.
+All three give the same guide, written and published by Blink. It says how to connect, also without an account, which key goes where and what to do when a call fails. It ends with the list of topics. Load the guide of each topic you touch the same way: `skills get database`, or `blink_guide` with `topic: "database"`.

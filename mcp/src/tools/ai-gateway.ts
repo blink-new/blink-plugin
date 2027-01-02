@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { appRequest, resourcesFetch, resourcesRequest, ToolRefusal } from '../lib/api.js'
 import { confirmed, confirmInput } from '../lib/confirm.js'
 import { placeFor, readMedia, save } from '../lib/media.js'
+import { withPlanName } from '../lib/plans.js'
 import { fileToSend } from '../lib/project-folder.js'
 import { at } from '../shared/api-path.js'
 import { paid } from './ai.js'
@@ -358,7 +359,7 @@ export const aiGatewayTools = {
     inputSchema: z.strictObject({}),
     execute: async () => {
       const [wallet, key, money] = await Promise.all([core('/credits'), core('/key'), gateway('/balance')])
-      return { balance_usd: wallet.data.remaining, plan_credits: wallet.data.plan_credits, reload: money.data.reload, key: key.data }
+      return { balance_usd: wallet.data.remaining, plan_credits: wallet.data.plan_credits, reload: money.data.reload, key: withPlanName(key.data, key.data.plan) }
     },
   },
 }
