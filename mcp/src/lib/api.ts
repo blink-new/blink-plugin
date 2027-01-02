@@ -23,10 +23,9 @@ function getToken(path: string): string {
   if (login) return login
   const own = openSignups().map((one) => one.project_id)
   if (own.length) throw new ToolRefusal('LOGIN_NEEDED', `This needs a login, and there is none here. Nothing was sent. The projects started on this computer open with a key of their own, which does nothing else: ${own.slice(0, 5).join(', ')}.`, 'Give one of these ids as projectId, or ask the user to sign in: call blink_login.')
-  throw new Error('No Blink key found, so nothing was sent. No account is needed to start: call blink_project_start, and the user claims the project later. '
-    + 'For an account, ask the user to do one of these: '
-    + '(1) sign in: call blink_login, which gives you a link and a code to show them. It works from any computer. '
-    + `(2) Create a workspace key (blnk_ak_...) at ${CONSOLE_URL}/api-keys, set it as BLINK_API_KEY in this MCP server's env, and restart the server.`)
+  throw new Error('Nobody is signed in, so nothing was sent. For a backend, an API or a live site ask the user to sign in first: call blink_login, which gives you a link and a code to show them, from any computer. '
+    + 'For a database, sign-in and pictures, or when nobody answers, no account is needed: call blink_project_start, and the user claims the project later. '
+    + `Without a person, set a workspace key (blnk_ak_...) from ${CONSOLE_URL}/api-keys as BLINK_API_KEY in this MCP server's env, and restart the server.`)
 }
 
 interface RequestOpts {

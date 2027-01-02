@@ -58,7 +58,7 @@ const askUser = ({ url, code, expires_at }: Started) => ({
   signed_in: false as const,
   needs_person: { url, user_code: code, why: `Signing in needs a person. They open the page and type the code, which works once and for 10 minutes. ${LOGIN_MAY}`, expires_at },
   tell_the_user: `Please open ${url}, sign in and type the code ${code}. It works once and for 10 minutes. ${LOGIN_MAY}`,
-  next: 'Show the user the link and the code now. Then call this tool again with the same input and waitSeconds: 50. It goes on with this login.',
+  next: 'The user does not see this answer, and maybe not what you write before another call. End your turn now with a message that holds the link, the code and one sentence why. When they answer, call this tool again with the same input: it goes on with this login.',
 })
 
 /** The new login, or what to show the user. `workspace`: the one to choose on the page beforehand. */

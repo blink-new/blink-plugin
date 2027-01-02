@@ -161,7 +161,7 @@ await blink.auth.signUp({
 
 ## Testing with made-up people
 
-Use addresses that end in `.test`, like `ana@todo.test`: `signUp` in headless mode signs them in at once, and no mailbox is needed. `example.com` is refused. Give each person their own `createClient`, so their sessions stay apart, and check that one can't read the other's rows. https://cloud.blink.new/docs/auth/testing.md
+Use addresses that end in `.test`, under your project's id, like `ana@<project_id>.test`: `signUp` in headless mode signs them in at once, and no mailbox is needed. `example.com` is refused. Give each person their own `createClient`, so their sessions stay apart, and check that one can't read the other's rows. https://cloud.blink.new/docs/auth/testing.md
 
 ## Password Reset
 

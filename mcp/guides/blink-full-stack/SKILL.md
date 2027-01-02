@@ -7,16 +7,13 @@ metadata:
 
 ## Prerequisites
 
-Before building, ensure the Blink CLI is installed and authenticated:
+**An API, a backend or a live site** needs an account. Nobody signed in? Ask the user to sign in first:
 
 ```bash
-npm install -g @blinkdotnew/cli
-blink login
+npx @blinkdotnew/cli@latest login --json   # a link and a code: end your turn with a message that holds both and why. When they answer, run it again
 ```
 
-If `blink` is not installed, run the install command first. `blink login` opens the browser to create a workspace API key — follow the prompts and it saves credentials locally.
-
-**No account?** Don't stop. One command starts a project that works at once, and the user claims it later:
+**Anything else, or nobody who can answer?** Don't stop. One command starts a project that works at once, and the user claims it later:
 
 ```bash
 npx @blinkdotnew/cli@latest init --template web --yes --json   # empty folder: starter, .env, project
@@ -39,7 +36,7 @@ bun add @blinkdotnew/sdk
 ```
 
 Or use MCP tools:
-0. No account: `blink_project_start` — starts a project without one and returns its id, publishable key and the link for the user; skip the rest
+0. Nobody signed in: `blink_login` for an API, a backend or a live site. For the rest `blink_project_start` starts a project without an account and returns its id, publishable key and the link for the user; skip the rest
 1. `blink_project_create` — creates the project, returns `id`
 2. `blink_project_keys` — returns the `publishableKey` (`blnk_pk_...`) — **call this after create**
 
@@ -87,7 +84,7 @@ const todos = await blink.db.todos.list({
 
 ## Step 5 — Backend (Business, Pro or Max)
 
-Write `backend/index.ts` with a Hono server for webhooks, secrets, server logic.
+Write `backend/index.ts` with a Hono server for webhooks, secrets, server logic. **The user asks for an API?** That is a backend of its own. Only on a plan without one use the database's own API, and say so.
 
 ```bash
 blink backend deploy
@@ -124,6 +121,10 @@ blink domains verify myapp.com --wait   # until it opens with its certificate
 ```
 
 → Details: `blink skills get domains`
+
+## Test before you say it is done
+
+One short check is enough: two accounts under `.test`, with your project's id as the name (`ana@<project_id>.test`), one row each, and neither sees the other's. An app takes 10 new accounts an hour from one address, and the user shares yours. Make them after a claim, not before. Remove them at the end, unless your key came with the claim: that one can't.
 
 ## Key Rules
 

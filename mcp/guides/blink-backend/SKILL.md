@@ -14,7 +14,8 @@ metadata:
 
 - **Prefer SDK** for auth, db, storage, AI (~95% of cases)
 - **Use backend** for: webhooks, server-side secrets, third-party callbacks, heavy processing
-- **Never** create a backend just for CRUD — use `blink.db` instead
+- **The user asks for an API?** Then make one here, even if it only reads and writes rows
+- Otherwise no backend just for CRUD: use `blink.db`
 
 ## Where it runs
 
